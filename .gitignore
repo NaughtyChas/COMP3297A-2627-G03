@@ -1,0 +1,43 @@
+# Personal AI agent and editor configuration (not shared project docs)
+AGENTS.md
+AGENTS.local.md
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
+.mcp.json
+.cursor/
+.cursorrules
+.claude/
+.codex/
+.gemini/
+.continue/
+.windsurf/
+.cline/
+.aider*
+.opencode/
+.vscode/
+.idea/
+*.code-workspace
+
+# Local environment and sensitive configuration
+.env
+.env.*
+!.env.example
+!.env.sample
+.envrc
+*.local.env
+
+# Temporary files and generated artifacts
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.temp
+.cache/
+coverage/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
