@@ -1,10 +1,13 @@
-# Personal AI agent and editor configuration (not shared project docs)
+# AI agents
 AGENTS.md
 AGENTS.local.md
 CLAUDE.md
 CLAUDE.local.md
 GEMINI.md
 .mcp.json
+
+# Editors
+
 .cursor/
 .cursorrules
 .claude/
