@@ -60,6 +60,7 @@ jobs:
               base = f'/repos/{repo}/issues'
               headers = {
                   'Accept': 'application/vnd.github+json',
+                  'Content-Type': 'application/json',
                   'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
                   'X-GitHub-Api-Version': '2022-11-28',
                   'User-Agent': 'g03-parent-issue-reconciler',
