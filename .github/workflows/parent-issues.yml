@@ -1,0 +1,114 @@
+name: Reconcile parent issues
+
+on:
+  issues:
+    types: [closed, reopened, labeled, unlabeled]
+  pull_request_target:
+    types: [closed]
+  push:
+    branches: [main]
+    paths: [.github/workflows/parent-issues.yml]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
+# No Project token, PR merge permission, checkout, or unreviewed PR code.
+permissions:
+  issues: write
+
+concurrency:
+  group: reconcile-parent-issues
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    if: github.event_name != 'pull_request_target' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Reconcile native sub-issue completion
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import json
+          import os
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          def desired_state(parent, children):
+              if not children:
+                  return None
+              complete = all(
+                  child['state'] == 'closed'
+                  and child.get('state_reason') == 'completed'
+                  for child in children
+              )
+              if complete and parent['state'] == 'open':
+                  return {'state': 'closed', 'state_reason': 'completed'}
+              if not complete and parent['state'] == 'closed':
+                  if any(child['state'] == 'open' for child in children):
+                      return {'state': 'open', 'state_reason': 'reopened'}
+                  if parent.get('state_reason') == 'completed':
+                      return {'state': 'open', 'state_reason': 'reopened'}
+              return None
+
+          def main():
+              api = os.environ['GITHUB_API_URL'].rstrip('/')
+              repo = os.environ['GITHUB_REPOSITORY']
+              base = f'/repos/{repo}/issues'
+              headers = {
+                  'Accept': 'application/vnd.github+json',
+                  'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                  'X-GitHub-Api-Version': '2022-11-28',
+                  'User-Agent': 'g03-parent-issue-reconciler',
+              }
+
+              def request(path, *, method='GET', data=None):
+                  payload = None if data is None else json.dumps(data).encode()
+                  req = urllib.request.Request(
+                      api + path, data=payload, headers=headers, method=method
+                  )
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      return json.load(response)
+
+              def pages(path, **query):
+                  result = []
+                  page = 1
+                  while True:
+                      params = urllib.parse.urlencode(
+                          dict(query, per_page=100, page=page)
+                      )
+                      batch = request(path + '?' + params)
+                      if not isinstance(batch, list):
+                          raise RuntimeError('Expected an issue list')
+                      result.extend(batch)
+                      if len(batch) < 100:
+                          return result
+                      page += 1
+
+              parents = pages(base, state='all', labels='parent')
+              changed = 0
+              for candidate in parents:
+                  if 'pull_request' in candidate:
+                      continue
+                  path = base + '/' + str(candidate['number'])
+                  # Read current state rather than using an old event payload.
+                  parent = request(path)
+                  if not any(label['name'] == 'parent' for label in parent['labels']):
+                      continue
+                  children = pages(path + '/sub_issues')
+                  update = desired_state(parent, children)
+                  if update:
+                      request(path, method='PATCH', data=update)
+                      print(f"Parent #{parent['number']}: {update['state']}")
+                      changed += 1
+              print(f'Reconciled {len(parents)} parent-labelled items; changed {changed}.')
+
+          if __name__ == '__main__':
+              try:
+                  main()
+              except urllib.error.HTTPError as exc:
+                  # Do not print request headers or credentials.
+                  raise SystemExit(f'GitHub API request failed: HTTP {exc.code}')
