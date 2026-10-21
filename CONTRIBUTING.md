@@ -41,11 +41,13 @@ auto-merge stays disabled. PR descriptions can be short: the optional
 ## Use the Project without maintaining cards
 
 [LeaveFlowSE Development](https://github.com/users/NaughtyChas/projects/6)
-has four views:
+has five views:
 
 - **Pull requests:** open PRs, including Draft and partial work, with reviewers
   and recent updates. Open the PR for its review decision, CI and merge state.
 - **My tickets:** the signed-in member's assigned, open development tickets.
+- **Ready to start:** unassigned, open tickets with no open native blockers.
+  Claiming a ticket removes it from this list automatically.
 - **All tickets:** development tickets with owner, classification, parent
   feature, coarse status and linked PRs.
 - **Feature progress:** the nine parent issues and native sub-issue completion.
@@ -76,9 +78,9 @@ Project fields. Application CI uses separate, read-only permissions.
 ## Setup still in progress
 
 The parent helper becomes active only after this PR is reviewed and merged.
-Project views and native workflows are configured; teammate Project access,
-the outstanding merge-check configuration, and application CI still need their
-own completion. Track that work in [#4](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/4).
+Project views and native workflows are configured. The outstanding merge-check
+configuration and application CI still need their own completion. Project access
+is managed separately by the owner; repository access does not grant it. Track that work in [#4](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/4).
 
 After #2 establishes the framework, database and applications, add real frontend
 build, backend and disposable-database startup checks on PRs and main pushes,
