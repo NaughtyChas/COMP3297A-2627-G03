@@ -17,9 +17,11 @@ Use this repository Issues query for the eventual **Pick up work** view:
 is:issue is:open -label:parent no:assignee -is:blocked
 ```
 
-Only rely on that query after the initial native dependencies have been fully
-configured. A semantic prerequisite is entered once as a native relationship;
-there is no dependency file, blocker spreadsheet, or Ready/Blocked label.
+The initial native relationships are configured: 22 parent/sub-issue links,
+22 Blocked by dependencies, and 23 Relates to pairs across the 32 Issues.
+The query currently offers #2 and #32. Enter a new semantic prerequisite once as
+a native relationship; there is no dependency file, blocker spreadsheet, or
+Ready/Blocked label.
 
 Open a Draft PR when there is useful work to share. A PR that fully resolves a
 ticket uses `Closes #N`; partial work uses `Refs #N` and keeps the ticket open.
@@ -57,23 +59,21 @@ permissions.
 Tracked by [#4](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/4). The presence of this document or workflow does
 not mean the following account settings or application checks are active.
 
-1. Finish the approved native Blocked by and Relates to relationships. Hierarchy
-   is already represented by native parents/sub-issues. Keep #32 nonblocking.
-2. Configure the shared Project linked from the repository's Projects tab and
+1. Configure the shared Project linked from the repository's Projects tab and
    import all existing Issues once. Use an Overview table with Parent issue and
    Sub-issue progress, and a Development board filtered with `-label:parent`.
-3. Enable native Auto-add (this repository, `is:issue`), Auto-add sub-issues,
+2. Enable native Auto-add (this repository, `is:issue`), Auto-add sub-issues,
    Item added -> Todo, PR linked to issue -> In progress, Item closed -> Done,
    and Item reopened -> Todo. Keep status-driven Auto-close issue and
    Auto-archive off during development. If PR items are included, PR merged
    may set those PR items to Done; approval must not mark work complete.
-4. In repository settings, keep auto-merge off; enable auto-closing Issues with
+3. In repository settings, keep auto-merge off; enable auto-closing Issues with
    merged linked PRs and automatic deletion of eligible merged head branches.
-5. After #2 selects the framework/database and establishes the applications,
+4. After #2 selects the framework/database and establishes the applications,
    implement the real frontend build, backend checks, and disposable-database
    startup checks on PRs and `main` pushes. Use one stable required CI result;
    do not substitute the parent helper for application CI.
-6. Where the account plan supports private-repository branch protection,
+5. Where the account plan supports private-repository branch protection,
    require a PR, one other teammate's approval, resolved conversations, and
    the real CI check. Confirm team write access before people claim tickets.
 
