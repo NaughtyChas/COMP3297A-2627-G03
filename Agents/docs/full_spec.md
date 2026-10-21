@@ -59,4 +59,33 @@ Following is the original spec from the client.
 
     The approver can select a particular date and view all the leave application records of all staff for that specific leave date.
 
-Last modified: Monday, 5 October 2026, 5:30 PM
+
+---
+
+## Follow-up Specs:
+
+Dear Team G03,
+
+Thank you for your email and for checking these details in advance. Please see our clarifications below.
+
+1. Cross-year leave
+For the next release, please assume a single‑year setup. Leave applications that span multiple calendar years (e.g. 30 Dec–3 Jan) do not need to be supported.
+
+2. Sick leave dates
+Future sick leave is allowed (e.g. planned medical procedures). For backdated sick leave, the 7‑day rule applies only to the last date of the sick leave period. The start date may be earlier than 7 days ago, as long as the last date is within 7 days of the submission date and there is no overlap with existing leave.
+
+3. Approver’s own leave / number of Approvers
+The designated Approver may submit and approve their own leave. There will be exactly one Approver account in the system.
+
+4. Account setup and management
+(a) Please seed a single Approver account when the system is deployed.
+(b) For the next release, we have no strict preference on how the initial password for staff accounts is set.
+(c) The Approver can edit all account details.
+(d) All fields are mandatory.
+
+
+Regards,
+Kevin
+WorkSmartSE
+
+Last modified: Monday, 21 October 2026, 17:10 PM
