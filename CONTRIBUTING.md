@@ -1,81 +1,86 @@
 # Working on LeaveFlowSE
 
-Choose an unassigned development ticket, assign it to yourself, and create a
-short-lived branch from `main`, for example `ticket/2-application-foundation`.
-Read the introduction, Work, Coordination, folded implementation context, native
-parent, and Blocked by relationships before starting. Extend the shared API
-contract with the teammates implementing connected features.
+Assign an issue, work through a pull request, and let GitHub maintain the task
+records. Keep implementation discussion, reviews, checks and merge decisions in
+the PR. Edit issues when requirements, scope or dependencies change.
 
-The initial starting tickets are [#2](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/2) (application foundation)
-and [#32](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/32) (nonblocking User Stories). Frontend work can proceed
-against agreed contracts after #2, but includes real API integration before it
-is complete.
+## Start work
 
-Use this repository Issues query for the eventual **Pick up work** view:
+Use [available tickets](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues?q=is%3Aissue%20is%3Aopen%20-label%3Aparent%20no%3Aassignee%20-is%3Ablocked).
+Read the scope, folded implementation context, parent and native Blocked by
+relationships, then assign a ticket to yourself. Create a short-lived branch
+from `main`, for example `ticket/2-application-foundation`.
+
+Frontend work can start against the agreed API contract after #2, but a ticket
+that includes integration is not complete with mock data alone. Extend the same
+shared API contract with the owners of connected features.
+
+## Open the PR and link its issue
+
+For a PR intended to complete the whole ticket, put this in the **PR description**:
 
 ```text
-is:issue is:open -label:parent no:assignee -is:blocked
+Closes #27
 ```
 
-The initial native relationships are configured: 22 parent/sub-issue links,
-22 Blocked by dependencies, and 23 Relates to pairs across the 32 Issues.
-The query currently offers #2 and #32. Enter a new semantic prerequisite once as
-a native relationship; there is no dependency file, blocker spreadsheet, or
-Ready/Blocked label.
+Do this when opening the Draft PR. It establishes the native relationship while
+work is in progress; the issue closes only when the PR is merged into `main`.
+The keyword describes the intended delivery scope, not a claim that a Draft is
+already finished. Comments and branch names are not substitutes for this link.
 
-Open a Draft PR when there is useful work to share. A PR that fully resolves a
-ticket uses `Closes #N`; partial work uses `Refs #N` and keeps the ticket open.
-A closing Development link also means the whole ticket will be completed, so
-do not add one to a partial PR. Target `main` for native closing keywords.
+For deliberately partial work, use `Refs #27` instead. Explain what remains.
+Do not add a closing Development link to partial work. Its PR is still visible
+in the Project's Pull requests view, while the issue remains open for later PRs.
 
-Request a teammate review when ready. A human merges after approval and the
-applicable CI passes. Keep auto-merge disabled. The short writing reference in
-[Agents/docs/PR_template.md](Agents/docs/PR_template.md) remains optional.
+Open a Draft when there is useful work to share. Mark it ready when the scoped
+change and its relevant verification are complete. Request a teammate review,
+address feedback, and pass the applicable checks. A human clicks Merge;
+auto-merge stays disabled. PR descriptions can be short: the optional
+[writing reference](Agents/docs/PR_template.md) is guidance, not a required form.
+
+## Use the Project without maintaining cards
+
+[LeaveFlowSE Development](https://github.com/users/NaughtyChas/projects/6)
+has four views:
+
+- **Pull requests:** open PRs, including Draft and partial work, with reviewers
+  and recent updates. Open the PR for its review decision, CI and merge state.
+- **My tickets:** the signed-in member's assigned, open development tickets.
+- **All tickets:** development tickets with owner, classification, parent
+  feature, coarse status and linked PRs.
+- **Feature progress:** the nine parent issues and native sub-issue completion.
+
+New repository issues and PRs enter the Project automatically. Assignment
+records ownership; an issue may stay Todo until a closing PR is linked.
+Native PR linkage changes it to In Progress. A fully resolving main merge
+closes it, changes it to Done and updates native dependency availability.
+Do not routinely drag statuses or maintain Ready/Blocked labels.
+
+The repository Issues search supports the blocked filter. If an agent's search
+connector returns blocked tickets as available, read the native Blocked by
+relationships instead of trusting that search result.
 
 ## After a human merge
 
-- GitHub closes Issues fully resolved by the merged main-targeting PR when the
-  repository's auto-closing setting is enabled.
-- Native Project workflows mirror Issue closure/reopening and linked PR work.
-  Claiming a ticket sets its Assignee; it can stay Todo until a PR is linked.
-- Native dependencies and sub-issue progress reflect the underlying Issue state.
-- `Reconcile parent issues` closes a nonempty `parent`-labelled Issue only when
-  every native child is closed **as completed**. It reopens a parent when a child
-  reopens or a completed parent contains an incomplete child. A child closed as
-  not planned does not count as successful implementation.
-- The helper runs on Issue closure/reopening/label changes, after merged PRs,
-  and every six hours. New or removed relationships can be reconciled immediately
-  with **Actions > Reconcile parent issues > Run workflow**.
-- Eligible merged branches are removed when the repository setting is enabled.
-  Release tags such as `v1.0` are created deliberately for actual snapshots.
+GitHub closes fully resolved linked issues and deletes eligible merged branches.
+Native sub-issue progress updates from the real child state. The parent helper
+closes a nonempty parent only when every child is closed as completed, and
+reopens it when its children become incomplete. Not-planned closure is not
+successful implementation. Relationship changes are also reconciled every six
+hours, or through Actions > Reconcile parent issues > Run workflow.
 
-The parent helper uses only the repository `GITHUB_TOKEN` with Issues write
-permission. It does not merge PRs or update Project fields. It executes no PR
-checkout or Issue/PR body text. Application CI should use separate, read-only
-permissions.
+The helper uses only the repository GITHUB_TOKEN with Issues write permission.
+It executes no PR checkout or issue/PR body text, merges no PRs and updates no
+Project fields. Application CI uses separate, read-only permissions.
 
-## One-time setup still to finish
+## Setup still in progress
 
-Tracked by [#4](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/4). The presence of this document or workflow does
-not mean the following account settings or application checks are active.
+The parent helper becomes active only after this PR is reviewed and merged.
+Project views and native workflows are configured; teammate Project access,
+the outstanding merge-check configuration, and application CI still need their
+own completion. Track that work in [#4](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/4).
 
-1. Configure the shared Project linked from the repository's Projects tab and
-   import all existing Issues once. Use an Overview table with Parent issue and
-   Sub-issue progress, and a Development board filtered with `-label:parent`.
-2. Enable native Auto-add (this repository, `is:issue`), Auto-add sub-issues,
-   Item added -> Todo, PR linked to issue -> In progress, Item closed -> Done,
-   and Item reopened -> Todo. Keep status-driven Auto-close issue and
-   Auto-archive off during development. If PR items are included, PR merged
-   may set those PR items to Done; approval must not mark work complete.
-3. In repository settings, keep auto-merge off; enable auto-closing Issues with
-   merged linked PRs and automatic deletion of eligible merged head branches.
-4. After #2 selects the framework/database and establishes the applications,
-   implement the real frontend build, backend checks, and disposable-database
-   startup checks on PRs and `main` pushes. Use one stable required CI result;
-   do not substitute the parent helper for application CI.
-5. Where the account plan supports private-repository branch protection,
-   require a PR, one other teammate's approval, resolved conversations, and
-   the real CI check. Confirm team write access before people claim tickets.
-
-Merge the parent-helper PR manually after review to activate the helper. It
-does not complete #4 while Project configuration, protections, or CI remain.
+After #2 establishes the framework, database and applications, add real frontend
+build, backend and disposable-database startup checks on PRs and main pushes,
+with one stable required CI result. A bot review status is not application CI.
+Do not treat this partial setup PR as completing #4.
