@@ -14,6 +14,8 @@ Connect the PR to its purpose: the relevant GitHub Issue and/or G03 requirement.
 - `Closes #123` is appropriate **only if this PR fully resolves** that Issue when merged.
 - If there is no related Issue, no Issue reference is needed.
 
+Write the closing keyword in the PR description when opening the Draft if it is intended to complete the ticket. GitHub establishes the native link then and closes the Issue only after merge into `main`. A partial PR must not receive a closing Development link.
+
 ### What & how
 
 Briefly explain **what changed and how it works**. Focus on the important implementation approach, the components involved, and decisions a teammate might not infer from the diff. Avoid a file-by-file changelog unless the file structure itself matters.

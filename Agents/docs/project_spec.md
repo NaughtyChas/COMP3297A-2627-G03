@@ -11,7 +11,7 @@ This is a compact reference to the **course-level project requirements**: what m
 **Different documents answer different questions:**
 
 - [`full_spec.md`](./full_spec.md) contains the **G03-specific product requirements and parameters**. It is the relevant reference for leave rules, account behaviour, and other functional requirements.
-- Client clarifications, if recorded, provide answers to questions not settled by that specification.
+- **Client clarifications** are recorded under [Follow-up Specs in `full_spec.md`](./full_spec.md#follow-up-specs). Read them alongside the original G03 specification; explicit later clarifications take precedence for the points they address.
 - This file covers the **course deliverables, assessment, repository, deployment and academic requirements**.
 
 The original course PDF and official course updates take precedence over this summary if they differ. This file does not introduce extra product features or prescribe a particular architecture, technology stack, AI workflow, or task breakdown.
