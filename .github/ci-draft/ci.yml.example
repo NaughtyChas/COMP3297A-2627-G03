@@ -1,0 +1,116 @@
+# Draft: bind runtime settings and commands before copying to .github/workflows/ci.yml.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: __TBD_NODE_VERSION__
+  PYTHON_VERSION: __TBD_PYTHON_VERSION__
+  FRONTEND_DIR: __TBD_FRONTEND_DIR__
+  BACKEND_DIR: __TBD_BACKEND_DIR__
+  FRONTEND_URL: __TBD_FRONTEND_URL__
+  READINESS_URL: __TBD_BACKEND_READINESS_URL__
+  APP_READY_SELECTOR: __TBD_RENDERED_APP_SELECTOR__
+  BACKEND_START_COMMAND: __TBD_BACKEND_START_COMMAND__
+  FRONTEND_SERVE_COMMAND: __TBD_BUILT_FRONTEND_SERVE_COMMAND__
+  # Initialize a disposable database and its environment without production credentials.
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  configure:
+    name: Check bindings
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Reject missing files and unresolved placeholders
+        run: python3 .github/ci/check-bindings.py ci
+
+  check:
+    name: Basic checks and startup
+    needs: configure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install locked frontend dependencies
+        working-directory: ${{ env.FRONTEND_DIR }}
+        run: __TBD_FRONTEND_FROZEN_INSTALL__
+      - name: Install locked backend dependencies
+        working-directory: ${{ env.BACKEND_DIR }}
+        run: __TBD_BACKEND_FROZEN_INSTALL__
+      - name: Install locked CI tools
+        # Lock ESLint, React plugins, Playwright and Ruff in the selected tool workspace.
+        run: __TBD_CI_TOOLS_FROZEN_INSTALL__
+      - name: Check frontend errors
+        # Use narrow ESLint rules and keep warnings non-blocking; omit --max-warnings 0.
+        run: __TBD_FRONTEND_LINT_COMMAND__
+      - name: Check Python syntax and selected Ruff rules
+        # Check handwritten source syntax and F821/F822/F823 only.
+        run: __TBD_BACKEND_BASIC_CHECK_COMMAND__
+      - name: Build the deployed frontend
+        working-directory: ${{ env.FRONTEND_DIR }}
+        run: __TBD_FRONTEND_BUILD_COMMAND__
+      - name: Initialize a disposable database
+        # Wire the selected database engine, including a temporary MySQL service if needed.
+        # Reuse the initialization entry point from #3; persist settings through GITHUB_ENV.
+        run: __TBD_DISPOSABLE_DATABASE_INIT_COMMAND__
+      - name: Install Chromium
+        run: __TBD_LOCKED_PLAYWRIGHT_CHROMIUM_INSTALL_COMMAND__
+      - name: Open the application and probe its API
+        timeout-minutes: 5
+        # Run locked Playwright with .github/ci/playwright.config.mjs.
+        # Services log to the job; preserve pipefail when capturing runner output.
+        run: __TBD_STARTUP_SMOKE_COMMAND__
+      - name: Retain failure evidence
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: startup-failure-${{ github.run_attempt }}
+          path: |
+            ci-artifacts/
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+      # Add artifact upload once #3 defines the artifact paths and format.
+
+  required:
+    name: required
+    if: ${{ always() }}
+    needs: [configure, check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require every mandatory job to succeed
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: node .github/ci/require-success.mjs

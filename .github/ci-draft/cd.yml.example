@@ -1,0 +1,51 @@
+# Draft: release target, artifacts, credentials and deployment commands remain unbound.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Select a release environment and its approvals and credentials before enabling.
+    environment: __TBD_RELEASE_ENVIRONMENT__
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Limit release to main
+        run: |
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Manual releases must target a main branch commit."
+            exit 1
+          fi
+      - name: Reject unresolved release bindings
+        run: python3 .github/ci/check-bindings.py cd
+      - name: Verify successful CI for this exact main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Verify main push CI and its required job for GITHUB_SHA, excluding PR CI and reconcile.
+        run: __TBD_VERIFY_MAIN_CI_FOR_THIS_SHA__
+      - name: Obtain the matching runnable artifact
+        # Follow #3 to download or rebuild and verify this SHA's artifact; never use latest.
+        run: __TBD_OBTAIN_VERIFIED_ARTIFACT_FOR_THIS_SHA__
+      - name: Deploy manually selected release
+        # Bind hosting tools and minimal release credentials, keeping them outside PR CI.
+        run: __TBD_DEPLOY_COMMAND__
+      - name: Probe the deployed application
+        # Check startup and connectivity; report failure without automatic redeploy or rollback.
+        run: __TBD_POST_DEPLOY_STARTUP_PROBE__

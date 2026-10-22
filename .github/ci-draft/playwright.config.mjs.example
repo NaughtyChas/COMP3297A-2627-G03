@@ -1,0 +1,50 @@
+import { defineConfig } from '@playwright/test'
+import path from 'node:path'
+
+const root = process.env.GITHUB_WORKSPACE ?? process.cwd()
+function setting(name) {
+  const value = process.env[name]
+  if (!value || value.includes('__TBD_')) throw new Error(`Unresolved setting: ${name}`)
+  return value
+}
+
+export default defineConfig({
+  testDir: '.',
+  testMatch: 'startup.spec.mjs',
+  workers: 1,
+  retries: 0,
+  timeout: 30_000,
+  globalTimeout: 180_000,
+  forbidOnly: true,
+  outputDir: path.join(root, 'test-results'),
+  reporter: [
+    ['list'],
+    ['html', { outputFolder: path.join(root, 'playwright-report'), open: 'never' }],
+  ],
+  use: {
+    browserName: 'chromium',
+    baseURL: setting('FRONTEND_URL'),
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
+  webServer: [
+    {
+      command: setting('BACKEND_START_COMMAND'),
+      cwd: path.resolve(root, setting('BACKEND_DIR')),
+      url: setting('READINESS_URL'),
+      timeout: 60_000,
+      reuseExistingServer: false,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
+    {
+      command: setting('FRONTEND_SERVE_COMMAND'),
+      cwd: path.resolve(root, setting('FRONTEND_DIR')),
+      url: setting('FRONTEND_URL'),
+      timeout: 60_000,
+      reuseExistingServer: false,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
+  ],
+})
