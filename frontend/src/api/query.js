@@ -1,0 +1,22 @@
+import { QueryClient } from '@tanstack/react-query'
+
+/** Shared defaults: no automatic retries, so failed writes are never replayed. */
+export function createQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 30_000,
+        retry: false,
+        refetchOnWindowFocus: true,
+      },
+      mutations: { retry: false },
+    },
+  })
+}
+
+// Register every query key here so invalidation stays consistent across pages.
+// Private keys must include the signed-in user's ID and any filters, for example
+// ['users', userId, 'leave-history'].
+export const queryKeys = {
+  health: ['health'],
+}
