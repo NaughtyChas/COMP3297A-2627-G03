@@ -44,8 +44,13 @@ functional scope. The writing reference is guidance, not a mandatory PR format.
 
 ## Run and deploy
 
-Application setup is tracked in [#2](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/2). The application source,
-selected framework/database and startup commands have not been established yet.
+This branch includes a proposed [React + Vite frontend workspace](frontend/README.md)
+with local startup and verification commands. Its current page is a placeholder.
+The folder and tooling choices still need coordination with the owner of
+[#2](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/2).
+
+Full application setup remains tracked in #2. The backend, database and shared
+API contract have not been established in this branch.
 Runtime packaging and complete deployment instructions belong to
 [#3](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/3); they will be added here as the application becomes runnable.
 
