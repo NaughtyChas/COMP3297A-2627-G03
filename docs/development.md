@@ -163,5 +163,13 @@ that bound. Existing servers are deliberately not reused.
 The workflow runs on every pull request, pushes to `main`, and manual dispatch.
 `CI / required` passes only after every mandatory job succeeds. Selecting that
 check in the branch ruleset remains an owner setting after real Actions
-acceptance. Production packaging belongs to #3. Releases use a manual Git tag
+acceptance. Releases use a manual Git tag
 and GitHub Release; there is no deployment workflow.
+
+For production source and Docker commands, follow [Deployment](../README.md#deployment).
+Production builds use `/static/` as the Vite asset base; `collectstatic` copies
+the build into `backend/staticfiles/`, and WhiteNoise serves it. Vite already
+hashes its built assets, so Django's storage compresses files without renaming
+them again. SPA navigation reads the collected `index.html`; missing `/static/`,
+`/assets/` or file-like paths remain 404s, and `/api` keeps the shared JSON errors.
+Development still uses Vite on port 5173 and the same-origin API proxy.
