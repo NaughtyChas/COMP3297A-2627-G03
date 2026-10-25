@@ -1,4 +1,5 @@
 # AI agents
+/Agents/
 AGENTS.md
 AGENTS.local.md
 CLAUDE.md
@@ -44,3 +45,18 @@ Thumbs.db
 *.swp
 *.swo
 *~
+
+# Application dependencies and local state
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.sqlite3-*
+.data/
+.ruff_cache/
+test-results/
+playwright-report/
+.playwright-cli/
+output/playwright/

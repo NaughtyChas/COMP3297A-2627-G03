@@ -1,0 +1,63 @@
+@import 'tailwindcss';
+@import '@heroui/styles';
+
+:root {
+  font-family: Inter, 'Segoe UI', sans-serif;
+  color: #1d2b24;
+  background: #f6f8f5;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+}
+* {
+  box-sizing: border-box;
+}
+main {
+  min-height: 100dvh;
+  padding: 96px 28px;
+}
+.foundation {
+  max-width: 480px;
+  margin: 0 auto;
+}
+.eyebrow {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 2px;
+  color: #54735f;
+  margin: 0 0 20px;
+}
+h1 {
+  font-size: clamp(32px, 5vw, 43px);
+  line-height: 1.13;
+  letter-spacing: -1.6px;
+  font-weight: 550;
+  margin: 0 0 18px;
+}
+.intro {
+  color: #617066;
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 0 0 28px;
+}
+.connection-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #526357;
+  font-size: 14px;
+  margin: 0 0 20px;
+}
+.status-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #a97537;
+}
+.status-dot.connected {
+  background: #3c805a;
+}

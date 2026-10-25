@@ -42,16 +42,79 @@ disabled. The [contributor guide](CONTRIBUTING.md) explains the remaining detail
 The product specification and explicit later client clarifications define
 functional scope. The writing reference is guidance, not a mandatory PR format.
 
-## Run and deploy
+## Local development
 
-Application setup is tracked in [#2](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/2). The application source,
-selected framework/database and startup commands have not been established yet.
-Runtime packaging and complete deployment instructions belong to
-[#3](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/3); they will be added here as the application becomes runnable.
+The foundation uses React/JavaScript + Vite, HeroUI v3 + Tailwind CSS v4,
+React Router, TanStack Query, Django 5.2 + Django REST Framework and SQLite.
+The browser reaches Django through the same-origin `/api` path.
+
+Install Node **24.6+ in the 24.x line**, npm **11**, Python **3.13** and
+[uv](https://docs.astral.sh/uv/getting-started/installation/). The frontend npm
+lockfile and backend uv lockfile pin dependencies. Commands below work in
+PowerShell and POSIX shells, without activating a virtual environment.
+
+### First-time setup
+
+From `backend/`:
+
+```sh
+uv sync --locked
+uv run python configure_local.py
+uv run manage.py migrate
+```
+
+From `frontend/`:
+
+```sh
+npm ci
+```
+
+### Start the application
+
+Start the backend from `backend/`:
+
+```sh
+uv run manage.py runserver 127.0.0.1:8000
+```
+
+In a second terminal, start the frontend from `frontend/`:
+
+```sh
+npm run dev
+```
+
+Open **http://127.0.0.1:5173**. The page reports whether the browser reached
+Django and the SQLite database. Vite proxies `/api` to Django; do not call port
+8000 directly from frontend code. The database lives in
+`backend/.data/leaveflow.sqlite3`. Dependencies, local configuration and SQLite
+state are ignored by Git.
+
+### After pulling changes
+
+Repeat only the steps affected by the changes:
+
+| Changed | Run in |
+| --- | --- |
+| `backend/uv.lock` | `backend/`: `uv sync --locked` |
+| A migration under `backend/*/migrations/` | `backend/`: `uv run manage.py migrate` |
+| `frontend/package-lock.json` | `frontend/`: `npm ci` |
+
+`npm ci` deletes and reinstalls `frontend/node_modules`. Stop the frontend dev
+server first; on Windows, a running server locks native modules and the
+reinstall fails with `EPERM`.
+
+This is a development foundation only. Sign-in, accounts and leave features are
+delivered by their own tickets. See the [development guide](docs/development.md)
+for the project layout, shared helpers and checks, and the
+[API contract](Agents/docs/api_contract.md) for the interfaces both teams maintain.
+
+Production packaging and complete deployment instructions belong to
+[#3](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/3). The development
+servers above are not a production deployment.
 
 ## Collaboration setup
 
 Shared Issue views, labels and native Project workflows are configured. The
-parent-issue helper is staged in [PR #33](https://github.com/NaughtyChas/COMP3297A-2627-G03/pull/33) and activates after
-human review and merge. Real application CI and the remaining merge-check setup
+parent-issue helper from [PR #33](https://github.com/NaughtyChas/COMP3297A-2627-G03/pull/33)
+is merged and active. Real application CI and the remaining merge-check setup
 are tracked in [#4](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/4). A bot review status is not application CI.
