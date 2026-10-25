@@ -1,7 +1,0 @@
-# Bind the Python version and pass handwritten source paths to the check command.
-target-version = "__TBD_RUFF_PYTHON_TARGET__"
-include = ["*.py", "*.pyi"]
-extend-exclude = [".venv", "venv", "build", "dist", "node_modules"]
-
-[lint]
-select = ["F821", "F822", "F823"]

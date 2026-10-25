@@ -1,5 +1,0 @@
-// Read the shipped app configuration so the test and app share one API address.
-export async function readinessUrlFromApp(page) {
-  void page
-  throw new Error('__TBD_READ_API_BASE_FROM_SHIPPED_APP_CONFIG__')
-}

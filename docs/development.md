@@ -137,8 +137,31 @@ From `frontend/`:
 ```sh
 npm ci
 npm run check
+npx playwright install chromium
+npm run test:e2e
 ```
 
-Then start both apps and confirm that the page reports a connected backend and
-database. Static checks do not prove application startup or business behavior.
-Application CI is tracked in #4; production packaging belongs to #3.
+Before the first browser check, run `uv run python configure_local.py` and
+`uv run manage.py migrate` in `backend/`. Stop any running development or preview
+servers. `test:e2e` starts Django and the built frontend itself, waits for both
+to respond, and stops them afterwards. Run `npm run build` again after changing
+frontend code. Failure reports are in `frontend/playwright-report/`, traces and
+screenshots in `frontend/test-results/`, and service logs in `ci-artifacts/`.
+
+CI runs these same backend commands and the three parts of `npm run check`
+separately: `npm run lint`, `npm test`, and `npm run build`. It then migrates a
+fresh temporary SQLite database and runs `npm run test:e2e` in Chromium.
+The browser verifies the rendered status and `/api/health/` through Vite's
+same-origin proxy. This proves startup, not the later business features.
+
+The Playwright config accepts `E2E_BACKEND_COMMAND`, `E2E_FRONTEND_COMMAND`,
+`E2E_BACKEND_URL`, and `E2E_BASE_URL` for different local ports or commands.
+Set both the command and its readiness URL when changing a port. Readiness
+polling is bounded to 60 seconds per server; `E2E_STARTUP_TIMEOUT_MS` overrides
+that bound. Existing servers are deliberately not reused.
+
+The workflow runs on PRs targeting `main`, pushes to `main`, and manual dispatch.
+`CI / required` passes only after every mandatory job succeeds. Selecting that
+check in the branch ruleset remains an owner setting after real Actions
+acceptance. Production packaging belongs to #3. Releases use a manual Git tag
+and GitHub Release; there is no deployment workflow.

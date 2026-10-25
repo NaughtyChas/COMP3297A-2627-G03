@@ -116,5 +116,9 @@ servers above are not a production deployment.
 
 Shared Issue views, labels and native Project workflows are configured. The
 parent-issue helper from [PR #33](https://github.com/NaughtyChas/COMP3297A-2627-G03/pull/33)
-is merged and active. Real application CI and the remaining merge-check setup
-are tracked in [#4](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/4). A bot review status is not application CI.
+is merged and active. Application CI checks the backend, frontend and fresh
+runtime startup on PRs targeting main and pushes to main. See
+[Local verification](docs/development.md#local-verification) for the same checks
+on your machine. After real Actions acceptance, the owner selects `CI / required`
+as a required check. Remaining merge-rule settings are tracked in
+[#4](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/4).
