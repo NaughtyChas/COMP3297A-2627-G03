@@ -77,6 +77,22 @@ jobs:
       - name: Test real backend and built frontend startup
         working-directory: frontend
         run: npm run test:e2e
+      - name: Prepare the production source deployment
+        working-directory: backend
+        env:
+          SQLITE_PATH: ${{ runner.temp }}/leaveflow-source.sqlite3
+          DJANGO_CSRF_TRUSTED_ORIGINS: http://127.0.0.1:8010
+        run: |
+          uv sync --locked --no-dev
+          uv run --no-dev manage.py migrate --noinput
+          uv run --no-dev manage.py collectstatic --noinput
+      - name: Test production source startup through Waitress
+        working-directory: frontend
+        env:
+          E2E_TARGET: source
+          SQLITE_PATH: ${{ runner.temp }}/leaveflow-source.sqlite3
+          DJANGO_CSRF_TRUSTED_ORIGINS: http://127.0.0.1:8010
+        run: npm run test:e2e
       - name: Upload failure evidence
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
