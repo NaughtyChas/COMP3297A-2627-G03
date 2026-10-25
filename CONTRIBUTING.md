@@ -61,7 +61,7 @@ executes no PR checkout or issue/PR body text, and neither merges PRs nor update
 Project fields. Application CI uses separate, read-only permissions.
 
 The helper is active on main. The CI workflow checks the backend, frontend and
-startup against a fresh temporary database on PRs targeting main and pushes to
+startup against a fresh temporary database on every pull request and pushes to
 main. Run the commands in [Local verification](docs/development.md#local-verification)
 before requesting review. A bot review status is not application CI.
 After real Actions acceptance, the owner selects `CI / required` in the branch

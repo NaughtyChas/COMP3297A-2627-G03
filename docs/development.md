@@ -160,7 +160,7 @@ Set both the command and its readiness URL when changing a port. Readiness
 polling is bounded to 60 seconds per server; `E2E_STARTUP_TIMEOUT_MS` overrides
 that bound. Existing servers are deliberately not reused.
 
-The workflow runs on PRs targeting `main`, pushes to `main`, and manual dispatch.
+The workflow runs on every pull request, pushes to `main`, and manual dispatch.
 `CI / required` passes only after every mandatory job succeeds. Selecting that
 check in the branch ruleset remains an owner setting after real Actions
 acceptance. Production packaging belongs to #3. Releases use a manual Git tag
