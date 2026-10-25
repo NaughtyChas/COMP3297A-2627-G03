@@ -243,8 +243,9 @@ Releases. There is no cloud route or deployment pipeline.
 
 Shared Issue views, labels and native Project workflows are configured. The
 parent-issue helper from [PR #33](https://github.com/NaughtyChas/COMP3297A-2627-G03/pull/33)
-is merged and active. Application CI checks the backend, frontend and fresh
-runtime startup on every pull request and pushes to main. See
+is merged and active. Application CI checks the backend, frontend, Vite preview,
+production source deployment and Docker on every pull request and pushes to main.
+It checks browser startup and Docker data persistence after restart. See
 [Local verification](docs/development.md#local-verification) for the same checks
 on your machine. After real Actions acceptance, the owner selects `CI / required`
 as a required check. Remaining merge-rule settings are tracked in
