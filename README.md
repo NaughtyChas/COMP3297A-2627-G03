@@ -108,16 +108,144 @@ delivered by their own tickets. See the [development guide](docs/development.md)
 for the project layout, shared helpers and checks, and the
 [API contract](Agents/docs/api_contract.md) for the interfaces both teams maintain.
 
-Production packaging and complete deployment instructions belong to
-[#3](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/3). The development
-servers above are not a production deployment.
+## Deployment
+
+Choose local source deployment or Docker. Both serve the built frontend and
+`/api` from one Waitress process at **http://localhost:8000**. Vite's development
+server is not needed. Sign-in and business features still arrive in their own
+tickets. Initial Approver provisioning and initial sign-in instructions arrive
+with [#6](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/6); there is no
+initial-account command yet.
+
+### Local source deployment
+
+Install the same Node, npm, Python and uv versions listed under Local development.
+These commands work in PowerShell and POSIX shells. From `frontend/`:
+
+```sh
+npm ci
+npm run build
+```
+
+From `backend/`:
+
+```sh
+uv sync --locked --no-dev
+uv run --no-dev python configure_local.py
+```
+
+The configuration helper creates a random secret in the ignored `backend/.env`.
+If that file already exists, it leaves it alone. Edit it for production:
+
+```dotenv
+DJANGO_SECRET_KEY=<keep the generated random secret>
+DJANGO_DEBUG=false
+DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+DJANGO_CSRF_TRUSTED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000
+DJANGO_SECURE_COOKIES=false
+SQLITE_PATH=.data/leaveflow.sqlite3
+SQLITE_TIMEOUT=5
+```
+
+Use the actual hostname and origin if serving elsewhere. Hosts have no scheme
+or port; trusted origins include both. `DJANGO_SECURE_COOKIES` defaults to false
+for local HTTP. Set it to true when the browser uses HTTPS, including behind an
+HTTPS reverse proxy. Keep the secret stable across restarts and out of Git.
+Production requires an explicit secret, allowed hosts, trusted origins and
+database path. Relative SQLite paths are resolved from `backend/`.
+
+Then, still in `backend/`:
+
+```sh
+uv run --no-dev manage.py migrate --noinput
+uv run --no-dev manage.py collectstatic --noinput
+uv run --no-dev waitress-serve --listen=127.0.0.1:8000 config.wsgi:application
+```
+
+Open http://localhost:8000 and check that the page reports a connected backend
+and database. Stop with Ctrl+C. The SQLite file is
+`backend/.data/leaveflow.sqlite3`; collected frontend files are in the ignored
+`backend/staticfiles/`. To back up, stop the server and copy the SQLite file to
+a safe location. Restore it only while the server is stopped.
+
+To upgrade, stop Waitress, back up the database, update the source, and repeat
+the build, locked dependency install, migration and collectstatic commands
+above. Then start Waitress again. Keep `.env` and the database when upgrading.
+
+### Docker
+
+Install Docker Engine with the Compose plugin, or Docker Desktop with Linux
+containers. No local Node or Python installation is needed. From the repository
+root, copy the example configuration with the command for your shell:
+
+PowerShell:
+
+```powershell
+Copy-Item .env.docker.example .env.docker
+```
+
+POSIX:
+
+```sh
+cp .env.docker.example .env.docker
+```
+
+Generate a random secret:
+
+```sh
+docker run --rm python:3.13.14-slim-bookworm python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Paste it into `DJANGO_SECRET_KEY` in `.env.docker`. Set the hosts, origins and
+secure-cookie flag as described above. `.env.docker` is ignored and is never
+copied into the image. Compose fixes `DEBUG=false` and stores SQLite at
+`/data/leaveflow.sqlite3` on the named `leaveflow-data` volume.
+
+```sh
+docker compose up --build -d
+docker compose ps
+docker compose logs app
+```
+
+Wait for `healthy`, then open http://localhost:8000. The entrypoint runs
+migrations before starting Waitress. If startup fails, inspect the logs.
+The healthcheck queries `/api/health/`, including the database schema.
+
+Stop the app with `docker compose down`. This keeps the volume. Do not add `-v`
+unless you intend to delete its data. To back up while the app is stopped:
+
+```sh
+docker compose stop app
+docker compose cp app:/data/leaveflow.sqlite3 ./leaveflow-backup.sqlite3
+docker compose start app
+```
+
+Keep the backup outside Git. To restore, stop the app and copy the backup back
+with `docker compose cp ./leaveflow-backup.sqlite3 app:/data/leaveflow.sqlite3`.
+Restore the non-root user's ownership before starting it:
+
+```sh
+docker compose run --rm --no-deps --user root --entrypoint chown app 10001:10001 /data/leaveflow.sqlite3
+docker compose start app
+```
+
+To upgrade, back up first, update the source, then run
+`docker compose up --build -d`. The image is rebuilt and migrations run against
+the existing volume. Take the app offline during upgrades to avoid overlapping
+old and new processes writing to SQLite.
+
+The image uses versioned Node, Python and uv bases rather than floating `latest`
+tags. Tags can receive upstream rebuilds; digest pinning can be added if exact
+image reproducibility is needed. Releases are manual Git tags and GitHub
+Releases. There is no cloud route or deployment pipeline.
 
 ## Collaboration setup
 
 Shared Issue views, labels and native Project workflows are configured. The
 parent-issue helper from [PR #33](https://github.com/NaughtyChas/COMP3297A-2627-G03/pull/33)
-is merged and active. Application CI checks the backend, frontend and fresh
-runtime startup on every pull request and pushes to main. See
+is merged and active. Application CI checks the backend, frontend, Vite preview,
+production source deployment and Docker on every pull request and pushes to main.
+It checks browser startup and Docker data persistence after restart. See
 [Local verification](docs/development.md#local-verification) for the same checks
 on your machine. After real Actions acceptance, the owner selects `CI / required`
 as a required check. Remaining merge-rule settings are tracked in
