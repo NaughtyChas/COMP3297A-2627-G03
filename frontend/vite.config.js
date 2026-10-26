@@ -12,9 +12,16 @@ export default defineConfig(({ mode }) => {
     },
   }
   return {
+    // Production assets are served by WhiteNoise; development keeps Vite's root.
+    base: mode === 'production' ? '/static/' : '/',
     plugins: [react(), tailwindcss()],
     server: { host: '127.0.0.1', port: 5173, strictPort: true, proxy },
     preview: { host: '127.0.0.1', port: 4173, strictPort: true, proxy },
-    test: { environment: 'node', clearMocks: true, restoreMocks: true },
+    test: {
+      include: ['src/**/*.test.{js,jsx}'],
+      environment: 'node',
+      clearMocks: true,
+      restoreMocks: true,
+    },
   }
 })

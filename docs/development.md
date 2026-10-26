@@ -137,8 +137,89 @@ From `frontend/`:
 ```sh
 npm ci
 npm run check
+npx playwright install chromium
+npm run test:e2e
 ```
 
-Then start both apps and confirm that the page reports a connected backend and
-database. Static checks do not prove application startup or business behavior.
-Application CI is tracked in #4; production packaging belongs to #3.
+Before the first browser check, run `uv run python configure_local.py` and
+`uv run manage.py migrate` in `backend/`. Stop any running development or preview
+servers. `test:e2e` starts Django and the built frontend itself, waits for both
+to respond, and stops them afterwards. Run `npm run build` again after changing
+frontend code. Failure reports are in `frontend/playwright-report/`, traces and
+screenshots in `frontend/test-results/`, and service logs in `ci-artifacts/`.
+
+CI's `check` job runs these same backend commands and the three parts of
+`npm run check` separately: `npm run lint`, `npm test`, and `npm run build`.
+It runs the Chromium smoke through Vite preview, then through the production
+source deployment using Waitress, migrations and `collectstatic`. Both use
+`DEBUG=false` and separate temporary SQLite databases. The `docker` job builds
+and starts Compose, probes health, SPA deep links, built JavaScript and JSON
+API 404s, and runs the same browser smoke. It also verifies uid 10001 and a
+database marker after restart. Logs are always captured; failures upload logs,
+browser reports and traces for seven days. The disposable volume is removed.
+These checks prove startup, not the later business features.
+
+To smoke-test the source deployment locally, first follow the README's source
+deployment steps, including the build, locked install, migrations and
+`collectstatic`. Use a disposable `SQLITE_PATH` for the smoke and set
+`DJANGO_CSRF_TRUSTED_ORIGINS=http://127.0.0.1:8010` in that environment. Leave
+Waitress stopped; Playwright starts and stops it on port 8010. From `frontend/`:
+
+```powershell
+$env:E2E_TARGET = 'source'
+npm run test:e2e
+Remove-Item Env:E2E_TARGET
+```
+
+In a POSIX shell, use `E2E_TARGET=source npm run test:e2e` instead. With no
+`E2E_TARGET`, the command keeps the preview behavior described above.
+
+To check Docker, create `.env.docker` as in the README. Use a separate Compose
+project so the smoke cannot remove your development data. From the root in
+PowerShell, after installing Chromium with the frontend commands above:
+
+```powershell
+$env:COMPOSE_PROJECT_NAME = 'leaveflow-smoke'
+docker compose up --build -d --wait --wait-timeout 180
+Get-Content -Raw .github/ci/docker-smoke.py | docker compose exec -T app .venv/bin/python - write-marker
+$env:E2E_TARGET = 'external'
+$env:E2E_BASE_URL = 'http://127.0.0.1:8000'
+Push-Location frontend
+npm run test:e2e
+Pop-Location
+docker compose restart app
+docker compose up -d --no-build --wait --wait-timeout 180
+Get-Content -Raw .github/ci/docker-smoke.py | docker compose exec -T app .venv/bin/python - verify-marker
+docker compose logs --no-color
+docker compose down -v
+Remove-Item Env:COMPOSE_PROJECT_NAME, Env:E2E_TARGET, Env:E2E_BASE_URL
+```
+
+Stop any server on port 8000 before starting Compose. Run `docker compose down -v`
+even if a check fails; it deletes this smoke project's data. In POSIX shells,
+export the same variables and replace each `Get-Content` pipeline with
+`docker compose exec -T app .venv/bin/python - MODE < .github/ci/docker-smoke.py`,
+where `MODE` is `write-marker` or `verify-marker`. In Git Bash, prefix container
+commands with `MSYS_NO_PATHCONV=1` to preserve Linux paths.
+
+The Playwright config accepts `E2E_TARGET=preview|source|external` and
+`E2E_BACKEND_COMMAND`, `E2E_FRONTEND_COMMAND`,
+`E2E_BACKEND_URL`, and `E2E_BASE_URL` for different local ports or commands.
+Set both the command and its readiness URL when changing a port. Readiness
+polling is bounded to 60 seconds per server; `E2E_STARTUP_TIMEOUT_MS` overrides
+that bound. Existing servers are deliberately not reused. The external target
+requires `E2E_BASE_URL` and starts no servers.
+
+The workflow runs on every pull request, pushes to `main`, and manual dispatch.
+`CI / required` passes only after both `check` and `docker` succeed. Selecting that
+check in the branch ruleset remains an owner setting after real Actions
+acceptance. Releases use a manual Git tag and GitHub Release; there is no
+deployment workflow.
+
+For production source and Docker commands, follow [Deployment](../README.md#deployment).
+Production builds use `/static/` as the Vite asset base; `collectstatic` copies
+the build into `backend/staticfiles/`, and WhiteNoise serves it. Vite already
+hashes its built assets, so Django's storage compresses files without renaming
+them again. SPA navigation reads the collected `index.html`; missing `/static/`,
+`/assets/` or file-like paths remain 404s, and `/api` keeps the shared JSON errors.
+Development still uses Vite on port 5173 and the same-origin API proxy.

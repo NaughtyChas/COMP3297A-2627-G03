@@ -1,7 +1,11 @@
+from pathlib import PurePosixPath
+
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import DatabaseError
-from django.http import JsonResponse
+from django.http import FileResponse, Http404, JsonResponse
 from django.middleware.csrf import get_token
+from django.views.decorators.http import require_safe
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -35,3 +39,20 @@ def api_not_found(request):
         error_body("not_found", "The requested API endpoint does not exist."),
         status=404,
     )
+
+
+@require_safe
+def frontend(request, path=""):
+    """Serve SPA navigation; missing assets must remain real 404 responses."""
+    if path.split("/", 1)[0] in {"static", "assets"} or any(
+        "." in part for part in PurePosixPath(path).parts
+    ):
+        raise Http404
+    try:
+        index = (settings.STATIC_ROOT / "index.html").open("rb")
+    except FileNotFoundError:
+        raise Http404("Build the frontend and run collectstatic before deployment.")
+    response = FileResponse(index, content_type="text/html")
+    # Revalidate navigation after upgrades so it references the current assets.
+    response["Cache-Control"] = "no-cache"
+    return response
