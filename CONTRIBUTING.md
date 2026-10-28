@@ -60,11 +60,15 @@ The helper uses the repository GITHUB_TOKEN with Issues write permission,
 executes no PR checkout or issue/PR body text, and neither merges PRs nor updates
 Project fields. Application CI uses separate, read-only permissions.
 
-The helper activates after this PR is reviewed and merged. After #2 establishes
-the actual applications, #4 adds frontend build, backend and disposable-database
-startup checks on PRs and main pushes, with a stable required CI result.
-The outstanding Code Scanning requirement also needs configuration. A bot review
-status is not application CI. This partial setup PR does not complete #4.
+The helper is active on main. The CI workflow checks the backend, frontend,
+Vite preview, production source deployment and Docker on every pull request
+and pushes to main. Deployment checks use
+disposable databases and include browser startup; Docker also checks persisted
+data after restart. Both mandatory jobs
+must succeed. Run [Local verification](docs/development.md#local-verification)
+before requesting review. A bot review status is not application CI.
+After real Actions acceptance, the owner selects `CI / required` in the branch
+ruleset. That repository setting is separate from the workflow file.
 
 Project access remains owner-managed. The repository's shared Issue views are
 available to repository members independently of private Project access.

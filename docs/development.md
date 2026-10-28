@@ -1,0 +1,225 @@
+# Developing LeaveFlowSE
+
+The foundation uses React/JavaScript, Vite, HeroUI v3, Tailwind CSS v4,
+React Router, TanStack Query, Django 5.2, Django REST Framework and SQLite.
+Use Node 24.6 or later in the 24.x line, npm 11, Python 3.13 and uv. Exact
+versions are in `frontend/package-lock.json` and `backend/uv.lock`. Commit both
+lockfiles when intentionally changing dependencies.
+
+Follow the [README setup](../README.md#local-development) to run both apps.
+The [shared API contract](../Agents/docs/api_contract.md) defines the
+interfaces that the frontend and backend teams maintain together.
+
+## What the foundation provides
+
+| Area | Provided now | Extended by |
+| --- | --- | --- |
+| Django project | `backend/config/` settings, SQLite in `IMMEDIATE` mode, DRF defaults | All backend tickets |
+| Account identity | `accounts.User`: email sign-in identifier and `role` | #6 adds personal fields, entitlements and Approver provisioning |
+| Authentication | Session authentication configured as the DRF default; `/api/csrf/` | #7 adds login, logout, current user and permission checks |
+| Errors | `core/errors.py`: one JSON error envelope for every API failure | All backend tickets raise DRF exceptions or `ApiProblem` |
+| Business writes | `core.transactions.business_write()` | #10, #11, #13, #14, #15 |
+| Readiness | `GET /api/health/` checks the real database | #3 and #4 reuse it for startup checks |
+| API access | `frontend/src/api/client.js`: `apiRequest()` and `ApiError` | #20 adds session handling on top |
+| Server data | `frontend/src/api/query.js`: shared `QueryClient` and `queryKeys` | Every page registers its keys there |
+| App shell | A temporary status page in `frontend/src/App.jsx` | #20 replaces it with the layout, routes and sign-in |
+
+Nothing here implements sign-in, accounts, leave, approval or records. Those
+belong to their tickets and must meet the contract when they are added.
+
+## Backend conventions
+
+Create a Django app per feature area, for example `leave/`. Use DRF serializers
+for request shape and field validation, and keep business rules in service
+functions called by views. Enforce authentication, ownership and the Approver
+role on the backend; hiding a frontend control does not grant or revoke access.
+
+DRF endpoints require an authenticated session unless a view explicitly opts
+out. Raise `core.errors.ApiProblem(code, message, status)` for business errors
+so the frontend receives the contract's error shape. Validation errors are
+converted automatically.
+
+Use a stable user ID for relationships. Reference the user model through
+`settings.AUTH_USER_MODEL` or `get_user_model()`, never `django.contrib.auth.models.User`.
+
+### Writes that change balances or status
+
+Overlapping requests must not overspend leave, create overlapping applications
+or restore a balance twice. Use one shared pattern:
+
+```python
+from core.transactions import business_write
+
+def perform_business_change(user, validated_data):
+    with business_write():
+        # Read current state here, including the request's owner.
+        # Check rules, apply a conditional transition and adjust accounting.
+        # Return the result only after the transaction commits.
+        ...
+```
+
+`business_write()` is a durable outer transaction. SQLite starts it with
+`BEGIN IMMEDIATE`, so competing writes wait up to five seconds and then fail
+with a controlled `database_busy` (503) response.
+
+- Read and validate balance, overlap and status **inside** the boundary.
+- Use conditional updates that include ownership and the allowed old state,
+  for example "only if still Pending". Adjust the balance only when the
+  transition actually happened.
+- Save the application and its accounting effect together. Exceptions roll the
+  whole operation back. Do not catch a database error and keep writing.
+- Do not nest `business_write()`, wrap the whole request in `ATOMIC_REQUESTS`,
+  or keep slow work inside the transaction.
+- SQLite `select_for_update()` has no effect. Do not rely on it, on frontend
+  button disabling or on automatic retries.
+
+`core/tests/test_transactions.py` demonstrates competing reservations, one-time
+transitions and rollback using a probe table. Feature owners must test their
+real models the same way: a file-backed SQLite database and separate
+connections in a `TransactionTestCase`, not a mocked database.
+
+## Frontend conventions
+
+Use HeroUI v3 as the primary component library and match the installed v3
+documentation; do not mix in v2 examples. Other libraries are welcome when
+they help; coordinate new dependencies and shared styling before adding them.
+Put feature code under `frontend/src/features/<area>/`.
+
+Call the backend only through `apiRequest()`. It sends JSON to the same-origin
+`/api`, obtains a CSRF token before writes, returns the response's `data`, and
+throws `ApiError` with `status`, `code`, `message` and `fields`. Branch on
+`code`, and use `fields` for field-level form errors. It never replays a write.
+
+Use TanStack Query for server data:
+
+```jsx
+import { useQuery } from '@tanstack/react-query'
+import { apiRequest } from '../../api/client'
+import { queryKeys } from '../../api/query'
+
+export function LeaveHistory({ userId }) {
+  const history = useQuery({
+    queryKey: queryKeys.leaveHistory(userId),
+    queryFn: ({ signal }) => apiRequest('/leave-applications/', { signal }),
+  })
+  if (history.isPending) return <p role="status">Loading leave history...</p>
+  if (history.isError) return <p role="alert">{history.error.message}</p>
+  return <p>{history.data.items.length} applications</p>
+}
+```
+
+This example uses a planned endpoint and a key that its ticket must add to
+`queryKeys`. Do not ship a mock as completed integration.
+
+- Every private query key includes the user ID and its filters.
+- Use `useMutation` for writes. After confirmed success, invalidate every
+  affected query, for example history and dashboard after a leave submission.
+- Do not copy server balances into separate state or apply optimistic balance
+  changes. Keep unsaved input and open dialogs in component state.
+- After an uncertain network failure, refetch before offering the action again.
+- #20 owns the session provider, clearing cached data on sign-out or account
+  change, and redirecting on `not_authenticated`.
+
+## Local verification
+
+From `backend/`:
+
+```sh
+uv sync --locked
+uv run manage.py check
+uv run manage.py makemigrations --check --dry-run
+uv run ruff check .
+uv run manage.py test --noinput
+```
+
+From `frontend/`:
+
+```sh
+npm ci
+npm run check
+npx playwright install chromium
+npm run test:e2e
+```
+
+Before the first browser check, run `uv run python configure_local.py` and
+`uv run manage.py migrate` in `backend/`. Stop any running development or preview
+servers. `test:e2e` starts Django and the built frontend itself, waits for both
+to respond, and stops them afterwards. Run `npm run build` again after changing
+frontend code. Failure reports are in `frontend/playwright-report/`, traces and
+screenshots in `frontend/test-results/`, and service logs in `ci-artifacts/`.
+
+CI's `check` job runs these same backend commands and the three parts of
+`npm run check` separately: `npm run lint`, `npm test`, and `npm run build`.
+It runs the Chromium smoke through Vite preview, then through the production
+source deployment using Waitress, migrations and `collectstatic`. Both use
+`DEBUG=false` and separate temporary SQLite databases. The `docker` job builds
+and starts Compose, probes health, SPA deep links, built JavaScript and JSON
+API 404s, and runs the same browser smoke. It also verifies uid 10001 and a
+database marker after restart. Logs are always captured; failures upload logs,
+browser reports and traces for seven days. The disposable volume is removed.
+These checks prove startup, not the later business features.
+
+To smoke-test the source deployment locally, first follow the README's source
+deployment steps, including the build, locked install, migrations and
+`collectstatic`. Use a disposable `SQLITE_PATH` for the smoke and set
+`DJANGO_CSRF_TRUSTED_ORIGINS=http://127.0.0.1:8010` in that environment. Leave
+Waitress stopped; Playwright starts and stops it on port 8010. From `frontend/`:
+
+```powershell
+$env:E2E_TARGET = 'source'
+npm run test:e2e
+Remove-Item Env:E2E_TARGET
+```
+
+In a POSIX shell, use `E2E_TARGET=source npm run test:e2e` instead. With no
+`E2E_TARGET`, the command keeps the preview behavior described above.
+
+To check Docker, create `.env.docker` as in the README. Use a separate Compose
+project so the smoke cannot remove your development data. From the root in
+PowerShell, after installing Chromium with the frontend commands above:
+
+```powershell
+$env:COMPOSE_PROJECT_NAME = 'leaveflow-smoke'
+docker compose up --build -d --wait --wait-timeout 180
+Get-Content -Raw .github/ci/docker-smoke.py | docker compose exec -T app .venv/bin/python - write-marker
+$env:E2E_TARGET = 'external'
+$env:E2E_BASE_URL = 'http://127.0.0.1:8000'
+Push-Location frontend
+npm run test:e2e
+Pop-Location
+docker compose restart app
+docker compose up -d --no-build --wait --wait-timeout 180
+Get-Content -Raw .github/ci/docker-smoke.py | docker compose exec -T app .venv/bin/python - verify-marker
+docker compose logs --no-color
+docker compose down -v
+Remove-Item Env:COMPOSE_PROJECT_NAME, Env:E2E_TARGET, Env:E2E_BASE_URL
+```
+
+Stop any server on port 8000 before starting Compose. Run `docker compose down -v`
+even if a check fails; it deletes this smoke project's data. In POSIX shells,
+export the same variables and replace each `Get-Content` pipeline with
+`docker compose exec -T app .venv/bin/python - MODE < .github/ci/docker-smoke.py`,
+where `MODE` is `write-marker` or `verify-marker`. In Git Bash, prefix container
+commands with `MSYS_NO_PATHCONV=1` to preserve Linux paths.
+
+The Playwright config accepts `E2E_TARGET=preview|source|external` and
+`E2E_BACKEND_COMMAND`, `E2E_FRONTEND_COMMAND`,
+`E2E_BACKEND_URL`, and `E2E_BASE_URL` for different local ports or commands.
+Set both the command and its readiness URL when changing a port. Readiness
+polling is bounded to 60 seconds per server; `E2E_STARTUP_TIMEOUT_MS` overrides
+that bound. Existing servers are deliberately not reused. The external target
+requires `E2E_BASE_URL` and starts no servers.
+
+The workflow runs on every pull request, pushes to `main`, and manual dispatch.
+`CI / required` passes only after both `check` and `docker` succeed. Selecting that
+check in the branch ruleset remains an owner setting after real Actions
+acceptance. Releases use a manual Git tag and GitHub Release; there is no
+deployment workflow.
+
+For production source and Docker commands, follow [Deployment](../README.md#deployment).
+Production builds use `/static/` as the Vite asset base; `collectstatic` copies
+the build into `backend/staticfiles/`, and WhiteNoise serves it. Vite already
+hashes its built assets, so Django's storage compresses files without renaming
+them again. SPA navigation reads the collected `index.html`; missing `/static/`,
+`/assets/` or file-like paths remain 404s, and `/api` keeps the shared JSON errors.
+Development still uses Vite on port 5173 and the same-origin API proxy.
