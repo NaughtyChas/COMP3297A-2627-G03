@@ -1,4 +1,4 @@
-"""Account identity and profile metadata for LeaveFlowSE."""
+"""Account identity and profile metadata."""
 
 from datetime import date
 
