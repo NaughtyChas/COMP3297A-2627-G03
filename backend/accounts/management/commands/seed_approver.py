@@ -1,15 +1,4 @@
-"""Provision the single initial Approver. Safe to run on every startup.
-
-Usage (after `migrate`):
-
-    APPROVER_EMAIL=approver@company.com \\
-    APPROVER_PASSWORD=... \\
-    APPROVER_NAME="Alex Chan" \\
-    APPROVER_BIRTHDAY=1985-06-15 \\
-    APPROVER_STAFF_ID=A001 \\
-    APPROVER_DEPARTMENT=HR \\
-    APPROVER_YEAR_JOINED=2015 \\
-    python manage.py seed_approver
+"""Provision the single initial Approver.
 
 If an Approver already exists, nothing is changed and the command exits 0
 without needing any environment variables.
