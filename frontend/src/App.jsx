@@ -5,6 +5,7 @@ import { Route, Routes } from 'react-router'
 
 import { apiRequest } from './api/client'
 import { queryKeys } from './api/query'
+import { previewPaths } from './app/routes'
 
 // Keep fixture data and the preview screen out of production builds.
 const ProfilePreview = import.meta.env.DEV
@@ -49,17 +50,17 @@ function FoundationStatus() {
 
 export default function App() {
   return (
-    <main data-app-ready>
+    <div data-app-ready>
       <Routes>
         {import.meta.env.DEV && (
-          <Route path="/_dev/profile" element={
+          <Route path={previewPaths.profile} element={
             <Suspense fallback={<p role="status">Loading preview…</p>}>
               <ProfilePreview />
             </Suspense>
           } />
         )}
-        <Route path="*" element={<FoundationStatus />} />
+        <Route path="*" element={<main className="foundation-page"><FoundationStatus /></main>} />
       </Routes>
-    </main>
+    </div>
   )
 }
