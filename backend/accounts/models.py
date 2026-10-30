@@ -5,9 +5,24 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, models, transaction
 from django.db.models import Q
 from django.db.models.functions import Lower
+from django.utils import timezone
 
 ANNUAL_LEAVE_ENTITLEMENT = 12
 SICK_LEAVE_ENTITLEMENT = 14
+MIN_YEAR_JOINED = 1900
+
+
+def validate_birthday(value):
+    if value >= timezone.localdate():
+        raise ValidationError("Birthday must be before today.")
+
+
+def validate_year_joined(value):
+    this_year = timezone.localdate().year
+    if not MIN_YEAR_JOINED <= value <= this_year:
+        raise ValidationError(
+            f"Year joined must be between {MIN_YEAR_JOINED} and {this_year}."
+        )
 
 
 class UserManager(BaseUserManager):
@@ -71,10 +86,10 @@ class User(AbstractUser):
 
     email = models.EmailField(unique=True)
     name = models.CharField(max_length=255)
-    birthday = models.DateField()
+    birthday = models.DateField(validators=[validate_birthday])
     staff_id = models.CharField(max_length=64)
     department = models.CharField(max_length=255)
-    year_joined = models.PositiveSmallIntegerField()
+    year_joined = models.PositiveSmallIntegerField(validators=[validate_year_joined])
     annual_leave_quota = models.PositiveSmallIntegerField(
         default=ANNUAL_LEAVE_ENTITLEMENT, editable=False
     )

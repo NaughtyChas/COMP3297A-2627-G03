@@ -60,20 +60,33 @@ class Command(BaseCommand):
         except ValueError:
             raise CommandError("APPROVER_YEAR_JOINED must be an integer year.")
 
+        name = os.environ["APPROVER_NAME"].strip()
+        staff_id = os.environ["APPROVER_STAFF_ID"].strip()
+        department = os.environ["APPROVER_DEPARTMENT"].strip()
+
+        candidate = User(
+            email=email,
+            name=name,
+            birthday=birthday,
+            staff_id=staff_id,
+            department=department,
+            year_joined=year_joined,
+            role=User.Role.APPROVER,
+        )
+
         try:
-            validate_password(credential)
+            validate_password(credential, candidate)
             user, created = User.objects.ensure_approver(
                 email,
                 credential,
-                name=os.environ["APPROVER_NAME"].strip(),
+                name=name,
                 birthday=birthday,
-                staff_id=os.environ["APPROVER_STAFF_ID"].strip(),
-                department=os.environ["APPROVER_DEPARTMENT"].strip(),
+                staff_id=staff_id,
+                department=department,
                 year_joined=year_joined,
             )
         except ValidationError as exc:
             raise CommandError("Could not create Approver: " + "; ".join(exc.messages))
-
         if created:
             self.stdout.write(self.style.SUCCESS(f"Created Approver {user.email}."))
         else:
