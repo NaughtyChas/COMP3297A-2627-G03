@@ -30,6 +30,11 @@ reads still need the agreed #8 adapter. No role or quota inputs are offered.
 Creation browser checks passed for required fields, duplicate email, pending
 controls, success, failure, cancellation and password cleanup. The 320px form
 was checked for overflow and visually reviewed. These are simulated operations.
+Year joined now requires a positive whole number: browser regression checks
+reject -3, 0 and 2024.5 and accept 2025. No company-specific lower bound or
+current-year maximum is assumed; backend validation must also enforce the
+agreed rule during integration. The native birthday input follows browser
+locale for display while its value remains YYYY-MM-DD (verified in the form).
 
 `features/accounts/AccountsPage.jsx` accepts:
 

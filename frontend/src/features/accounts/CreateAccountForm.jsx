@@ -57,8 +57,12 @@ export default function CreateAccountForm({ onCreate, onCancel }) {
         <div className="accounts-fields">
           {fields.map(([key, label, type]) => <TextField key={key} name={key} type={type} isRequired isDisabled={pending} value={values[key] || ''} onChange={value => { setValues(previous => ({ ...previous, [key]: value })); setError(null) }}>
             <Label>{label}</Label>
-            <Input variant="secondary" autoComplete={key === 'password' ? 'new-password' : 'off'} step={type === 'number' ? 1 : undefined} />
-            <div className="accounts-field-feedback"><FieldError /></div>
+            <Input variant="secondary" autoComplete={key === 'password' ? 'new-password' : 'off'} min={key === 'year_joined' ? 1 : undefined} step={type === 'number' ? 1 : undefined} />
+            <div className="accounts-field-feedback"><FieldError>{({ validationDetails, validationErrors }) =>
+              key === 'year_joined' && (validationDetails.rangeUnderflow || validationDetails.stepMismatch)
+                ? 'Enter a whole year greater than zero.'
+                : validationErrors.join(' ')
+            }</FieldError></div>
           </TextField>)}
         </div>
         <div className="accounts-create-actions">
