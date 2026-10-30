@@ -110,8 +110,12 @@ class AuthApiTests(TestCase):
         token = client.get(CSRF).json()["data"]["csrf_token"]
         response = self.sign_in(client=client, HTTP_X_CSRFTOKEN=token)
         self.assertEqual(response.status_code, 200)
+        # Login rotates the CSRF secret, so the token from before sign-in stops working.
+        stale = client.post(LOGOUT, HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(stale.status_code, 403)
+        self.assertEqual(error_code(stale), "csrf_failed")
         fresh = client.get(CSRF).json()["data"]["csrf_token"]
-        self.assertTrue(fresh)
+        self.assertEqual(client.post(LOGOUT, HTTP_X_CSRFTOKEN=fresh).status_code, 204)
 
     def test_me_requires_sign_in(self):
         response = self.client.get(ME)
