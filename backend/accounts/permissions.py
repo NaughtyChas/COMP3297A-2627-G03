@@ -18,7 +18,7 @@ from .models import User
 
 
 def is_signed_in(user):
-    return bool(user and user.is_authenticated)
+    return bool(user and user.is_authenticated and user.is_active)
 
 
 class IsApprover(BasePermission):
@@ -33,7 +33,6 @@ class IsApprover(BasePermission):
 
 class IsOwner(BasePermission):
     #The object belongs to the signed-in user.
-
 
     message = "You can only access your own records."
 
