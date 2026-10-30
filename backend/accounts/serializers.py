@@ -11,11 +11,7 @@ class LoginSerializer(serializers.Serializer):
 
 
 class CurrentUserSerializer(serializers.ModelSerializer):
-    """The signed-in user's identity, profile and fixed entitlements.
-
-    The field list is explicit on purpose: never expose the password hash,
-    session data or Django administrative flags (api_contract.md).
-    """
+    # The signed-in user's identity, profile and fixed entitlements.
 
     class Meta:
         model = User

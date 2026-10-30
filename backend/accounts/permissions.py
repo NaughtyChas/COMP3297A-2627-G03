@@ -22,7 +22,7 @@ def is_signed_in(user):
 
 
 class IsApprover(BasePermission):
-    """Only the Approver. The Approver also keeps all Staff abilities."""
+    # Only the Approver. The Approver also keeps all Staff abilities.
 
     message = "Only the Approver can do this."
 
@@ -32,13 +32,8 @@ class IsApprover(BasePermission):
 
 
 class IsOwner(BasePermission):
-    """The object belongs to the signed-in user.
+    #The object belongs to the signed-in user.
 
-    The view names the owner foreign key with `owner_field` (default
-    "applicant"). Comparing `<field>_id` avoids loading the related user.
-    List endpoints must still filter their queryset to the current user;
-    this class only guards single objects.
-    """
 
     message = "You can only access your own records."
 
