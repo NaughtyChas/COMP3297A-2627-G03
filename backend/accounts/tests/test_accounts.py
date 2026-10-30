@@ -128,6 +128,6 @@ class SeedApproverCommandTests(TestCase):
             self.run_command(env={**SEED_ENV, "APPROVER_BIRTHDAY": "06/05/1980"})
 
     def test_rejects_non_iso_birthday_forms(self):
-                for value in ("19800506", "1980-W19-2", "1980-5-6"):
-                    with self.subTest(value=value), self.assertRaises(CommandError):
-                        self.run_command(env={**SEED_ENV, "APPROVER_BIRTHDAY": value}) 
+        for value in ("19800506", "1980-W19-2", "1980-5-6"):
+            with self.subTest(value=value), self.assertRaises(CommandError):
+                self.run_command(env={**SEED_ENV, "APPROVER_BIRTHDAY": value})

@@ -103,7 +103,7 @@ class User(AbstractUser):
             models.CheckConstraint(
                 condition=Q(sick_leave_quota=SICK_LEAVE_ENTITLEMENT),
                 name="sick_quota_fixed",
-        )
+            ),
         ]
 
     def clean(self):
