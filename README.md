@@ -63,6 +63,10 @@ uv run python configure_local.py
 uv run manage.py migrate
 ```
 
+To create the local Approver account, add the `APPROVER_*` values shown under
+[Local source deployment](#local-source-deployment) to `backend/.env`, then run
+`uv run manage.py seed_approver`.
+
 From `frontend/`:
 
 ```sh
@@ -113,9 +117,8 @@ for the project layout, shared helpers and checks, and the
 Choose local source deployment or Docker. Both serve the built frontend and
 `/api` from one Waitress process at **http://localhost:8000**. Vite's development
 server is not needed. Sign-in and business features still arrive in their own
-tickets. Initial Approver provisioning and initial sign-in instructions arrive
-with [#6](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/6); there is no
-initial-account command yet.
+tickets. Both routes create the single initial Approver account from the
+`APPROVER_*` settings described below.
 
 ### Local source deployment
 
@@ -145,6 +148,13 @@ DJANGO_CSRF_TRUSTED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000
 DJANGO_SECURE_COOKIES=false
 SQLITE_PATH=.data/leaveflow.sqlite3
 SQLITE_TIMEOUT=5
+APPROVER_EMAIL=approver@company.com
+APPROVER_PASSWORD=<a strong password>
+APPROVER_NAME=Approver Name
+APPROVER_BIRTHDAY=1980-05-06
+APPROVER_STAFF_ID=A001
+APPROVER_DEPARTMENT=HR
+APPROVER_YEAR_JOINED=2010
 ```
 
 Use the actual hostname and origin if serving elsewhere. Hosts have no scheme
@@ -154,10 +164,17 @@ HTTPS reverse proxy. Keep the secret stable across restarts and out of Git.
 Production requires an explicit secret, allowed hosts, trusted origins and
 database path. Relative SQLite paths are resolved from `backend/`.
 
+The `APPROVER_*` values describe the single Approver account. All of them are
+required the first time, the birthday uses `YYYY-MM-DD`, and the password must
+pass Django's password checks. Once the Approver exists, `seed_approver` makes
+no changes and no longer needs these values, so you may remove the password
+from `.env` afterwards.
+
 Then, still in `backend/`:
 
 ```sh
 uv run --no-dev manage.py migrate --noinput
+uv run --no-dev manage.py seed_approver
 uv run --no-dev manage.py collectstatic --noinput
 uv run --no-dev waitress-serve --listen=127.0.0.1:8000 config.wsgi:application
 ```
@@ -169,8 +186,9 @@ and database. Stop with Ctrl+C. The SQLite file is
 a safe location. Restore it only while the server is stopped.
 
 To upgrade, stop Waitress, back up the database, update the source, and repeat
-the build, locked dependency install, migration and collectstatic commands
-above. Then start Waitress again. Keep `.env` and the database when upgrading.
+the build, locked dependency install, migration, `seed_approver` and
+collectstatic commands above. Then start Waitress again. Keep `.env` and the
+database when upgrading.
 
 ### Docker
 
@@ -197,9 +215,11 @@ docker run --rm python:3.13.14-slim-bookworm python -c "import secrets; print(se
 ```
 
 Paste it into `DJANGO_SECRET_KEY` in `.env.docker`. Set the hosts, origins and
-secure-cookie flag as described above. `.env.docker` is ignored and is never
-copied into the image. Compose fixes `DEBUG=false` and stores SQLite at
-`/data/leaveflow.sqlite3` on the named `leaveflow-data` volume.
+secure-cookie flag as described above. Fill in `APPROVER_PASSWORD` and adjust the
+other `APPROVER_*` values for the initial Approver; the first start fails until
+they are complete. `.env.docker` is ignored and is never copied into the image.
+Compose fixes `DEBUG=false` and stores SQLite at `/data/leaveflow.sqlite3` on
+the named `leaveflow-data` volume.
 
 ```sh
 docker compose up --build -d
@@ -208,8 +228,8 @@ docker compose logs app
 ```
 
 Wait for `healthy`, then open http://localhost:8000. The entrypoint runs
-migrations before starting Waitress. If startup fails, inspect the logs.
-The healthcheck queries `/api/health/`, including the database schema.
+migrations and `seed_approver` before starting Waitress. If startup fails,
+inspect the logs. The healthcheck queries `/api/health/`, including the database schema.
 
 Stop the app with `docker compose down`. This keeps the volume. Do not add `-v`
 unless you intend to delete its data. To back up while the app is stopped:

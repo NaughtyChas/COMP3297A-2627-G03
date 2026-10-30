@@ -1,30 +1,78 @@
-"""Account identity skeleton, fixed before the first migration.
-
-Django cannot cleanly swap AUTH_USER_MODEL once other models reference it, so
-the foundation establishes email-based identity and the business role now.
-Personal-information fields, entitlements, the single-Approver rule and
-Approver provisioning are added by #6 in later migrations.
-"""
+"""Account identity and profile metadata."""
 
 from django.contrib.auth.models import AbstractUser, BaseUserManager
-from django.db import models
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, models, transaction
+from django.db.models import Q
+from django.db.models.functions import Lower
+from django.utils import timezone
+
+ANNUAL_LEAVE_ENTITLEMENT = 12
+SICK_LEAVE_ENTITLEMENT = 14
+MIN_YEAR_JOINED = 1900
+
+
+def validate_birthday(value):
+    if value >= timezone.localdate():
+        raise ValidationError("Birthday must be before today.")
+
+
+def validate_year_joined(value):
+    this_year = timezone.localdate().year
+    if not MIN_YEAR_JOINED <= value <= this_year:
+        raise ValidationError(
+            f"Year joined must be between {MIN_YEAR_JOINED} and {this_year}."
+        )
 
 
 class UserManager(BaseUserManager):
     use_in_migrations = True
 
-    def create_user(self, email, password=None, **extra_fields):
+    def normalize_email(self, email):
+        if email is None:
+            return None
+        return super().normalize_email(email).strip().lower()
+
+    def get_by_natural_key(self, email):
+        return self.get(**{f"{self.model.EMAIL_FIELD}__iexact": email})
+
+    def create_user(self, email=None, password=None, **extra_fields):
         if not email:
             raise ValueError("An email address is required.")
-        user = self.model(email=email.strip().lower(), **extra_fields)
+        if not password:
+            raise ValueError("A password is required.")
+        user = self.model(email=self.normalize_email(email), **extra_fields)
         user.set_password(password)
         user.save(using=self._db)
         return user
 
-    def create_superuser(self, email, password=None, **extra_fields):
-        extra_fields.setdefault("is_staff", True)
-        extra_fields.setdefault("is_superuser", True)
-        return self.create_user(email, password, **extra_fields)
+    def create_superuser(self, email=None, password=None, **extra_fields):
+        # The single Approver is provisioned only by `manage.py seed_approver`.
+        raise NotImplementedError(
+            "Use `python manage.py seed_approver` to create the Approver."
+        )
+
+    def ensure_approver(self, email, password, **profile_fields):
+        """Return (approver, created). Never creates a second Approver."""
+        approvers = self.model._default_manager.filter(role=self.model.Role.APPROVER)
+        existing = approvers.first()
+        if existing is not None:
+            return existing, False
+        try:
+            with transaction.atomic():
+                # role goes last so profile_fields cannot override it
+                user = self.create_user(
+                    email,
+                    password,
+                    **{**profile_fields, "role": self.model.Role.APPROVER},
+                )
+        except (IntegrityError, ValidationError):
+            # Lost a race with another process that created the Approver first.
+            existing = approvers.first()
+            if existing is not None:
+                return existing, False
+            raise
+        return user, True
 
 
 class User(AbstractUser):
@@ -32,14 +80,67 @@ class User(AbstractUser):
         STAFF = "STAFF", "Staff"
         APPROVER = "APPROVER", "Approver"
 
-    # Email is the sign-in identifier; leave records reference the stable ID.
     username = None
     first_name = None
     last_name = None
+
     email = models.EmailField(unique=True)
-    # Business role; unrelated to Django's is_staff/is_superuser flags.
+    name = models.CharField(max_length=255)
+    birthday = models.DateField(validators=[validate_birthday])
+    staff_id = models.CharField(max_length=64)
+    department = models.CharField(max_length=255)
+    year_joined = models.PositiveSmallIntegerField(validators=[validate_year_joined])
+    annual_leave_quota = models.PositiveSmallIntegerField(
+        default=ANNUAL_LEAVE_ENTITLEMENT, editable=False
+    )
+    sick_leave_quota = models.PositiveSmallIntegerField(
+        default=SICK_LEAVE_ENTITLEMENT, editable=False
+    )
     role = models.CharField(max_length=8, choices=Role.choices, default=Role.STAFF)
 
+    EMAIL_FIELD = "email"
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
     objects = UserManager()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(Lower("email"), name="unique_lower_email"),
+            models.UniqueConstraint(
+                fields=["role"],
+                condition=Q(role="APPROVER"),
+                name="single_approver",
+            ),
+            models.CheckConstraint(
+                condition=Q(annual_leave_quota=ANNUAL_LEAVE_ENTITLEMENT),
+                name="annual_quota_fixed",
+            ),
+            models.CheckConstraint(
+                condition=Q(sick_leave_quota=SICK_LEAVE_ENTITLEMENT),
+                name="sick_quota_fixed",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        self.email = (self.email or "").strip().lower()
+        if self.role == self.Role.APPROVER and self.__class__._default_manager.filter(
+            role=self.Role.APPROVER
+        ).exclude(pk=self.pk).exists():
+            raise ValidationError({"role": "There can be only one Approver account."})
+
+    def save(self, *args, **kwargs):
+        self.email = (self.email or "").strip().lower()
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    # first_name/last_name are removed, so the AbstractUser versions would
+    # return "None None".
+    def get_full_name(self):
+        return self.name
+
+    def get_short_name(self):
+        return self.name
+
+    def __str__(self):
+        return self.name
