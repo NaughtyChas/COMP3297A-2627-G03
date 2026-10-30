@@ -1,9 +1,14 @@
 import { Button } from '@heroui/react'
+import { lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Route, Routes } from 'react-router'
 
 import { apiRequest } from './api/client'
 import { queryKeys } from './api/query'
+
+const ApprovalPreview = import.meta.env.DEV
+  ? lazy(() => import('./features/approvals/ApprovalPreview'))
+  : null
 
 /**
  * Temporary landing page proving that the browser reaches Django and SQLite
@@ -45,6 +50,7 @@ export default function App() {
   return (
     <main data-app-ready>
       <Routes>
+        {ApprovalPreview && <Route path="/_dev/approvals" element={<Suspense fallback={<p>Loading…</p>}><ApprovalPreview /></Suspense>} />}
         <Route path="*" element={<FoundationStatus />} />
       </Routes>
     </main>

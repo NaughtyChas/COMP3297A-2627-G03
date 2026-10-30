@@ -1,6 +1,6 @@
 import { apiRequest } from '../../api/client'
 
-export async function submitDecision({ id, days }, decision, comment = '') {
+export async function submitDecision({ id, days }, decision, comment = '', request = apiRequest) {
   if (!Number.isSafeInteger(id) || id < 1 || !Number.isSafeInteger(days) || days < 1) {
     throw new Error('Refresh the queue before deciding on this application.')
   }
@@ -13,7 +13,7 @@ export async function submitDecision({ id, days }, decision, comment = '') {
     throw new Error('Enter a comment for leave longer than 4 days.')
   }
 
-  return apiRequest(`/leave-applications/${id}/decision/`, {
+  return request(`/leave-applications/${id}/decision/`, {
     method: 'POST',
     body: { decision, comment: trimmedComment },
   })
