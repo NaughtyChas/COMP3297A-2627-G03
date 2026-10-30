@@ -10,6 +10,11 @@ Usage in a view:
 Unauthenticated requests make DRF raise NotAuthenticated (403
 `not_authenticated` under session auth). Signed-in users who fail a check
 get PermissionDenied (403 `permission_denied`).
+
+IsOwner checks one object at a time. DRF runs it from get_object() in generic
+views; a plain APIView must call self.check_object_permissions(request, obj).
+It never filters a list, so list views must still filter their queryset by
+request.user.
 """
 
 from rest_framework.permissions import BasePermission
@@ -32,7 +37,7 @@ class IsApprover(BasePermission):
 
 
 class IsOwner(BasePermission):
-    #The object belongs to the signed-in user.
+    # The object belongs to the signed-in user.
 
     message = "You can only access your own records."
 
