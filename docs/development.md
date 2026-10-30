@@ -22,12 +22,12 @@ interfaces that the frontend and backend teams maintain together.
 | Readiness | `GET /api/health/` checks the real database | #3 and #4 reuse it for startup checks |
 | API access | `frontend/src/api/client.js`: `apiRequest()` and `ApiError` | #20 adds session handling on top |
 | Server data | `frontend/src/api/query.js`: shared `QueryClient` and `queryKeys` | Every page registers its keys there |
-| App shell | Shared session, sign-in/profile routes and layout on the #20 branch; `/` redirects to the home screen | #20 verifies #7 integration and connects the dashboard entry |
+| App shell | `frontend/src/app/`: shared session, the screen registry in `routes.js` and the layout; `/` redirects to the home screen | Every page registers its screen there |
 
-The frontend session uses the #7 interfaces. See [shared layout/session](app-shell.md)
-for real-route and development-preview behavior. Nothing here implements leave,
-approval or records. Those belong to their tickets and must meet the contract
-when they are added.
+The frontend session uses the #7 interfaces. See
+[Session, routes and screens](#session-routes-and-screens) for how screens
+connect to it. Nothing here implements leave, approval or records. Those belong
+to their tickets and must meet the contract when they are added.
 
 ## Backend conventions
 
@@ -139,6 +139,33 @@ This example uses a planned endpoint and a key that its ticket must add to
 - After an uncertain network failure, refetch before offering the action again.
 - #20 owns the session provider, clearing cached data on sign-out or account
   change, and redirecting on `not_authenticated`.
+
+### Session, routes and screens
+
+`SessionProvider` (`src/features/auth/`) owns the only current-user query,
+`queryKeys.currentUser`, which calls `GET /auth/me/`. It is the one private key
+that cannot include a user ID, because the ID is not known yet. Screens read the
+session with `useSession()`, which returns `user`, `isChecking`, `error`,
+`retry`, `signIn`, `signOut` and `paths`. Never fetch `/auth/me/` a second time.
+
+- Wrap every private screen in `AuthenticatedLayout`. It hides content while
+  the session is checked or has failed and redirects to sign-in when there is
+  no user. `not_authenticated` signs the user out and clears private cached
+  data; `permission_denied` does not.
+- `/` redirects to the home screen: the dashboard once it is available,
+  otherwise the profile. Unmatched paths show a "Page not found" screen.
+- `SignInPage` takes an async `onSignIn({ email, password })` that rejects with
+  an `ApiError` on failure. Credentials are never stored or logged.
+- `ProfilePage` takes `user`, `isPending`, `error` and `onRetry`. It shows the
+  returned 12/14-day entitlements, not remaining balances, and shows birthdays
+  as the `YYYY-MM-DD` string without timezone conversion.
+
+Development previews run only under `npm run dev` and are excluded from
+production builds. `/_dev/profile`, `/_dev/sign-in` and `/_dev/accounts` show
+each screen's states with fictional data, and `/_dev/components` shows the shared
+components in both themes. `/_dev/session` runs the full flow against an in-memory
+fake service: sign in as `staff@example.com` or `approver@example.com` with
+password `preview-only`. Previews send no real authentication requests.
 
 ### Screens and navigation
 
