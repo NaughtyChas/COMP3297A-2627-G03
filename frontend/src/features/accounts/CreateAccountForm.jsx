@@ -1,5 +1,6 @@
 import { Button, Card, FieldError, Form, Input, Label, TextField } from '@heroui/react'
 import { useEffect, useRef, useState } from 'react'
+import { accountDateLimits } from './dateLimits'
 
 const fields = [
   ['name', 'Full name', 'text'], ['email', 'Company email', 'email'],
@@ -10,6 +11,7 @@ const fields = [
 
 export default function CreateAccountForm({ onCreate, onCancel, account }) {
   const editing = Boolean(account)
+  const { minYear, maxYear, maxBirthday } = accountDateLimits()
   const [values, setValues] = useState(() => Object.fromEntries(fields.filter(([key]) => key !== 'password').map(([key]) => [key, account?.[key] == null ? '' : String(account[key])])))
   const [changePassword, setChangePassword] = useState(false)
   const visibleFields = fields.filter(([key]) => key !== 'password' || !editing || changePassword)
@@ -63,10 +65,12 @@ export default function CreateAccountForm({ onCreate, onCancel, account }) {
         <div className="accounts-fields">
           {visibleFields.map(([key, label, type]) => <TextField key={key} name={key} type={type} isRequired isDisabled={pending} value={values[key] || ''} onChange={value => { setValues(previous => ({ ...previous, [key]: value })); setError(null) }}>
             <Label>{editing && key === 'password' ? 'New password' : label}</Label>
-            <Input variant="secondary" autoComplete={key === 'password' ? 'new-password' : 'off'} min={key === 'year_joined' ? 1 : undefined} step={type === 'number' ? 1 : undefined} />
+            <Input variant="secondary" autoComplete={key === 'password' ? 'new-password' : 'off'} min={key === 'year_joined' ? minYear : undefined} max={key === 'year_joined' ? maxYear : key === 'birthday' ? maxBirthday : undefined} step={type === 'number' ? 1 : undefined} />
             <div className="accounts-field-feedback"><FieldError>{({ validationDetails, validationErrors }) =>
-              key === 'year_joined' && (validationDetails.rangeUnderflow || validationDetails.stepMismatch)
-                ? 'Enter a whole year greater than zero.'
+              key === 'year_joined' && (validationDetails.rangeUnderflow || validationDetails.rangeOverflow || validationDetails.stepMismatch)
+                ? `Enter a whole year between ${minYear} and ${maxYear}.`
+                : key === 'birthday' && validationDetails.rangeOverflow
+                  ? 'Birthday must be before today.'
                 : validationErrors.join(' ')
             }</FieldError></div>
           </TextField>)}

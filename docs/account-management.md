@@ -1,4 +1,4 @@
-# Account management: #22 first view
+# Account management: #22 preview and integration preparation
 
 This checkpoint provides account selection, read-only details and a create-Staff
 form and editing with simulated submission. The real #8 API adapter and product-route integration remain
@@ -46,10 +46,11 @@ reads still need the agreed #8 adapter. No role or quota inputs are offered.
 Creation browser checks passed for required fields, duplicate email, pending
 controls, success, failure, cancellation and password cleanup. The 320px form
 was checked for overflow and visually reviewed. These are simulated operations.
-Year joined now requires a positive whole number: browser regression checks
-reject -3, 0 and 2024.5 and accept 2025. No company-specific lower bound or
-current-year maximum is assumed; backend validation must also enforce the
-agreed rule during integration. The native birthday input follows browser
+Year joined requires a whole number from 1900 through the current year; birthday
+must be strictly before today. These match the account model in backend PR #41
+at `72b9fec`. Calendar bounds use `Asia/Hong_Kong`, matching Django, even if the
+browser is in another timezone. The backend remains authoritative for validation.
+The native birthday input follows browser
 locale for display while its value remains YYYY-MM-DD (verified in the form).
 
 `features/accounts/AccountsPage.jsx` accepts:
@@ -77,9 +78,26 @@ response shape, and the session behavior after editing one's own password.
 
 ## Next steps and branch scope
 
-After review of this view, add the create-Staff form, then edit/optional-password
-behavior, followed by real #8 integration and Approver route protection using
-#20's shared session. No nonfunctional create/save controls are included here.
+Create and edit/optional-password previews are implemented. Remaining work is
+real #8 integration and Approver route protection using #20's shared session.
+Keep visual changes coordinated with the UI revamp mentioned in #39's review.
+
+Before implementing the adapter, confirm these points with #8's implementation
+and the shared contract; do not assume endpoints or response shapes:
+
+| Area | Needed agreement / verification |
+| --- | --- |
+| Account reads | Whether list summaries contain all six editable fields, or a detail read is required. |
+| Create and update | Exact request keys and success response shapes; keep role and quotas out of form payloads. |
+| Password errors | Render backend field errors; backend must validate against the proposed user details. |
+| Own password change | Whether the current session is retained or invalidated, and how the UI rechecks identity. |
+| Own profile change | Refresh shared identity after a confirmed save, including changed name/email. |
+| Access and failures | Restrict the product route to Approver; clear private data on session expiry and distinguish permission denial from an expired session. |
+| Uncertain writes | Reconcile against a server read before retrying; never automatically replay account creation or password writes. |
+
+Integration acceptance should cover Staff denial, create/edit persistence after
+refresh, duplicate emails, field errors, unchanged role/quotas, optional password
+updates and own-account session behavior. Simulated saves do not establish these.
 
 `ticket/22-account-management` starts at the validated #20 checkpoint `be868a1`
 because #40 is not merged. Keep its changes separate from #40. When publishing,
@@ -88,6 +106,13 @@ dependency; retarget to main after that foundation merges. This checkpoint is
 partial work and must not close #22 by itself.
 
 ## Verification
+
+The date-boundary follow-up passed frontend lint, all 29 unit tests and the
+production build. Added calendar tests cover the Hong Kong new-year boundary
+and leap day. Browser checks reject -3, 0, 1899, fractional/future years and
+today/future birthdays; 1900, the current year and yesterday pass date validation.
+Create/edit preview regressions also pass, including optional password behavior,
+duplicate-email feedback, failure/cancel and 320px layout checks.
 
 Frontend lint, 27 unit tests and build passed. Four new view tests cover field
 selection, exclusion of credentials, access/request states and missing
