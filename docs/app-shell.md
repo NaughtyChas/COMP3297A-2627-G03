@@ -27,9 +27,24 @@ place until authentication integration is ready.
 `/profile`). These are proposals to coordinate with the page owners, not active
 production routes or client requirements.
 
-Remaining #20 work: sign-in form, shared current-user state, API connection,
+Remaining #20 work: shared current-user state, API connection,
 sign-out/cache clearing, protected routes, expired-session handling, and real
 Staff/Approver integration checks. Reuse `apiRequest()` and the existing contract.
+
+## Sign-in form
+
+`src/features/auth/SignInPage.jsx` now provides the form. Pass an async
+`onSignIn({ email, password })` callback from the shared session. That callback
+will call the agreed API via `apiRequest()`, handle successful session setup and
+navigation, and reject with an API error on failure. The form owns field values,
+native required/email validation, submission locking and error feedback. It
+trims the email but preserves password characters; successful submission clears
+the password. Credentials are not persisted or logged.
+
+The development-only `/_dev/sign-in` preview simulates success, invalid
+credentials, network failure, throttling and a field error. It sends no login
+request and creates no session. Use fictional values to exercise the form.
+The production sign-in route remains inactive until the session layer is added.
 
 ## Branch and PR scope
 
@@ -47,3 +62,15 @@ backend. Browser checks verified active navigation, the single main landmark,
 keyboard skip-to-content, clearing the sample identity on session expiry, and
 no horizontal overflow at 960/800/760/390/320px. Desktop and mobile screenshots
 were reviewed. These checks do not claim real login or permission integration.
+
+## Verification of the sign-in form step
+
+Frontend lint, 17 unit tests and the production build passed, along with both
+existing browser startup tests against the built frontend and local backend.
+Local browser checks exercised required/email validation, password visibility,
+keyboard submission, disabled pending controls, password clearing on success,
+all simulated error scenarios, error focus and clearing field errors on edit.
+The 390px and 320px layouts have no horizontal overflow; desktop and 320px
+screenshots were reviewed. Feedback space keeps the password toggle stable
+when validation messages clear on blur. The preview makes no auth requests,
+stores no credentials, and its fixture code is excluded from production output.
