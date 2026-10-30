@@ -1,7 +1,7 @@
 # Account management: #22 first view
 
-This checkpoint provides account selection and read-only details. Creating and
-editing accounts, the real #8 API adapter, and product-route integration remain
+This checkpoint provides account selection, read-only details and a create-Staff
+form with simulated submission. Editing accounts, the real #8 API adapter, and product-route integration remain
 unfinished. It does not complete #22.
 
 ## Review locally
@@ -18,6 +18,18 @@ session. The short banner identifies fictional data. The fixture and preview
 route are excluded from production JavaScript. `/accounts` is not active yet.
 
 ## Data boundary
+
+The preview now offers Create staff account with six required personal fields
+and an initial password. Duplicate emails produce field feedback; Create failure
+simulates an uncertain request result. Success adds and selects a fictional Staff
+record for this preview only. Passwords are excluded from those records, and
+success/cancellation unmounts the form. Cancel asks before discarding input.
+The form accepts an async `onCreate(payload)` callback; real writes and recovery
+reads still need the agreed #8 adapter. No role or quota inputs are offered.
+
+Creation browser checks passed for required fields, duplicate email, pending
+controls, success, failure, cancellation and password cleanup. The 320px form
+was checked for overflow and visually reviewed. These are simulated operations.
 
 `features/accounts/AccountsPage.jsx` accepts:
 

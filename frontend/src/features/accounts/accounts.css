@@ -1,4 +1,11 @@
 .accounts-page { max-width: 1120px; margin: 0 auto; color: #1d2b24; }
+.accounts-create { max-width: 800px; margin: 0 auto; }
+.accounts-field-feedback { min-height: 40px; font-size: 13px; }
+.accounts-create-form { display: grid; gap: 24px; }
+.accounts-create-form .accounts-fields { margin-top: 20px; }
+.accounts-create-form [role="alert"] { color: #8a2929; overflow-wrap: anywhere; }
+.accounts-create-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.accounts-create-toolbar { max-width: 1120px; margin: 0 auto 24px; }
 .accounts-heading { margin-bottom: 32px; }
 .accounts-heading .eyebrow { margin-bottom: 14px; }
 .accounts-heading h1 { font-size: clamp(30px, 4vw, 44px); overflow-wrap: anywhere; }

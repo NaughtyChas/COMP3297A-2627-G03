@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { Button } from '@heroui/react'
 import { Link, useSearchParams } from 'react-router'
 
 import AppShell from '../../app/AppShell'
 import { previewPaths } from '../../app/routes'
 import AccountsPage from './AccountsPage'
+import CreateAccountForm from './CreateAccountForm'
 
 // Full fictional details for view review, not a proposed /accounts/ response.
 const accounts = [
@@ -14,6 +16,22 @@ const accounts = [
 
 function Example({ state, retry }) {
   const [selectedId, setSelectedId] = useState(null)
+  const [items, setItems] = useState(state === 'empty' ? [] : accounts)
+  const [creating, setCreating] = useState(false)
+  const [created, setCreated] = useState(false)
+  async function createAccount(payload) {
+    await new Promise(resolve => setTimeout(resolve, 700))
+    if (items.some(account => account.email.toLowerCase() === payload.email.toLowerCase())) {
+      throw { code: 'validation_error', fields: { email: ['An account with this email already exists.'] } }
+    }
+    if (state === 'create-error') throw new TypeError('Simulated request failure')
+    const details = Object.fromEntries(['name', 'email', 'birthday', 'staff_id', 'department', 'year_joined'].map(key => [key, payload[key]]))
+    const id = Math.max(200, ...items.map(item => item.id)) + 1
+    setItems(previous => [...previous, { ...details, id, role: 'STAFF' }])
+    setSelectedId(id)
+    setCreating(false)
+    setCreated(true)
+  }
   const viewer = state === 'signed-out' ? null : state === 'staff' ? accounts[1] : accounts[0]
   return <AppShell
     user={viewer}
@@ -29,19 +47,25 @@ function Example({ state, retry }) {
         <Link to="?state=loading">Loading</Link>
         <Link to="?state=error">Request error</Link>
         <Link to="?state=empty">Empty list</Link>
+        <Link to="?state=create-error">Create failure</Link>
         <Link to="?state=staff">Staff access</Link>
         <Link to="?state=signed-out">Session expired</Link>
       </nav>
     </aside>
+    {['ready', 'empty', 'create-error'].includes(state) && !creating && <div className="accounts-create-toolbar">
+      <Button onPress={() => { setCreating(true); setCreated(false) }}>Create staff account</Button>
+    </div>}
+    {created && <p role="status">Sample account created for this preview.</p>}
+    {creating ? <CreateAccountForm onCreate={createAccount} onCancel={() => setCreating(false)} /> :
     <AccountsPage
       viewer={viewer}
-      accounts={state === 'empty' ? [] : accounts}
+      accounts={items}
       selectedId={selectedId}
       onSelect={setSelectedId}
       isPending={state === 'loading'}
       error={state === 'error' ? { code: 'request_failed' } : undefined}
       onRetry={retry}
-    />
+    />}
   </AppShell>
 }
 
