@@ -34,6 +34,22 @@ def normalize_existing_emails(apps, schema_editor):
         if email != key:
             user_model.objects.filter(pk=pk).update(email=key)
 
+def ensure_at_most_one_approver(apps, schema_editor):
+    user_model = apps.get_model("accounts", "User")
+    approvers = list(
+        user_model.objects.filter(role="APPROVER")
+        .order_by("pk")
+        .values_list("pk", "email")
+    )
+    if len(approvers) > 1:
+        listing = ", ".join(f"{email} (id {pk})" for pk, email in approvers)
+        raise RuntimeError(
+            "Cannot enforce a single Approver. Several accounts have the "
+            "APPROVER role: " + listing + ". Decide which one to keep and set "
+            "the others to STAFF, e.g. UPDATE accounts_user SET role = 'STAFF' "
+            "WHERE id = <id>; then run migrate again."
+        )
+
 class Migration(migrations.Migration):
     dependencies = [
         ("accounts", "0001_initial"),
@@ -109,6 +125,7 @@ class Migration(migrations.Migration):
                 name="unique_lower_email",
             ),
         ),
+        migrations.RunPython(ensure_at_most_one_approver, migrations.RunPython.noop),
         migrations.AddConstraint(
             model_name="user",
             constraint=models.UniqueConstraint(
