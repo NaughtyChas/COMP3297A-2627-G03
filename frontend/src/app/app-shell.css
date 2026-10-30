@@ -55,6 +55,9 @@
   color: #526357;
   font-size: 12px;
 }
+.app-account-actions {
+  margin-top: 8px;
+}
 .app-body {
   display: grid;
   grid-template-columns: 208px minmax(0, 1fr);

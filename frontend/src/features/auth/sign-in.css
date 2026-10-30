@@ -103,6 +103,12 @@
 .sign-in-help {
   margin-top: 12px;
 }
+.session-notice {
+  margin: 12px 0;
+  color: #526357;
+  font-size: 14px;
+  line-height: 1.6;
+}
 .sign-in-preview-tools {
   max-width: 1040px;
   margin: 0 auto;

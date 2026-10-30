@@ -22,10 +22,12 @@ interfaces that the frontend and backend teams maintain together.
 | Readiness | `GET /api/health/` checks the real database | #3 and #4 reuse it for startup checks |
 | API access | `frontend/src/api/client.js`: `apiRequest()` and `ApiError` | #20 adds session handling on top |
 | Server data | `frontend/src/api/query.js`: shared `QueryClient` and `queryKeys` | Every page registers its keys there |
-| App shell | A temporary status page in `frontend/src/App.jsx` | #20 replaces it with the layout, routes and sign-in |
+| App shell | Shared session, sign-in/profile routes and layout on the #20 branch; `/` retains the temporary status page | #20 verifies #7 integration and connects the dashboard entry |
 
-Nothing here implements sign-in, accounts, leave, approval or records. Those
-belong to their tickets and must meet the contract when they are added.
+The frontend session uses the agreed #7 interfaces, which are not yet implemented
+by this backend. See [shared layout/session](app-shell.md) for real-route and
+development-preview behavior. Accounts, leave, approval and records remain in
+their respective feature tickets.
 
 ## Backend conventions
 

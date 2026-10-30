@@ -5,7 +5,7 @@ import { getSignInError } from './signInErrors'
 import './sign-in.css'
 
 /** The shared session supplies onSignIn; this component owns only form state. */
-export default function SignInPage({ onSignIn }) {
+export default function SignInPage({ onSignIn, notice }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -55,6 +55,7 @@ export default function SignInPage({ onSignIn }) {
             <Card.Description>Use your company email and password.</Card.Description>
           </Card.Header>
           <Card.Content>
+            {notice && <p className="session-notice" role="status">{notice}</p>}
             <Form
               className="sign-in-form"
               aria-labelledby="sign-in-title"

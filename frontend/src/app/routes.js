@@ -1,4 +1,5 @@
-// Proposed product URLs: agree these with page owners before integration.
+// Sign-in and profile are connected to the agreed API. Dashboard is reserved
+// for coordination with its page owner and is not yet an implemented screen.
 export const appPaths = {
   signIn: '/sign-in',
   dashboard: '/dashboard',

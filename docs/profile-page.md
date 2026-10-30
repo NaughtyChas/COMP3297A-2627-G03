@@ -1,8 +1,8 @@
 # Personal profile: #21 work in progress
 
 The read-only profile view is ready for layout review. **#21 is not complete:**
-the shared shell/current-user state (#20) and real profile endpoint (#7) still
-need to be integrated and checked together.
+the shared shell/current-user state (#20) now supplies it on this branch, but
+the real profile endpoint (#7) still needs to be integrated and checked.
 
 ## Preview
 
@@ -12,7 +12,7 @@ sample data. The links demonstrate loaded, loading, request-error and
 expired-session states. Retry in this preview only returns to the sample view.
 The preview route and its fixture are excluded from production builds.
 
-## Proposed connection with #20
+## Connection with #20
 
 `src/features/profile/ProfilePage.jsx` accepts these props:
 
@@ -22,15 +22,15 @@ The preview route and its fixture are excluded from production builds.
 - `error`: the current-user request error, including its `code`.
 - `onRetry`: an optional callback that refetches current-user data.
 
-The shell owner should pass these from the shared session/current-user state.
+`SessionProfile` passes the user from the shared session/current-user state.
 This page adds no second session provider, authentication request or query key.
-The production route remains to be agreed with #20; the development preview
-route is not a proposed product URL. The shell owns sign-in redirects and cache
+The API-connected route is `/profile`; the development preview
+route is not a product URL. The shell owns sign-in redirects and cache
 clearing on account changes, sign-out and expired authentication.
 
-Confirm the prop connection with the #20 owner before integration. Import
-`ProfilePage` into the shared layout, wire its real state, and remove the
-temporary development route when the real screen is available.
+`AuthenticatedLayout` handles session loading/errors before rendering the
+private profile. The standalone preview still exercises the view's own state
+props. See `docs/app-shell.md` for full-flow previews and shared-session checks.
 
 ## Completion checks still needed
 

@@ -1,11 +1,13 @@
 import { Button } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router'
+import { Outlet, Route, Routes } from 'react-router'
 
 import { apiRequest } from './api/client'
 import { queryKeys } from './api/query'
-import { previewPaths } from './app/routes'
+import { appPaths, previewPaths } from './app/routes'
+import SessionProvider from './features/auth/SessionProvider'
+import { SessionProfile, SessionSignIn } from './features/auth/SessionScreens'
 
 // Keep fixture data and the preview screen out of production builds.
 const ProfilePreview = import.meta.env.DEV
@@ -14,6 +16,10 @@ const ProfilePreview = import.meta.env.DEV
 
 const SignInPreview = import.meta.env.DEV
   ? lazy(() => import('./features/auth/SignInPreview'))
+  : null
+
+const SessionPreview = import.meta.env.DEV
+  ? lazy(() => import('./features/auth/SessionPreview'))
   : null
 
 /**
@@ -56,6 +62,17 @@ export default function App() {
   return (
     <div data-app-ready>
       <Routes>
+        <Route element={<SessionProvider><Outlet /></SessionProvider>}>
+          <Route path={appPaths.signIn} element={<SessionSignIn />} />
+          <Route path={appPaths.profile} element={<SessionProfile />} />
+        </Route>
+        {import.meta.env.DEV && (
+          <Route path="/_dev/session/*" element={
+            <Suspense fallback={<p role="status">Loading preview…</p>}>
+              <SessionPreview />
+            </Suspense>
+          } />
+        )}
         {import.meta.env.DEV && (
           <Route path={previewPaths.profile} element={
             <Suspense fallback={<p role="status">Loading preview…</p>}>

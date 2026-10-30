@@ -5,7 +5,7 @@ import './app-shell.css'
 const roleLabels = { STAFF: 'Staff', APPROVER: 'Approver' }
 
 /** Layout only. The shared session will supply the user; backend enforces access. */
-export default function AppShell({ user, isPending = false, navigation = [], children }) {
+export default function AppShell({ user, isPending = false, navigation = [], accountActions, children }) {
   const visibleNavigation = user
     ? navigation.filter(item => !item.roles || item.roles.includes(user.role))
     : []
@@ -24,6 +24,7 @@ export default function AppShell({ user, isPending = false, navigation = [], chi
         <div className="app-account" aria-label="Current account">
           <p className="app-account-name">{user?.name || (isPending ? 'Loading account…' : 'Account')}</p>
           {user && roleLabels[user.role] && <p className="app-role">{roleLabels[user.role]}</p>}
+          {user && accountActions && <div className="app-account-actions">{accountActions}</div>}
         </div>
       </header>
       <div className="app-body">
