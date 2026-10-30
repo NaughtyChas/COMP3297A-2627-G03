@@ -15,7 +15,7 @@ interfaces that the frontend and backend teams maintain together.
 | Area | Provided now | Extended by |
 | --- | --- | --- |
 | Django project | `backend/config/` settings, SQLite in `IMMEDIATE` mode, DRF defaults | All backend tickets |
-| Account identity | `accounts.User`: email sign-in identifier and `role` | #6 adds personal fields, entitlements and Approver provisioning |
+| Accounts | `accounts.User`: email sign-in, `role`, six required personal fields, fixed 12/14-day quotas, single-Approver rule; `manage.py seed_approver` | #7 adds sign-in; #8 adds Approver account creation and editing |
 | Authentication | Session authentication configured as the DRF default; `/api/csrf/` | #7 adds login, logout, current user and permission checks |
 | Errors | `core/errors.py`: one JSON error envelope for every API failure | All backend tickets raise DRF exceptions or `ApiProblem` |
 | Business writes | `core.transactions.business_write()` | #10, #11, #13, #14, #15 |

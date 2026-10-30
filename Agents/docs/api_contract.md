@@ -75,10 +75,15 @@ Current user, with example values:
 }
 ```
 
-The foundation's `accounts.User` provides `id`, `email` and `role` only.
-#6 adds `name`, `birthday`, `staff_id`, `department` and `year_joined` as
-required fields, the fixed 12/14-day entitlements, case-insensitive email
-uniqueness, the single-Approver rule and repeatable initial Approver provisioning.
+`accounts.User` (#6) stores `email`, `name`, `birthday`, `staff_id`,
+`department` and `year_joined`, all required, plus `role` and the fixed
+`annual_leave_quota` (12) and `sick_leave_quota` (14). The integer `id` is the
+stable identity; leave records reference it, so editing an email keeps them
+linked. Email is unique regardless of case. The model and the database allow at
+most one Approver. `User.save()` runs model validation, and the shared error
+handler returns its failures as 400 `validation_error` with `fields`.
+`manage.py seed_approver` creates the single Approver from `APPROVER_*`
+settings on deployment and does nothing once an Approver exists.
 Roles are `STAFF` and `APPROVER`; both can use staff features. Quotas are fixed,
 not editable account fields. Email is normalized to lowercase. `staff_id`
 uniqueness was not specified by the client. Never expose a password/hash,
