@@ -15,8 +15,8 @@ interfaces that the frontend and backend teams maintain together.
 | Area | Provided now | Extended by |
 | --- | --- | --- |
 | Django project | `backend/config/` settings, SQLite in `IMMEDIATE` mode, DRF defaults | All backend tickets |
-| Accounts | `accounts.User`: email sign-in, `role`, six required personal fields, fixed 12/14-day quotas, single-Approver rule; `manage.py seed_approver` | #7 adds sign-in; #8 adds Approver account creation and editing |
-| Authentication | Session authentication configured as the DRF default; `/api/csrf/` | #7 adds login, logout, current user and permission checks |
+| Accounts | `accounts.User`: email sign-in, `role`, six required personal fields, fixed 12/14-day quotas, single-Approver rule; `manage.py seed_approver` | #8 adds Approver account creation and editing |
+| Authentication | Session authentication as the DRF default; `/api/csrf/`; `/api/auth/` login, current user and logout; `accounts.permissions.IsApprover` and `IsOwner` | Backend tickets reuse the permission classes |
 | Errors | `core/errors.py`: one JSON error envelope for every API failure | All backend tickets raise DRF exceptions or `ApiProblem` |
 | Business writes | `core.transactions.business_write()` | #10, #11, #13, #14, #15 |
 | Readiness | `GET /api/health/` checks the real database | #3 and #4 reuse it for startup checks |
@@ -24,7 +24,7 @@ interfaces that the frontend and backend teams maintain together.
 | Server data | `frontend/src/api/query.js`: shared `QueryClient` and `queryKeys` | Every page registers its keys there |
 | App shell | A temporary status page in `frontend/src/App.jsx` | #20 replaces it with the layout, routes and sign-in |
 
-Nothing here implements sign-in, accounts, leave, approval or records. Those
+Nothing here implements account management, leave, approval or records. Those
 belong to their tickets and must meet the contract when they are added.
 
 ## Backend conventions
