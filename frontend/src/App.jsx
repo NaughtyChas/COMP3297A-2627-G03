@@ -22,6 +22,10 @@ const SessionPreview = import.meta.env.DEV
   ? lazy(() => import('./features/auth/SessionPreview'))
   : null
 
+const AccountsPreview = import.meta.env.DEV
+  ? lazy(() => import('./features/accounts/AccountsPreview'))
+  : null
+
 /**
  * Temporary landing page proving that the browser reaches Django and SQLite
  * through the same-origin /api proxy. #20 replaces it with the real shell and
@@ -62,6 +66,13 @@ export default function App() {
   return (
     <div data-app-ready>
       <Routes>
+        {import.meta.env.DEV && (
+          <Route path={previewPaths.accounts} element={
+            <Suspense fallback={<p role="status">Loading preview…</p>}>
+              <AccountsPreview />
+            </Suspense>
+          } />
+        )}
         <Route element={<SessionProvider><Outlet /></SessionProvider>}>
           <Route path={appPaths.signIn} element={<SessionSignIn />} />
           <Route path={appPaths.profile} element={<SessionProfile />} />

@@ -9,4 +9,5 @@ export const appPaths = {
 export const previewPaths = {
   profile: '/_dev/profile',
   signIn: '/_dev/sign-in',
+  accounts: '/_dev/accounts',
 }

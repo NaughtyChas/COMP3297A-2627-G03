@@ -1,0 +1,69 @@
+# Account management: #22 first view
+
+This checkpoint provides account selection and read-only details. Creating and
+editing accounts, the real #8 API adapter, and product-route integration remain
+unfinished. It does not complete #22.
+
+## Review locally
+
+Start the frontend development server and open `/_dev/accounts`. Select a
+fictional account using the mouse, or Tab to its button and press Enter/Space.
+The selected button stays marked and a live status announces whose details are
+shown. The Approver's own account has a `You` label. On narrow screens, details
+appear below the list.
+
+The preview controls demonstrate loading, request failure/retry, an empty list,
+Staff access and an expired session. They do not call an account API or create a
+session. The short banner identifies fictional data. The fixture and preview
+route are excluded from production JavaScript. `/accounts` is not active yet.
+
+## Data boundary
+
+`features/accounts/AccountsPage.jsx` accepts:
+
+- `viewer`: the shared current-user object; must have role `APPROVER`.
+- `accounts`: display records with a stable `id`, role and six personal fields.
+- `selectedId` and `onSelect(id)`: controlled selection owned by the caller.
+- `isPending`, `error` and `onRetry`: account-request state supplied by the caller.
+
+Only the six named fields are rendered in the detail view; password fields and
+hashes are never displayed. Birthday stays a date-only string. A missing field
+shows `Not available`. A selection absent from the current list shows the
+selection prompt rather than stale details.
+
+The view hides supplied data while loading, after errors, or without Approver
+identity. This supports the UI flow but does not replace the real session route
+guard and backend permission checks. Cards use the existing HeroUI components;
+account selection uses ordinary keyboard-operable buttons with `aria-pressed`.
+
+The full records in the preview are fictional display props, **not a new API
+contract**. The current contract describes `GET /accounts/` as summaries and
+does not define a detail-read endpoint. Before real integration, agree whether
+summaries include all six fields or another read is needed, the POST/PATCH
+response shape, and the session behavior after editing one's own password.
+
+## Next steps and branch scope
+
+After review of this view, add the create-Staff form, then edit/optional-password
+behavior, followed by real #8 integration and Approver route protection using
+#20's shared session. No nonfunctional create/save controls are included here.
+
+`ticket/22-account-management` starts at the validated #20 checkpoint `be868a1`
+because #40 is not merged. Keep its changes separate from #40. When publishing,
+choose a comparison base that excludes the existing #20 work and explain the
+dependency; retarget to main after that foundation merges. This checkpoint is
+partial work and must not close #22 by itself.
+
+## Verification
+
+Frontend lint, 27 unit tests and build passed. Four new view tests cover field
+selection, exclusion of credentials, access/request states and missing
+selections. Local browser checks covered mouse/keyboard selection, the own-account
+label, each preview state and Retry, long identity values, no API requests or
+browser errors, and no overflow at 960/760/390/320px. Desktop and 320px screenshots
+were visually reviewed; fixture markers were absent from production JavaScript.
+
+The seven existing browser tests also passed against the production build:
+five mocked authentication tests and two real-backend startup tests. These are
+regressions, not real account-management integration. Docker/source deployment
+and real #8 account operations have not been tested for this checkpoint.
