@@ -170,6 +170,9 @@ pass Django's password checks. Once the Approver exists, `seed_approver` makes
 no changes and no longer needs these values, so you may remove the password
 from `.env` afterwards.
 
+Sign-in attempts are limited to 10 per minute per client IP. To change this,
+set `LOGIN_THROTTLE_RATE` (for example `20/min`) in `.env` or `.env.docker`.
+
 Then, still in `backend/`:
 
 ```sh
