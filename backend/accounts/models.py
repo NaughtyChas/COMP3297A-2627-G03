@@ -96,6 +96,14 @@ class User(AbstractUser):
                 condition=Q(role="APPROVER"),
                 name="single_approver",
             ),
+            models.CheckConstraint(
+                condition=Q(annual_leave_quota=ANNUAL_LEAVE_ENTITLEMENT),
+                name="annual_quota_fixed",
+            ),
+            models.CheckConstraint(
+                condition=Q(sick_leave_quota=SICK_LEAVE_ENTITLEMENT),
+                name="sick_quota_fixed",
+        )
         ]
 
     def clean(self):

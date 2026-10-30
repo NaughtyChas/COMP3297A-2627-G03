@@ -6,6 +6,7 @@ without needing any environment variables.
 
 import os
 from datetime import date
+import re
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
@@ -21,6 +22,8 @@ REQUIRED_ENV = (
     "APPROVER_DEPARTMENT",
     "APPROVER_YEAR_JOINED",
 )
+
+ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
 class Command(BaseCommand):
@@ -45,10 +48,13 @@ class Command(BaseCommand):
         email = os.environ["APPROVER_EMAIL"].strip()
         credential = os.environ["APPROVER_PASSWORD"]
 
-        try:
-            birthday = date.fromisoformat(os.environ["APPROVER_BIRTHDAY"].strip())
-        except ValueError:
+        raw_birthday = os.environ["APPROVER_BIRTHDAY"].strip()
+        if not ISO_DATE.fullmatch(raw_birthday):
             raise CommandError("APPROVER_BIRTHDAY must be in YYYY-MM-DD format.")
+        try:
+            birthday = date.fromisoformat(raw_birthday)
+        except ValueError:
+            raise CommandError("APPROVER_BIRTHDAY must be a real calendar date.")
         try:
             year_joined = int(os.environ["APPROVER_YEAR_JOINED"].strip())
         except ValueError:

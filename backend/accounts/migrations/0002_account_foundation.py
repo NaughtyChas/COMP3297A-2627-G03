@@ -12,6 +12,27 @@ def populate_required_profile_fields(apps, schema_editor):
     user_model.objects.filter(department__isnull=True).update(department="Unknown")
     user_model.objects.filter(year_joined__isnull=True).update(year_joined=2000)
 
+def normalize_existing_emails(apps, schema_editor):
+    user_model = apps.get_model("accounts", "User")
+    by_email = {}
+    for pk, email in user_model.objects.order_by("pk").values_list("pk", "email"):
+        by_email.setdefault(email.strip().lower(), []).append((pk, email))
+
+    clashes = {key: rows for key, rows in by_email.items() if len(rows) > 1}
+    if clashes:
+        details = "; ".join(
+            f"{key}: " + ", ".join(email for _, email in rows)
+            for key, rows in clashes.items()
+        )
+        raise RuntimeError(
+            "Cannot add case-insensitive email uniqueness. These accounts differ "
+            "only by case or whitespace; merge or rename them first: " + details
+        )
+
+    for key, rows in by_email.items():
+        pk, email = rows[0]
+        if email != key:
+            user_model.objects.filter(pk=pk).update(email=key)
 
 class Migration(migrations.Migration):
     dependencies = [
@@ -80,6 +101,7 @@ class Migration(migrations.Migration):
             name="year_joined",
             field=models.PositiveSmallIntegerField(),
         ),
+        migrations.RunPython(normalize_existing_emails, migrations.RunPython.noop),
         migrations.AddConstraint(
             model_name="user",
             constraint=models.UniqueConstraint(
