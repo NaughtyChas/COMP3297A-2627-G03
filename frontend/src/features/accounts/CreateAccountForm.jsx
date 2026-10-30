@@ -8,8 +8,11 @@ const fields = [
   ['password', 'Initial password', 'password'],
 ]
 
-export default function CreateAccountForm({ onCreate, onCancel }) {
-  const [values, setValues] = useState({})
+export default function CreateAccountForm({ onCreate, onCancel, account }) {
+  const editing = Boolean(account)
+  const [values, setValues] = useState(() => Object.fromEntries(fields.filter(([key]) => key !== 'password').map(([key]) => [key, account?.[key] == null ? '' : String(account[key])])))
+  const [changePassword, setChangePassword] = useState(false)
+  const visibleFields = fields.filter(([key]) => key !== 'password' || !editing || changePassword)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(null)
   const lock = useRef(false)
@@ -28,8 +31,11 @@ export default function CreateAccountForm({ onCreate, onCancel }) {
     lock.current = true
     setPending(true)
     setError(null)
-    const payload = Object.fromEntries(fields.map(([key]) => [key, key === 'password' ? values[key] : values[key].trim()]))
+    const payload = Object.fromEntries(visibleFields.map(([key]) => [key, key === 'password' ? values[key] : values[key].trim()]))
     payload.year_joined = Number(payload.year_joined)
+    if (editing) for (const key of Object.keys(payload)) {
+      if (key !== 'password' && payload[key] === account[key]) delete payload[key]
+    }
     try {
       await onCreate(payload)
       setValues({})
@@ -45,18 +51,18 @@ export default function CreateAccountForm({ onCreate, onCancel }) {
           }
         }
       }
-      setError({ message: Object.keys(errors).length ? 'Check the highlighted fields.' : 'Account creation could not be confirmed. Please check the account list before trying again.', fields: errors })
+      setError({ message: Object.keys(errors).length ? 'Check the highlighted fields.' : 'Saving could not be confirmed. Please check the account list before trying again.', fields: errors })
     } finally { lock.current = false; setPending(false) }
   }
 
   return <Card className="accounts-details-card accounts-create">
-    <Card.Header><h2 id="create-account-title">Create staff account</h2><Card.Description>Enter all six personal details and an initial password.</Card.Description></Card.Header>
+    <Card.Header><h2 id="create-account-title">{editing ? `Edit account: ${account.name}` : 'Create staff account'}</h2><Card.Description>{editing ? 'Update personal details. Password stays unchanged unless you choose to change it.' : 'Enter all six personal details and an initial password.'}</Card.Description></Card.Header>
     <Card.Content>
       <Form noValidate validationBehavior="native" validationErrors={error?.fields} aria-labelledby="create-account-title" aria-busy={pending} onSubmit={submit} className="accounts-create-form">
         {error && <p role="alert" tabIndex={-1} ref={feedback}>{error.message}</p>}
         <div className="accounts-fields">
-          {fields.map(([key, label, type]) => <TextField key={key} name={key} type={type} isRequired isDisabled={pending} value={values[key] || ''} onChange={value => { setValues(previous => ({ ...previous, [key]: value })); setError(null) }}>
-            <Label>{label}</Label>
+          {visibleFields.map(([key, label, type]) => <TextField key={key} name={key} type={type} isRequired isDisabled={pending} value={values[key] || ''} onChange={value => { setValues(previous => ({ ...previous, [key]: value })); setError(null) }}>
+            <Label>{editing && key === 'password' ? 'New password' : label}</Label>
             <Input variant="secondary" autoComplete={key === 'password' ? 'new-password' : 'off'} min={key === 'year_joined' ? 1 : undefined} step={type === 'number' ? 1 : undefined} />
             <div className="accounts-field-feedback"><FieldError>{({ validationDetails, validationErrors }) =>
               key === 'year_joined' && (validationDetails.rangeUnderflow || validationDetails.stepMismatch)
@@ -65,14 +71,20 @@ export default function CreateAccountForm({ onCreate, onCancel }) {
             }</FieldError></div>
           </TextField>)}
         </div>
+        {editing && <label><input type="checkbox" checked={changePassword} disabled={pending} onChange={event => {
+          setChangePassword(event.target.checked)
+          setValues(previous => ({ ...previous, password: '' }))
+          setError(null)
+        }} /> Change password</label>}
         <div className="accounts-create-actions">
-          <Button type="submit" isDisabled={pending} isPending={pending}>{pending ? 'Creating…' : 'Create account'}</Button>
+          <Button type="submit" isDisabled={pending} isPending={pending}>{pending ? 'Saving…' : editing ? 'Save changes' : 'Create account'}</Button>
           <Button type="button" variant="secondary" isDisabled={pending} onPress={() => {
-            if (Object.values(values).some(Boolean) && !window.confirm('Discard the entered account details?')) return
+            const dirty = fields.some(([key]) => key === 'password' ? Boolean(values.password) : (values[key] || '') !== (account?.[key] == null ? '' : String(account[key])))
+            if (dirty && !window.confirm('Discard the entered account details?')) return
             onCancel()
           }}>Cancel</Button>
         </div>
-        {pending && <p role="status">Creating account…</p>}
+        {pending && <p role="status">Saving account…</p>}
       </Form>
     </Card.Content>
   </Card>

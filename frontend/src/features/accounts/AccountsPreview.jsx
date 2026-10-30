@@ -19,6 +19,19 @@ function Example({ state, retry }) {
   const [items, setItems] = useState(state === 'empty' ? [] : accounts)
   const [creating, setCreating] = useState(false)
   const [created, setCreated] = useState(false)
+  const [editingId, setEditingId] = useState(null)
+  const [saved, setSaved] = useState(false)
+  async function editAccount(payload) {
+    await new Promise(resolve => setTimeout(resolve, 700))
+    if (payload.email && items.some(account => account.id !== editingId && account.email.toLowerCase() === payload.email.toLowerCase())) {
+      throw { code: 'validation_error', fields: { email: ['An account with this email already exists.'] } }
+    }
+    if (state === 'edit-error') throw new TypeError('Simulated save failure')
+    const changes = Object.fromEntries(['name', 'email', 'birthday', 'staff_id', 'department', 'year_joined'].filter(key => Object.hasOwn(payload, key)).map(key => [key, payload[key]]))
+    setItems(previous => previous.map(account => account.id === editingId ? { ...account, ...changes } : account))
+    setEditingId(null)
+    setSaved(true)
+  }
   async function createAccount(payload) {
     await new Promise(resolve => setTimeout(resolve, 700))
     if (items.some(account => account.email.toLowerCase() === payload.email.toLowerCase())) {
@@ -32,7 +45,7 @@ function Example({ state, retry }) {
     setCreating(false)
     setCreated(true)
   }
-  const viewer = state === 'signed-out' ? null : state === 'staff' ? accounts[1] : accounts[0]
+  const viewer = state === 'signed-out' ? null : state === 'staff' ? accounts[1] : items.find(account => account.id === 201) || accounts[0]
   return <AppShell
     user={viewer}
     navigation={[
@@ -48,15 +61,18 @@ function Example({ state, retry }) {
         <Link to="?state=error">Request error</Link>
         <Link to="?state=empty">Empty list</Link>
         <Link to="?state=create-error">Create failure</Link>
+        <Link to="?state=edit-error">Edit failure</Link>
         <Link to="?state=staff">Staff access</Link>
         <Link to="?state=signed-out">Session expired</Link>
       </nav>
     </aside>
-    {['ready', 'empty', 'create-error'].includes(state) && !creating && <div className="accounts-create-toolbar">
-      <Button onPress={() => { setCreating(true); setCreated(false) }}>Create staff account</Button>
+    {['ready', 'empty', 'create-error', 'edit-error'].includes(state) && !creating && !editingId && <div className="accounts-create-toolbar">
+      <Button onPress={() => { setCreating(true); setCreated(false); setSaved(false) }}>Create staff account</Button>
+      {selectedId && <Button variant="secondary" onPress={() => { setEditingId(selectedId); setCreated(false); setSaved(false) }}>Edit selected account</Button>}
     </div>}
     {created && <p role="status">Sample account created for this preview.</p>}
-    {creating ? <CreateAccountForm onCreate={createAccount} onCancel={() => setCreating(false)} /> :
+    {saved && <p role="status">Sample account changes saved for this preview.</p>}
+    {editingId ? <CreateAccountForm key={editingId} account={items.find(account => account.id === editingId)} onCreate={editAccount} onCancel={() => setEditingId(null)} /> : creating ? <CreateAccountForm key="create" onCreate={createAccount} onCancel={() => setCreating(false)} /> :
     <AccountsPage
       viewer={viewer}
       accounts={items}

@@ -1,7 +1,7 @@
 # Account management: #22 first view
 
 This checkpoint provides account selection, read-only details and a create-Staff
-form with simulated submission. Editing accounts, the real #8 API adapter, and product-route integration remain
+form and editing with simulated submission. The real #8 API adapter and product-route integration remain
 unfinished. It does not complete #22.
 
 ## Review locally
@@ -18,6 +18,22 @@ session. The short banner identifies fictional data. The fixture and preview
 route are excluded from production JavaScript. `/accounts` is not active yet.
 
 ## Data boundary
+
+Selecting an account now enables Edit selected account in the preview. The
+shared form preloads only six personal fields, never a stored password. Edit
+submission includes changed fields only. Change password is opt-in; enabling it
+requires a new password, and disabling it clears that input and omits password
+from submission. Forms remount by account ID and cancel confirms dirty inputs.
+The simulated edit preserves ID/role, excludes passwords from display records,
+and updates the preview header after editing the current Approver's name.
+Edit failure demonstrates an unsuccessful save without changing the record.
+
+Browser checks passed for prefill, edits without password, password opt-in and
+clearing, self-account header updates, duplicate email, failed save/cancel and
+320px overflow; the mobile screenshot was reviewed. Lint, the 27 existing unit
+tests and production build also passed. Real password/session behavior still
+requires agreement and integration with #7/#8; the preview does not store or
+apply passwords to an authentication system.
 
 The preview now offers Create staff account with six required personal fields
 and an initial password. Duplicate emails produce field feedback; Create failure
