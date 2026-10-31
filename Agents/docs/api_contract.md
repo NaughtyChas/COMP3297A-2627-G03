@@ -30,8 +30,10 @@ of product requirements. Implementation choices below are team conventions.
   403 with `permission_denied` for a denied role/ownership, and 403 with
   `csrf_failed` for CSRF rejection. Invalid login credentials return 401 with
   `invalid_credentials`. No JWT, browser token storage or separate CORS API is used.
-- #7 should limit login attempts per client IP. Excess requests return 429
-  `throttled` with `Retry-After`; the client does not automatically retry.
+- Login attempts are limited per client IP (`REMOTE_ADDR`), 10 per minute by
+  default (`LOGIN_THROTTLE_RATE`). Every attempt counts, successful or not.
+  Excess requests return 429 `throttled` with `Retry-After`; the client does not
+  automatically retry.
 - Validation errors: 400 `validation_error`; missing resource: 404 `not_found`;
   stale business state: planned 409 `state_conflict`; contention timeout: 503
   `database_busy`. Writes are never automatically retried. Re-read state after
@@ -46,15 +48,19 @@ of product requirements. Implementation choices below are team conventions.
 
 Any other `/api` path returns 404 `not_found` in the shared error shape.
 
-## Planned authentication interfaces
+## Implemented authentication endpoints
 
-These are agreed shapes, **not implemented endpoints**.
+| Method and path, relative to `/api` | Access | Result |
+| --- | --- | --- |
+| `POST /auth/login/` | Public + CSRF | Body `{email, password}`; current-user object and session cookie; no-store. Unknown email, wrong password and inactive accounts all return 401 `invalid_credentials`; missing fields return 400 `validation_error` |
+| `GET /auth/me/` | Signed in | Current-user object; no-store |
+| `POST /auth/logout/` | CSRF | Flush session, expire session cookie; 204, including when already signed out |
 
-| Ticket | Method and path | Access | Result |
-| --- | --- | --- | --- |
-| #7 | `POST /auth/login/` | Public + CSRF | Body `{email, password}`; current-user object and session cookie; 401 `invalid_credentials` on failure |
-| #7 | `GET /auth/me/` | Signed in | Current-user object; no-store |
-| #7 | `POST /auth/logout/` | CSRF | Flush session, expire session cookie; 204, including when already signed out |
+Email matching ignores case and surrounding spaces. Backend tickets protect
+their endpoints with `accounts.permissions`: `IsApprover` allows only the
+Approver, and `IsOwner` compares an object's owner foreign key (the view's
+`owner_field`, default `applicant`) with the signed-in user. `IsOwner` checks
+single objects only; list endpoints filter by the signed-in user themselves.
 
 Current user, with example values:
 
