@@ -108,7 +108,7 @@ server first; on Windows, a running server locks native modules and the
 reinstall fails with `EPERM`.
 
 This is a development foundation. The sign-in and account-management APIs
-are implemented, their screens and the leave features are delivered by their own
+are implemented. Their screens and the leave features are delivered by their own
 tickets. See the [development guide](docs/development.md)
 for the project layout, shared helpers and checks, and the
 [API contract](Agents/docs/api_contract.md) for the interfaces both teams maintain.
@@ -130,13 +130,12 @@ application. To start over locally, stop the servers, delete
 With Docker, `docker compose down -v` deletes the volume, so use it only when
 you want to lose the data.
 
-
 ## Deployment
 
 Choose local source deployment or Docker. Both serve the built frontend and
 `/api` from one Waitress process at **http://localhost:8000**. Vite's development
-server is not needed. The sign-in and account screens and the leave features still 
-arrive in their own tickets. Both routes create the single initial Approver account 
+server is not needed. The sign-in and account screens and the leave features still
+arrive in their own tickets. Both routes create the single initial Approver account
 from the `APPROVER_*` settings described below.
 
 ### Local source deployment

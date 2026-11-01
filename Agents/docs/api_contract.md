@@ -85,10 +85,10 @@ Current user, with example values:
 `department` and `year_joined`, all required, plus `role` and the fixed
 `annual_leave_quota` (12) and `sick_leave_quota` (14). The integer `id` is the
 stable identity; leave records reference it, so editing an email keeps them
-linked. Email is unique regardless of case. The database allows at most one Approver, 
-and the model refuses to demote, deactivate or delete that account, so exactly 
-one Approver exists at all times. `QuerySet.update()` and raw SQL skip the model guards; 
-the database constraints still hold. `User.save()` runs model validation, and the 
+linked. Email is unique regardless of case. The database allows at most one Approver,
+and the model refuses to demote, deactivate or delete that account, so exactly
+one Approver exists at all times. `QuerySet.update()` and raw SQL skip the model guards;
+the database constraints still hold. `User.save()` runs model validation, and the
 shared error handler returns its failures as 400 `validation_error` with `fields`.
 `manage.py seed_approver` creates the single Approver from `APPROVER_*`
 settings on deployment and does nothing once an Approver exists.
@@ -158,7 +158,6 @@ sessions; when the Approver changes their own, they stay signed in.
 
 The API has no role field and no delete. The model rejects demoting,
 deactivating or deleting the Approver and rejects a second one.
-
 
 ## Planned feature interfaces
 

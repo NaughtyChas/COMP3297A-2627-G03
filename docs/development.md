@@ -96,7 +96,6 @@ connections in a `TransactionTestCase`, not a mocked database.
 - `accounts/account_views.py` and `account_serializers.py` show the pattern for
   an Approver-only endpoint with field-level errors.
 
-
 ## Frontend conventions
 
 Use HeroUI v3 as the primary component library and match the installed v3
