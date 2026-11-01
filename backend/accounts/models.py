@@ -3,9 +3,11 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, models, transaction
-from django.db.models import Q
+from django.db.models import ProtectedError, Q
 from django.db.models.functions import Lower
 from django.utils import timezone
+from django.db.models.signals import pre_delete
+from django.dispatch import receiver
 
 ANNUAL_LEAVE_ENTITLEMENT = 12
 SICK_LEAVE_ENTITLEMENT = 14
@@ -124,10 +126,18 @@ class User(AbstractUser):
     def clean(self):
         super().clean()
         self.email = (self.email or "").strip().lower()
-        if self.role == self.Role.APPROVER and self.__class__._default_manager.filter(
-            role=self.Role.APPROVER
-        ).exclude(pk=self.pk).exists():
-            raise ValidationError({"role": "There can be only one Approver account."})
+        manager = self.__class__._default_manager
+        if self.role == self.Role.APPROVER:
+            if manager.filter(role=self.Role.APPROVER).exclude(pk=self.pk).exists():
+                raise ValidationError({"role": "There can be only one Approver account."})
+            if not self.is_active:
+                raise ValidationError({"is_active": "The Approver account must stay active."})
+        elif self.pk is not None and manager.filter(
+            pk=self.pk, role=self.Role.APPROVER
+        ).exists():
+            raise ValidationError(
+                {"role": "The Approver cannot be demoted; there must always be one Approver."}
+        )
 
     def save(self, *args, **kwargs):
         self.email = (self.email or "").strip().lower()
@@ -144,3 +154,12 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.name
+
+
+@receiver(pre_delete, sender=User)
+def protect_the_approver(sender, instance, **kwargs):
+    if instance.role == User.Role.APPROVER:
+        raise ProtectedError(
+            "The Approver account cannot be deleted; there must always be one.",
+            {instance},
+        )
