@@ -15,7 +15,7 @@ interfaces that the frontend and backend teams maintain together.
 | Area | Provided now | Extended by |
 | --- | --- | --- |
 | Django project | `backend/config/` settings, SQLite in `IMMEDIATE` mode, DRF defaults | All backend tickets |
-| Accounts | `accounts.User`: email sign-in, `role`, six required personal fields, fixed 12/14-day quotas, a single-Approver rule that also blocks demoting, deactivating or deleting the Approver; `manage.py seed_approver`; Approver-only list, create and edit under `/api/accounts/` |
+| Accounts | `accounts.User`: email sign-in, `role`, six required personal fields, fixed 12/14-day quotas, a single-Approver rule that also blocks demoting, deactivating or deleting the Approver; `manage.py seed_approver`; Approver-only list, create and edit under `/api/accounts/` | #22 builds the account screens |
 | Authentication | Session authentication as the DRF default; `/api/csrf/`; `/api/auth/` login, current user and logout; `accounts.permissions.IsApprover` and `IsOwner` | Backend tickets reuse the permission classes |
 | Errors | `core/errors.py`: one JSON error envelope for every API failure | All backend tickets raise DRF exceptions or `ApiProblem` |
 | Business writes | `core.transactions.business_write()` | #10, #11, #13, #14, #15 |
@@ -95,7 +95,7 @@ connections in a `TransactionTestCase`, not a mocked database.
   last guard.
 - `accounts/account_views.py` and `account_serializers.py` show the pattern for
   an Approver-only endpoint with field-level errors.
-  
+
 
 ## Frontend conventions
 
