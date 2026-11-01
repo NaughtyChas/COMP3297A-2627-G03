@@ -344,3 +344,12 @@ class SingleApproverGuardTests(TestCase):
         self.staff.role = User.Role.APPROVER
         with self.assertRaises(ValidationError):
             self.staff.save()
+
+    def test_approver_cannot_be_deleted_by_changing_role_in_memory(self):
+        self.approver.role = User.Role.STAFF  # changed but never saved
+        with transaction.atomic():
+            with self.assertRaises(ProtectedError):
+                self.approver.delete()
+        self.assertTrue(
+            User.objects.filter(pk=self.approver.pk, role=User.Role.APPROVER).exists()
+        )
