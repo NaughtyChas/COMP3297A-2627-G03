@@ -158,7 +158,7 @@ class User(AbstractUser):
 
 @receiver(pre_delete, sender=User)
 def protect_the_approver(sender, instance, **kwargs):
-    if instance.role == User.Role.APPROVER:
+    if sender._default_manager.filter(pk=instance.pk, role=User.Role.APPROVER).exists():
         raise ProtectedError(
             "The Approver account cannot be deleted; there must always be one.",
             {instance},
