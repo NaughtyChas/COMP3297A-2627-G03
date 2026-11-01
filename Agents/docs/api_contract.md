@@ -88,7 +88,7 @@ stable identity; leave records reference it, so editing an email keeps them
 linked. Email is unique regardless of case. The database allows at most one Approver, 
 and the model refuses to demote, deactivate or delete that account, so exactly 
 one Approver exists at all times. `QuerySet.update()` and raw SQL skip the model guards; 
-the database constraintsstill hold. `User.save()` runs model validation, and the 
+the database constraints still hold. `User.save()` runs model validation, and the 
 shared error handler returns its failures as 400 `validation_error` with `fields`.
 `manage.py seed_approver` creates the single Approver from `APPROVER_*`
 settings on deployment and does nothing once an Approver exists.
