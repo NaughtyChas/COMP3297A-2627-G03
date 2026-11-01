@@ -1,12 +1,12 @@
 from django.urls import path
 
-from . import accounts_view
+from . import account_views
 
 urlpatterns = [
-    path("", accounts_view.AccountListCreateView.as_view(), name="account-list"),
+    path("", account_views.AccountListCreateView.as_view(), name="account-list"),
     path(
         "<int:pk>/",
-        accounts_view.AccountDetailView.as_view(),
+        account_views.AccountDetailView.as_view(),
         name="account-detail",
     ),
 ]
