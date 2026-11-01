@@ -5,9 +5,9 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, models, transaction
 from django.db.models import ProtectedError, Q
 from django.db.models.functions import Lower
-from django.utils import timezone
 from django.db.models.signals import pre_delete
 from django.dispatch import receiver
+from django.utils import timezone
 
 ANNUAL_LEAVE_ENTITLEMENT = 12
 SICK_LEAVE_ENTITLEMENT = 14
@@ -137,7 +137,7 @@ class User(AbstractUser):
         ).exists():
             raise ValidationError(
                 {"role": "The Approver cannot be demoted; there must always be one Approver."}
-        )
+            )
 
     def save(self, *args, **kwargs):
         self.email = (self.email or "").strip().lower()
