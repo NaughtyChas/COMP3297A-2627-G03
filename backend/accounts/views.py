@@ -7,6 +7,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.errors import ApiProblem
+
 from .serializers import CurrentUserSerializer, LoginSerializer
 from .throttles import LoginRateThrottle
 
@@ -15,13 +17,6 @@ def no_store(response):
     """Private account data must never be cached."""
     response["Cache-Control"] = "no-store"
     return response
-
-
-def error_response(code, message, http_status):
-    return Response(
-        {"error": {"code": code, "message": message, "fields": {}}},
-        status=http_status,
-    )
 
 
 class LoginView(APIView):
@@ -50,12 +45,10 @@ class LoginView(APIView):
         )
         if user is None:
             # Same response for unknown email and wrong password.
-            return no_store(
-                error_response(
-                    "invalid_credentials",
-                    "The email or password is incorrect.",
-                    status.HTTP_401_UNAUTHORIZED,
-                )
+            raise ApiProblem(
+                "invalid_credentials",
+                "The email or password is incorrect.",
+                status.HTTP_401_UNAUTHORIZED,
             )
 
         login(request, user)  # also rotates the session key and CSRF secret
