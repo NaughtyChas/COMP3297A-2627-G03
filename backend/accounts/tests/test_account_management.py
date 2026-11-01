@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import ProtectedError
 from django.test import TestCase
 from django.utils import timezone
@@ -325,10 +326,12 @@ class SingleApproverGuardTests(TestCase):
         self.assertTrue(self.approver.is_active)
 
     def test_approver_cannot_be_deleted(self):
-        with self.assertRaises(ProtectedError):
-            self.approver.delete()
-        with self.assertRaises(ProtectedError):
-            User.objects.filter(role=User.Role.APPROVER).delete()
+        with transaction.atomic():
+            with self.assertRaises(ProtectedError):
+                self.approver.delete()
+        with transaction.atomic():
+            with self.assertRaises(ProtectedError):
+                User.objects.filter(role=User.Role.APPROVER).delete()
         self.assertTrue(User.objects.filter(pk=self.approver.pk).exists())
 
     def test_staff_can_still_be_deleted_and_deactivated(self):
