@@ -53,7 +53,7 @@ function Example({ state, retry }) {
       { label: 'Accounts', to: previewPaths.accounts, end: true, roles: ['APPROVER'] },
     ]}
   >
-    <aside className="accounts-preview-tools">
+    <aside className="lf-preview-tools">
       <p>Development preview · Fictional sample data</p>
       <nav aria-label="Account preview states">
         <Link to="?state=ready">Loaded</Link>

@@ -80,7 +80,7 @@ function AccountList({ viewer }) {
         onCreate={save} onCancel={() => setForm(null)} />
         : !accounts.isPending && !accounts.isFetching && !accounts.error && <div className="accounts-create-toolbar">
           <Button onPress={() => { setForm({}); setNotice('') }}>Create staff account</Button>
-          {selected && <Button onPress={() => { setForm(selected); setNotice('') }}>Edit selected account</Button>}
+          {selected && <Button variant="secondary" onPress={() => { setForm(selected); setNotice('') }}>Edit selected account</Button>}
         </div>}
     {!form && <AccountsPage viewer={viewer} accounts={accounts.data} selectedId={selectedId}
     onSelect={setSelectedId} isPending={accounts.isPending || accounts.isFetching}
