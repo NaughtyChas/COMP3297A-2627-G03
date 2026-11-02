@@ -1,0 +1,152 @@
+{
+  "method": "GET",
+  "path": "/approvals/",
+  "status": "planned",
+  "tickets": [
+    "#15"
+  ],
+  "access": "approver",
+  "errors": [
+    {
+      "status": 403,
+      "code": "not_authenticated"
+    },
+    {
+      "status": 403,
+      "code": "permission_denied"
+    }
+  ],
+  "scenarios": {
+    "pending_queue": {
+      "as": "kevin",
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "items": [
+              {
+                "id": 106,
+                "applicant": 2,
+                "type": "SICK",
+                "start_date": "2026-10-24",
+                "end_date": "2026-10-26",
+                "days": 3,
+                "reason": "",
+                "status": "PENDING",
+                "approval_comment": "",
+                "created_at": "2026-11-02T09:00:00+08:00",
+                "updated_at": "2026-11-02T09:00:00+08:00",
+                "can_edit": false,
+                "can_cancel": false,
+                "applicant_summary": {
+                  "id": 2,
+                  "name": "Alice Chan",
+                  "staff_id": "S101",
+                  "department": "Engineering"
+                }
+              },
+              {
+                "id": 110,
+                "applicant": 1,
+                "type": "ANNUAL",
+                "start_date": "2026-11-05",
+                "end_date": "2026-11-05",
+                "days": 1,
+                "reason": "",
+                "status": "PENDING",
+                "approval_comment": "",
+                "created_at": "2026-11-01T09:00:00+08:00",
+                "updated_at": "2026-11-01T09:00:00+08:00",
+                "can_edit": true,
+                "can_cancel": true,
+                "applicant_summary": {
+                  "id": 1,
+                  "name": "Kevin Lau",
+                  "staff_id": "A001",
+                  "department": "Management"
+                }
+              },
+              {
+                "id": 101,
+                "applicant": 2,
+                "type": "ANNUAL",
+                "start_date": "2026-11-10",
+                "end_date": "2026-11-12",
+                "days": 3,
+                "reason": "",
+                "status": "PENDING",
+                "approval_comment": "",
+                "created_at": "2026-10-30T09:00:00+08:00",
+                "updated_at": "2026-10-30T09:00:00+08:00",
+                "can_edit": false,
+                "can_cancel": false,
+                "applicant_summary": {
+                  "id": 2,
+                  "name": "Alice Chan",
+                  "staff_id": "S101",
+                  "department": "Engineering"
+                }
+              },
+              {
+                "id": 107,
+                "applicant": 3,
+                "type": "ANNUAL",
+                "start_date": "2026-11-16",
+                "end_date": "2026-11-20",
+                "days": 5,
+                "reason": "Family trip.",
+                "status": "PENDING",
+                "approval_comment": "",
+                "created_at": "2026-10-30T09:00:00+08:00",
+                "updated_at": "2026-10-30T09:00:00+08:00",
+                "can_edit": false,
+                "can_cancel": false,
+                "applicant_summary": {
+                  "id": 3,
+                  "name": "Brian Wong",
+                  "staff_id": "S102",
+                  "department": "Operations"
+                }
+              }
+            ]
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "not_authenticated": {
+      "as": "anonymous",
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "not_authenticated",
+            "message": "Authentication credentials were not provided.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "staff_forbidden": {
+      "as": "alice",
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "permission_denied",
+            "message": "You do not have permission to perform this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    }
+  }
+}

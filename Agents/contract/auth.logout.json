@@ -1,0 +1,61 @@
+{
+  "method": "POST",
+  "path": "/auth/logout/",
+  "status": "implemented",
+  "tickets": [
+    "#7"
+  ],
+  "access": "public",
+  "errors": [
+    {
+      "status": 403,
+      "code": "csrf_failed"
+    }
+  ],
+  "scenarios": {
+    "signed_out": {
+      "as": "alice",
+      "cookie_effects": {
+        "expire": [
+          "sessionid"
+        ]
+      },
+      "response": {
+        "status": 204,
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "already_signed_out": {
+      "as": "anonymous",
+      "cookie_effects": {
+        "expire": [
+          "sessionid"
+        ]
+      },
+      "response": {
+        "status": 204,
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "csrf_missing_or_stale": {
+      "as": "alice",
+      "request_headers": {
+        "X-CSRFToken": null
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "csrf_failed",
+            "message": "Refresh the page and try again.",
+            "fields": {}
+          }
+        }
+      }
+    }
+  }
+}

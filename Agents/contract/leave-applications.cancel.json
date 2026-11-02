@@ -1,0 +1,269 @@
+{
+  "method": "POST",
+  "path": "/leave-applications/{id}/cancel/",
+  "status": "planned",
+  "tickets": [
+    "#13",
+    "#14"
+  ],
+  "access": "signed-in",
+  "errors": [
+    {
+      "status": 403,
+      "code": "not_authenticated"
+    },
+    {
+      "status": 403,
+      "code": "permission_denied"
+    },
+    {
+      "status": 404,
+      "code": "not_found"
+    },
+    {
+      "status": 409,
+      "code": "state_conflict"
+    }
+  ],
+  "scenarios": {
+    "pending_cancelled": {
+      "as": "alice",
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 101,
+            "applicant": 2,
+            "type": "ANNUAL",
+            "start_date": "2026-11-10",
+            "end_date": "2026-11-12",
+            "days": 3,
+            "reason": "",
+            "status": "CANCELLED",
+            "approval_comment": "",
+            "created_at": "2026-10-30T09:00:00+08:00",
+            "updated_at": "2026-11-02T10:00:00+08:00",
+            "can_edit": false,
+            "can_cancel": false
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "approved_future_cancelled": {
+      "as": "alice",
+      "params": {
+        "id": 102
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 102,
+            "applicant": 2,
+            "type": "ANNUAL",
+            "start_date": "2026-11-20",
+            "end_date": "2026-11-21",
+            "days": 2,
+            "reason": "",
+            "status": "CANCELLED",
+            "approval_comment": "Approved.",
+            "created_at": "2026-10-20T09:00:00+08:00",
+            "updated_at": "2026-11-02T10:00:00+08:00",
+            "can_edit": false,
+            "can_cancel": false
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "backdated_pending_cancelled": {
+      "as": "alice",
+      "params": {
+        "id": 106
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 106,
+            "applicant": 2,
+            "type": "SICK",
+            "start_date": "2026-10-24",
+            "end_date": "2026-10-26",
+            "days": 3,
+            "reason": "",
+            "status": "CANCELLED",
+            "approval_comment": "",
+            "created_at": "2026-11-02T09:00:00+08:00",
+            "updated_at": "2026-11-02T10:00:00+08:00",
+            "can_edit": false,
+            "can_cancel": false
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "not_authenticated": {
+      "as": "anonymous",
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "not_authenticated",
+            "message": "Authentication credentials were not provided.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "another_staff_record": {
+      "as": "brian",
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "permission_denied",
+            "message": "You do not have permission to perform this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "approver_is_not_the_owner": {
+      "as": "kevin",
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "permission_denied",
+            "message": "You do not have permission to perform this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "missing_record": {
+      "as": "alice",
+      "params": {
+        "id": 999
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "error": {
+            "code": "not_found",
+            "message": "Not found.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "already_cancelled": {
+      "as": "alice",
+      "params": {
+        "id": 105
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "state_conflict",
+            "message": "The application no longer permits this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "already_rejected": {
+      "as": "alice",
+      "params": {
+        "id": 104
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "state_conflict",
+            "message": "The application no longer permits this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "approved_started": {
+      "as": "alice",
+      "params": {
+        "id": 103
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "state_conflict",
+            "message": "The application no longer permits this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "approved_start_date_is_today": {
+      "as": "brian",
+      "params": {
+        "id": 108
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "state_conflict",
+            "message": "The application no longer permits this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    }
+  }
+}

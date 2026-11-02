@@ -1,0 +1,107 @@
+{
+  "method": "GET",
+  "path": "/dashboard/",
+  "status": "planned",
+  "tickets": [
+    "#17",
+    "#18"
+  ],
+  "access": "signed-in",
+  "errors": [
+    {
+      "status": 403,
+      "code": "not_authenticated"
+    }
+  ],
+  "scenarios": {
+    "alice_dashboard": {
+      "as": "alice",
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "business_date": "2026-11-02",
+            "year": 2026,
+            "annual_leave_quota": 12,
+            "annual_leave_balance": 7,
+            "sick_days_taken": 2
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "brian_dashboard": {
+      "as": "brian",
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "business_date": "2026-11-02",
+            "year": 2026,
+            "annual_leave_quota": 12,
+            "annual_leave_balance": 5,
+            "sick_days_taken": 2
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "chloe_dashboard": {
+      "as": "chloe",
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "business_date": "2026-11-02",
+            "year": 2026,
+            "annual_leave_quota": 12,
+            "annual_leave_balance": 10,
+            "sick_days_taken": 0
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "kevin_dashboard": {
+      "as": "kevin",
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "business_date": "2026-11-02",
+            "year": 2026,
+            "annual_leave_quota": 12,
+            "annual_leave_balance": 11,
+            "sick_days_taken": 0,
+            "pending_application_count": 4
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "not_authenticated": {
+      "as": "anonymous",
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "not_authenticated",
+            "message": "Authentication credentials were not provided.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    }
+  }
+}
