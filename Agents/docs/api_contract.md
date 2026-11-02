@@ -811,10 +811,11 @@ are:
    evidence: a Full Spec item, an existing code path or a test. Identify every
    affected endpoint and its owning and consuming tickets. Label open
    interpretations and proposed defaults.
-3. **One PR.** Update this file, the affected JSON examples, the examples README
-   when its demo world or format changes, and the changelog in the same PR. Use
-   the PR label `api-contract`. Mocks and tests must use the same revision. Do
-   not merge silently divergent versions.
+3. **Ride along with the ticket.** A contract change goes in the ticket PR that
+   needs it, not in a separate PR. That PR updates this file, the affected JSON
+   examples, the examples README when its demo world or format changes, and the
+   changelog. Add the `api-contract` label so contract changes are easy to find.
+   Mocks and tests must use the same revision.
 4. **Classify the change.**
 
    | Kind | Examples |
@@ -822,14 +823,15 @@ are:
    | Additive: existing clients stay valid | An optional response field |
    | Breaking | A required request field; a rename or removal; a type change; stricter validation; a permission change; an error code or key change; a default filter or ordering change; a changed accounting meaning |
 
-5. **Review breaking changes.** A breaking change needs review from the affected
-   owner on the other side: frontend for backend changes, backend for
-   frontend-requested changes.
-6. **Tell the owners.** The author's agent comments on every affected owning and
-   consuming ticket listed in the endpoint sections, linking the contract PR and
-   explaining migration and default choices.
-7. **Publish only when asked.** Opening the PR, adding labels and commenting on
-   tickets happen only when the teammate asks for them.
+5. **Mention the owners.** In the PR description, @mention the owners of the
+   affected tickets listed in the endpoint sections and say what changes for
+   them. A breaking change needs an OK from the affected owner on the other side
+   before it merges.
+6. **Raise it early.** If the other side needs the change before your ticket is
+   finished, open your PR as a draft with the contract change first, so they can
+   build on it.
+7. **Publish only when asked.** Opening the PR, adding labels and mentioning
+   people happen only when the teammate asks for them.
 
 ## References
 

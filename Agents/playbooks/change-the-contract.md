@@ -35,9 +35,10 @@ Tell them what is wrong, what you propose, the evidence and who is affected.
 
 Done when they agree to propose it.
 
-## 4. Make the change in one PR
+## 4. Put the change in your ticket PR
 
-Update all three together:
+Make the change on your ticket branch, in the same PR as your code. Update all
+three together:
 
 1. the endpoint subsection in `Agents/docs/api_contract.md`;
 2. every affected file in `Agents/contract/`, keeping the demo world
@@ -45,19 +46,21 @@ Update all three together:
 3. a new entry at the top of the contract's Changelog: date, the change, its
    class and the affected tickets.
 
-Code that implements the change can join the same PR. A contract-only PR
-should use `Refs #N` for the ticket that found the problem.
+If the other side needs the change before your ticket is finished, commit the
+contract change first and open the PR as a draft, so they can start on it.
 
 Done when the three parts agree with each other and every JSON file still
 parses.
 
-## 5. Notify and get the review
+## 5. Mention the owners
 
-With your teammate's go-ahead, open the PR with the `api-contract` label. Then
-post this comment on every affected ticket:
+With your teammate's go-ahead, add the `api-contract` label to the PR and put
+this section in its description:
 
 ```md
-API contract change proposed in #PR (additive | breaking).
+### API contract change (additive | breaking)
+
+@owner-of-affected-ticket
 
 - Endpoint: METHOD /path/
 - Change: one sentence.
@@ -65,8 +68,9 @@ API contract change proposed in #PR (additive | breaking).
 - What you need to do: nothing (additive) | the concrete change in your ticket.
 ```
 
-For a breaking change, request a review from the owner of each affected ticket
-on the other side (frontend or backend). Do not merge until they approve.
+Mention the owner of every affected ticket listed in the endpoint's contract
+subsection. For a breaking change, wait for an OK from each affected owner on
+the other side (frontend or backend) before merging.
 
-Done when every affected ticket has the comment and, for a breaking change,
-each affected owner has approved.
+Done when every affected owner is mentioned and, for a breaking change, each
+one has said OK.
