@@ -18,7 +18,7 @@ export const screens = [
   { key: 'profile', path: appPaths.profile, label: 'Profile', section: 'staff', icon: 'profile', title: 'Profile', available: true },
   { key: 'approvals', path: appPaths.approvals, label: 'Approvals', roles: ['APPROVER'], section: 'approver', icon: 'approvals', title: 'Approvals', available: false },
   { key: 'records', path: appPaths.records, label: 'Leave records', roles: ['APPROVER'], section: 'approver', icon: 'records', title: 'Leave records', available: false },
-  { key: 'accounts', path: appPaths.accounts, label: 'Accounts', roles: ['APPROVER'], section: 'approver', icon: 'accounts', title: 'Accounts', available: false },
+  { key: 'accounts', path: appPaths.accounts, label: 'Accounts', roles: ['APPROVER'], section: 'approver', icon: 'accounts', title: 'Accounts', available: true },
 ]
 
 export function isScreenAvailable(key) {
@@ -34,4 +34,5 @@ export function homePath() {
 export const previewPaths = {
   profile: '/_dev/profile',
   signIn: '/_dev/sign-in',
+  accounts: '/_dev/accounts',
 }
