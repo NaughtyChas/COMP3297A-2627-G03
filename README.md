@@ -35,6 +35,8 @@ disabled. The [contributor guide](CONTRIBUTING.md) explains the remaining detail
 
 ## Requirements and shared references
 
+AI coding agents start with the [agent guide](Agents/README.md).
+
 - [G03 product requirements and client clarifications](Agents/docs/full_spec.md)
 - [Course deliverables, assessment and deployment requirements](Agents/docs/project_spec.md)
 - [Optional PR writing reference](Agents/docs/PR_template.md)
