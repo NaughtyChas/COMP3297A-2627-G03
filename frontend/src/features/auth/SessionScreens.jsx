@@ -37,7 +37,10 @@ export function AuthenticatedLayout({ children }) {
   return (
     <AppShell
       user={user}
-      navigation={[{ label: 'My profile', to: paths.profile, end: true }]}
+      navigation={[
+        { label: 'My profile', to: paths.profile, end: true },
+        ...(paths.accounts ? [{ label: 'Accounts', to: paths.accounts, end: true, roles: ['APPROVER'] }] : []),
+      ]}
       accountActions={<Button variant="secondary" size="sm" onPress={signOut}>Sign out</Button>}
     >
       {notice && <p className="session-notice" role="status">{notice}</p>}

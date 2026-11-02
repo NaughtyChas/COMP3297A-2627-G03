@@ -4,6 +4,7 @@ export const appPaths = {
   signIn: '/sign-in',
   dashboard: '/dashboard',
   profile: '/profile',
+  accounts: '/accounts',
 }
 
 export const previewPaths = {

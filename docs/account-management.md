@@ -1,8 +1,9 @@
 # Account management: #22 preview and integration preparation
 
 This checkpoint provides account selection, read-only details and a create-Staff
-form and editing with simulated submission. The real #8 API adapter and product-route integration remain
-unfinished. It does not complete #22.
+form and editing with simulated submission. The real `/accounts` route now reads
+the account list through the shared authenticated session and allows only the
+Approver to fetch it. Real creation/editing remains unfinished.
 
 ## Review locally
 
@@ -15,7 +16,18 @@ appear below the list.
 The preview controls demonstrate loading, request failure/retry, an empty list,
 Staff access and an expired session. They do not call an account API or create a
 session. The short banner identifies fictional data. The fixture and preview
-route are excluded from production JavaScript. `/accounts` is not active yet.
+route are excluded from production JavaScript. `/accounts` displays real account
+selection and read-only details after sign-in against a backend including #43.
+
+On 2026-11-02, real-browser checks against main `14ebb30` passed for unauthenticated
+redirect, Approver list/detail selection and refresh, Staff navigation/route
+denial without a list fetch, and backend 403 permission denial. Lint, 29 unit
+tests and build passed. Integration used an isolated database with fictional users.
+
+Backend #43 now resolves the earlier questions below: list responses contain
+full accounts in `data.items`, POST/PATCH return the saved account in `data`,
+and an Approver's own password change retains the current session. The adapter
+for real writes and subsequent shared identity refresh is the next step.
 
 ## Data boundary
 
