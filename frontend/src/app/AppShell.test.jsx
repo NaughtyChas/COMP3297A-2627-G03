@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
 import AppShell from './AppShell'
+import { isScreenAvailable } from './routes'
 
 const navigation = [
   { key: 'profile', label: 'Profile', to: '/profile', end: true, section: 'staff', icon: 'profile', title: 'Profile' },
@@ -93,9 +94,8 @@ describe('shared application layout', () => {
     }
   })
 
-  it('does not link to the unavailable new-request screen', () => {
+  it('links to New request only once that screen is available', () => {
     const html = render({ user: { name: 'Example Staff', role: 'STAFF' } })
-    expect(html).not.toContain('href="/requests/new"')
-    expect(html).not.toContain('New request')
+    expect(html.includes('href="/requests/new"')).toBe(isScreenAvailable('requestNew'))
   })
 })

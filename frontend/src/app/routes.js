@@ -21,14 +21,12 @@ export const screens = [
   { key: 'accounts', path: appPaths.accounts, label: 'Accounts', roles: ['APPROVER'], section: 'approver', icon: 'accounts', title: 'Accounts', available: true },
 ]
 
-export function isScreenAvailable(key) {
-  return screens.some(screen => screen.key === key && screen.available)
+export function isScreenAvailable(key, list = screens) {
+  return list.some(screen => screen.key === key && screen.available)
 }
 
-export function homePath() {
-  return screens.find(screen => screen.key === 'dashboard')?.available
-    ? appPaths.dashboard
-    : appPaths.profile
+export function homePath(list = screens) {
+  return isScreenAvailable('dashboard', list) ? appPaths.dashboard : appPaths.profile
 }
 
 export const previewPaths = {
