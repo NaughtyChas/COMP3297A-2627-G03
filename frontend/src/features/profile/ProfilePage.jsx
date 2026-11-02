@@ -1,20 +1,31 @@
 import { Button, Card } from '@heroui/react'
 
+import { PageHeader, SkeletonRows, UserAvatar } from '../../components'
 import './profile.css'
 
+const roleLabels = { STAFF: 'Staff', APPROVER: 'Approver' }
+
 const fields = [
-  ['name', 'Full name'],
-  ['email', 'Email address'],
-  ['birthday', 'Birthday'],
+  ['email', 'Email'],
   ['staff_id', 'Staff ID'],
   ['department', 'Department'],
   ['year_joined', 'Year joined'],
+  ['birthday', 'Birthday'],
+]
+
+const quotas = [
+  ['annual_leave_quota', 'Annual leave', 'annual'],
+  ['sick_leave_quota', 'Sick leave', 'sick'],
 ]
 
 function displayValue(value) {
   return value === undefined || value === null || value === ''
     ? 'Not available'
     : value
+}
+
+function hasValue(value) {
+  return value !== undefined && value !== null && value !== ''
 }
 
 /**
@@ -25,11 +36,15 @@ export default function ProfilePage({ user, isPending = false, error, onRetry })
   let content
 
   if (isPending) {
-    content = <p className="profile-state" role="status">Loading your profile…</p>
+    content = (
+      <Card className="profile-card profile-card--flush">
+        <SkeletonRows rows={6} />
+      </Card>
+    )
   } else if (error || !user) {
     const signedOut = error?.code === 'not_authenticated'
     content = (
-      <Card className="profile-state">
+      <Card className="profile-card profile-state">
         <Card.Content>
           <div role="alert">
             <h2>{signedOut ? 'Sign in to view your profile' : 'Your profile could not be loaded'}</h2>
@@ -44,60 +59,59 @@ export default function ProfilePage({ user, isPending = false, error, onRetry })
   } else {
     content = (
       <div className="profile-layout">
-        <Card className="profile-details">
-          <Card.Header>
-            <h2>Personal information</h2>
-            <Card.Description>Your details as held in your staff account.</Card.Description>
-          </Card.Header>
-          <Card.Content>
-            <dl className="profile-fields">
-              {fields.map(([key, label]) => (
-                <div key={key}>
+        <Card className="profile-card">
+          <div className="profile-identity">
+            <UserAvatar name={user.name} id={user.id} size={32} className="profile-avatar" />
+            <div>
+              <h2>{displayValue(user.name)}</h2>
+              <p>{[roleLabels[user.role], user.department].filter(Boolean).join(' · ')}</p>
+            </div>
+          </div>
+          <dl className="profile-fields">
+            {fields.map(([key, label]) => (
+              <div className="profile-row" key={key}>
+                <dt>{label}</dt>
+                <dd>{key === 'birthday' && user.birthday
+                  ? <time dateTime={user.birthday}>{user.birthday}</time>
+                  : displayValue(user[key])}</dd>
+              </div>
+            ))}
+            {roleLabels[user.role] && (
+              <div className="profile-row">
+                <dt>Role</dt>
+                <dd>{roleLabels[user.role]}</dd>
+              </div>
+            )}
+          </dl>
+          <p className="profile-note">Need to change something? Ask your Approver to update it.</p>
+        </Card>
+
+        <section aria-labelledby="profile-entitlements-title">
+          <Card className="profile-card profile-entitlements">
+            <h2 id="profile-entitlements-title">Leave entitlements</h2>
+            <dl className="profile-quotas">
+              {quotas.map(([key, label, tone]) => (
+                <div className="profile-quota" data-tone={tone} key={key}>
                   <dt>{label}</dt>
-                  <dd>{key === 'birthday' && user.birthday
-                    ? <time dateTime={user.birthday}>{user.birthday}</time>
-                    : displayValue(user[key])}</dd>
+                  <dd>
+                    <span className="profile-quota-value">{displayValue(user[key])}</span>
+                    {hasValue(user[key]) && (
+                      <span className="profile-quota-unit"> days / year</span>
+                    )}
+                  </dd>
                 </div>
               ))}
             </dl>
-          </Card.Content>
-          <Card.Footer>
-            <p className="profile-note">Need to update your details? Contact your approver.</p>
-          </Card.Footer>
-        </Card>
-
-        <section className="profile-entitlements" aria-labelledby="profile-entitlements-title">
-          <h2 id="profile-entitlements-title">Leave entitlements</h2>
-          <p className="profile-note">Your allowance for each calendar year.</p>
-          <dl className="profile-quotas">
-            {[
-              ['annual_leave_quota', 'Annual leave'],
-              ['sick_leave_quota', 'Sick leave'],
-            ].map(([key, label]) => (
-              <Card className="profile-quota" key={key}>
-                <dt>{label}</dt>
-                <dd>
-                  <span className="profile-quota-value">{displayValue(user[key])}</span>
-                  {user[key] !== undefined && user[key] !== null && user[key] !== '' && (
-                    <span className="profile-quota-unit"> days / year</span>
-                  )}
-                </dd>
-              </Card>
-            ))}
-          </dl>
-          <p className="profile-note">These are your annual entitlements. Check the dashboard for your remaining balance.</p>
+            <p className="profile-note">Your yearly allowance, not your remaining balance.</p>
+          </Card>
         </section>
       </div>
     )
   }
 
   return (
-    <section className="profile-page" aria-labelledby="profile-title" aria-busy={isPending}>
-      <header className="profile-heading">
-        <p className="eyebrow">YOUR ACCOUNT</p>
-        <h1 id="profile-title">My profile</h1>
-        <p>Your personal information and yearly leave allowances, in one place.</p>
-      </header>
+    <section className="profile-page" aria-label="Profile" aria-busy={isPending}>
+      <PageHeader title="Profile" />
       {content}
     </section>
   )

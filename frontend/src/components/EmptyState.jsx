@@ -2,11 +2,12 @@ import { isValidElement } from 'react'
 import { EmptyState as HeroEmptyState } from '@heroui/react'
 
 // `icon` is a component (for example icons.approvals) or a ready element.
-// `tone` colours the icon disc: neutral, ok or attention.
+// `tone` colours the icon disc: neutral, ok or attention. `titleAs` sets the title element (p or h1).
 export default function EmptyState({
   icon: Glyph,
   tone = 'neutral',
   title,
+  titleAs: Title = 'p',
   description,
   action,
   className,
@@ -21,7 +22,7 @@ export default function EmptyState({
           {isValidElement(Glyph) ? Glyph : <Glyph width={20} height={20} />}
         </span>
       ) : null}
-      <p className="lf-empty__title">{title}</p>
+      <Title className="lf-empty__title">{title}</Title>
       {description ? <p className="lf-empty__description">{description}</p> : null}
       {action ? <div className="lf-empty__action">{action}</div> : null}
     </HeroEmptyState>

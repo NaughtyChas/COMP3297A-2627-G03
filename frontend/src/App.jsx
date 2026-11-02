@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect } from 'react'
+import { buttonVariants } from '@heroui/react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 
 import { appPaths, homePath, previewPaths } from './app/routes'
+import { EmptyState, icons } from './components'
 import SessionProvider from './features/auth/SessionProvider'
 import { SessionProfile, SessionSignIn } from './features/auth/SessionScreens'
 
@@ -16,6 +18,10 @@ const SignInPreview = import.meta.env.DEV
 
 const SessionPreview = import.meta.env.DEV
   ? lazy(() => import('./features/auth/SessionPreview'))
+  : null
+
+const ComponentsPreview = import.meta.env.DEV
+  ? lazy(() => import('./components/ComponentsPreview'))
   : null
 
 function ScrollToTop() {
@@ -35,9 +41,18 @@ function BuildBaseRedirect() {
 
 function NotFound() {
   return (
-    <main className="not-found">
-      <h1>Page not found</h1>
-      <Link to={homePath()}>Go home</Link>
+    <main className="lf-not-found">
+      <EmptyState
+        icon={icons.search}
+        title="Page not found"
+        titleAs="h1"
+        description="The page you are looking for does not exist or has moved."
+        action={
+          <Link className={buttonVariants({ variant: 'secondary', size: 'sm' })} to={homePath()}>
+            Go home
+          </Link>
+        }
+      />
     </main>
   )
 }
@@ -73,6 +88,13 @@ export default function App() {
           <Route path={previewPaths.signIn} element={
             <Suspense fallback={<p role="status">Loading preview…</p>}>
               <SignInPreview />
+            </Suspense>
+          } />
+        )}
+        {import.meta.env.DEV && (
+          <Route path="/_dev/components" element={
+            <Suspense fallback={<p role="status">Loading preview…</p>}>
+              <ComponentsPreview />
             </Suspense>
           } />
         )}

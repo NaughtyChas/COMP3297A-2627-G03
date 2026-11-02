@@ -1,119 +1,141 @@
-.sign-in-page {
-  min-height: 100dvh;
+/* Sign-in and session-status screens. Tokens come from styles.css. */
+.sign-in-page,
+.session-status {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
-  padding: 48px 24px;
-  color: #1d2b24;
+  min-height: 100dvh;
+  padding: 40px 20px;
+  color: var(--text);
 }
 .sign-in-container {
-  width: min(100%, 440px);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: min(100%, 380px);
   min-width: 0;
+  animation:
+    lf-fade 400ms ease-out both,
+    lf-lift 500ms var(--ease-enter) both;
 }
 .sign-in-brand {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 12px;
-  margin-bottom: 28px;
 }
-.sign-in-brand > span {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: #39553f;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
+.sign-in-brand img {
+  flex: none;
 }
 .sign-in-brand p {
   margin: 0;
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 600;
+  line-height: 1.25;
 }
 .sign-in-brand p + p {
-  color: #526357;
   font-size: 12px;
   font-weight: 400;
-  margin-top: 2px;
+  color: var(--faint);
 }
 .sign-in-card {
-  padding: 32px;
-  border: 1px solid #dce5dd;
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: 0 8px 32px #1d2b2408;
+  gap: 20px;
+  padding: 24px;
 }
-.sign-in-card h1 {
-  font-size: 32px;
-  margin: 0 0 6px;
-  letter-spacing: -1px;
+.sign-in-card .card__header {
+  gap: 6px;
 }
 .sign-in-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: 14px;
-  margin-top: 20px;
-}
-.sign-in-field-feedback {
-  min-height: 36px;
-  font-size: 13px;
-  line-height: 18px;
 }
 .sign-in-password {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  position: relative;
 }
-.sign-in-password input {
+.sign-in-password .input {
+  width: 100%;
+  padding-right: 64px;
+}
+.sign-in-password .button {
+  position: absolute;
+  top: 3px;
+  right: 3px;
   min-width: 0;
-  flex: 1;
-}
-.sign-in-password button {
-  flex-shrink: 0;
+  height: 32px;
+  padding: 0 10px;
+  color: var(--muted);
 }
 .sign-in-submit {
-  background: #39553f;
-  color: #fff;
+  height: 40px;
   margin-top: 4px;
 }
 .sign-in-error {
   margin: 0;
-  padding: 12px 14px;
-  border: 1px solid #e6bcbc;
-  border-radius: 10px;
-  background: #fff3f1;
-  color: #8a2929;
-  font-size: 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius-btn);
+  background: var(--bad-soft);
+  color: var(--bad-text);
+  font-size: 13px;
   line-height: 1.5;
+  animation: lf-fade 200ms ease-out both;
 }
 .sign-in-error:focus-visible {
-  outline: 2px solid #8a2929;
-  outline-offset: 3px;
+  outline: 2px solid var(--bad);
+  outline-offset: 2px;
 }
 .sign-in-help,
 .sign-in-progress {
   margin: 0;
-  color: #526357;
+  color: var(--faint);
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.5;
 }
-.sign-in-help {
-  margin-top: 12px;
+.sign-in-progress {
+  color: var(--muted);
 }
 .session-notice {
-  margin: 12px 0;
-  color: #526357;
-  font-size: 14px;
-  line-height: 1.6;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-btn);
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
 }
+
+/* Session check and its failure: a calm centred card */
+.session-status-card {
+  width: min(100%, 380px);
+  padding: 28px;
+}
+.session-status-card .card__content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.session-status-card h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+.session-status-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.session-status-card [role='alert'] {
+  color: var(--bad-text);
+}
+
+/* Dev preview chrome */
 .sign-in-preview-tools {
   max-width: 1040px;
   margin: 0 auto;
-  padding: 28px 24px 16px;
-  color: #526357;
+  padding: 20px 24px 0;
+  color: var(--muted);
   font-size: 13px;
 }
 .sign-in-preview-tools nav {
@@ -131,16 +153,14 @@
   padding-top: 24px;
 }
 .sign-in-preview-result {
-  text-align: center;
   padding: 0 24px 24px;
-  color: #39553f;
+  color: var(--ok-text);
   font-size: 14px;
+  text-align: center;
 }
-@media (max-width: 440px) {
-  .sign-in-page {
-    padding: 32px 20px;
-  }
-  .sign-in-card {
-    padding: 24px;
+
+@media (prefers-reduced-motion: reduce) {
+  .sign-in-container {
+    animation: lf-fade 200ms ease-out both;
   }
 }

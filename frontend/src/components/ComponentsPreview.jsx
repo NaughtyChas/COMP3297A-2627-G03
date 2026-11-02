@@ -1,4 +1,18 @@
-import { Button, Card, FieldError, Input, Label, TextArea, TextField } from '@heroui/react'
+import {
+  Button,
+  Card,
+  Drawer,
+  FieldError,
+  Input,
+  Label,
+  TextArea,
+  TextField,
+  buttonVariants,
+  toast,
+  useOverlayState,
+} from '@heroui/react'
+
+import { notify, notifyApiError } from '../app/notify'
 
 import { DateTile, EmptyState, Icon, PageHeader, SkeletonRows, StatusPill, UserAvatar, icons } from '.'
 
@@ -31,6 +45,46 @@ function Section({ title, children }) {
       <h2 className="lf-caption m-0">{title}</h2>
       {children}
     </section>
+  )
+}
+
+// Toasts and drawers render in a portal under <html>, so they follow the page theme, not the panel.
+function Overlays() {
+  const drawer = useOverlayState()
+  return (
+    <Section title="Toasts and drawer (follow the page theme)">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="secondary" onPress={() => notify('Saved your changes')}>
+          Info toast
+        </Button>
+        <Button size="sm" variant="secondary" onPress={() => toast.success('Request submitted')}>
+          Success toast
+        </Button>
+        <Button size="sm" variant="secondary" onPress={() => notifyApiError(new Error('demo'))}>
+          Error toast
+        </Button>
+        <Drawer state={drawer}>
+          <Drawer.Trigger className={buttonVariants({ size: 'sm', variant: 'secondary' })}>
+            Open drawer
+          </Drawer.Trigger>
+          <Drawer.Backdrop>
+            <Drawer.Content placement="left">
+              <Drawer.Dialog aria-label="Demo drawer">
+                <Drawer.Header>
+                  <Drawer.Heading>Navigation drawer</Drawer.Heading>
+                </Drawer.Header>
+                <Drawer.Body>Esc, the Close button or a click outside closes it.</Drawer.Body>
+                <Drawer.Footer>
+                  <Button size="sm" variant="secondary" onPress={drawer.close}>
+                    Close
+                  </Button>
+                </Drawer.Footer>
+              </Drawer.Dialog>
+            </Drawer.Content>
+          </Drawer.Backdrop>
+        </Drawer>
+      </div>
+    </Section>
   )
 }
 
@@ -175,6 +229,8 @@ function Panel({ theme }) {
           />
         </Card>
       </Section>
+
+      <Overlays />
 
       <Section title="Palette">
         <div className="flex flex-wrap gap-2">

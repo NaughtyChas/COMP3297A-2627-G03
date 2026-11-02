@@ -274,6 +274,13 @@
     margin-top: 12px;
   }
 
+  .lf-not-found {
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    padding: 24px;
+  }
+
   /* ---- SkeletonRows: same shape as a list row (tile, two lines, pill) ---- */
   .lf-skel-row {
     display: flex;
@@ -324,19 +331,101 @@
     letter-spacing: 0.02em;
     color: var(--faint);
   }
-}
+  .lf-title {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    color: var(--text);
+  }
 
-/*
- * Unlayered: the foundation page still ships a global unlayered h1 rule, which would
- * beat a layered rule. Move this into the layer when that rule is removed.
- */
-.lf-title {
-  margin: 0;
-  font-size: 26px;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-  color: var(--text);
+  /* ---- Toasts: bottom-right at 24px, dark in both themes, radius 14, slide up ---- */
+  .toast-region--bottom-end {
+    inset-inline-end: 24px;
+    bottom: 24px;
+  }
+  .toast {
+    --toast-ease: var(--ease-sheet);
+    --toast-enter-duration: 300ms;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+    padding: 8px 8px 8px 14px;
+    border-radius: var(--radius-toast);
+    background: var(--toast);
+    box-shadow: var(--pop);
+    color: var(--on-toast);
+  }
+  .toast__title,
+  .toast__description,
+  .toast .toast__indicator {
+    color: var(--on-toast);
+  }
+  .toast__title {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .toast__description {
+    opacity: 0.72;
+  }
+  .toast--success .toast__title,
+  .toast--warning .toast__title,
+  .toast--danger .toast__title,
+  .toast--accent .toast__title {
+    color: var(--on-toast);
+  }
+  .toast--success .toast__indicator {
+    color: var(--ok);
+  }
+  .toast--warning .toast__indicator {
+    color: var(--warn);
+  }
+  .toast--danger .toast__indicator {
+    color: var(--bad);
+  }
+  .toast__action {
+    margin-top: 0;
+  }
+  .toast__close-button {
+    background: var(--toast);
+    border-color: var(--line-2);
+    color: var(--on-toast);
+  }
+
+  /* ---- Drawer and menus: radius 18 panel, --pop shadow, sheet easing ---- */
+  .drawer__dialog {
+    --drawer-enter-duration: 300ms;
+    --drawer-enter-ease: var(--ease-sheet);
+    --drawer-exit-ease: var(--ease-sheet);
+    box-shadow: var(--pop);
+  }
+  .drawer__dialog[data-placement='left'] {
+    border-start-end-radius: var(--radius-drawer);
+    border-end-end-radius: var(--radius-drawer);
+  }
+  .drawer__dialog[data-placement='right'] {
+    border-start-start-radius: var(--radius-drawer);
+    border-end-start-radius: var(--radius-drawer);
+  }
+  .drawer__dialog[data-placement='top'] {
+    border-end-start-radius: var(--radius-drawer);
+    border-end-end-radius: var(--radius-drawer);
+  }
+  .drawer__dialog[data-placement='bottom'] {
+    border-start-start-radius: var(--radius-drawer);
+    border-start-end-radius: var(--radius-drawer);
+  }
+  .drawer__heading {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .dropdown__popover {
+    box-shadow: var(--pop);
+  }
+  .menu-item {
+    font-size: 14px;
+  }
 }
 
 /* Page entry: fade .2s plus a 6px rise over .3s. Add to the routed content wrapper. */

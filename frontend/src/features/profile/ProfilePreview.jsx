@@ -29,7 +29,7 @@ export default function ProfilePreview() {
     <AppShell
       user={state === 'loading' || error ? null : sampleUser}
       isPending={state === 'loading'}
-      navigation={[{ label: 'My profile', to: previewPaths.profile, end: true }]}
+      navigation={[{ key: 'profile', label: 'Profile', title: 'Profile', icon: 'profile', section: 'staff', to: previewPaths.profile }]}
     >
       <aside className="profile-preview-tools">
         <p>Development preview · Fictional sample data</p>
