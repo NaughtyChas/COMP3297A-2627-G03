@@ -19,4 +19,5 @@ export function createQueryClient() {
 // ['users', userId, 'leave-history'].
 export const queryKeys = {
   health: ['health'],
+  dashboard: (userId) => ['users', userId, 'dashboard'],
 }
