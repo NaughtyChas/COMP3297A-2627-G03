@@ -12,6 +12,13 @@ import './styles.css'
 const queryClient = createQueryClient()
 applyTheme(resolveTheme())
 
+let MockPanel
+if (import.meta.env.MODE === 'mock') {
+  const { startMocks } = await import('./mocks/browser')
+  await startMocks()
+  MockPanel = (await import('./mocks/MockPanel')).default
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
@@ -19,6 +26,7 @@ createRoot(document.getElementById('root')).render(
         <App />
         <ToastProvider placement="bottom end" />
       </BrowserRouter>
+      {MockPanel && <MockPanel queryClient={queryClient} />}
     </QueryClientProvider>
   </StrictMode>,
 )

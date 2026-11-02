@@ -15,7 +15,9 @@
     "lint": "eslint .",
     "test": "vitest run",
     "check": "npm run lint && npm test && npm run build",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "dev:mock": "vite --mode mock",
+    "verify": "node scripts/verify.mjs"
   },
   "dependencies": {
     "@gravity-ui/icons": "2.23.0",
@@ -34,8 +36,14 @@
     "eslint-plugin-react": "7.37.5",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.13.0",
+    "msw": "2.15.0",
     "tailwindcss": "4.3.3",
     "vite": "8.3.5",
     "vitest": "5.0.5"
+  },
+  "msw": {
+    "workerDirectory": [
+      "mock-public"
+    ]
   }
 }
