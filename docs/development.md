@@ -22,7 +22,7 @@ interfaces that the frontend and backend teams maintain together.
 | Readiness | `GET /api/health/` checks the real database | #3 and #4 reuse it for startup checks |
 | API access | `frontend/src/api/client.js`: `apiRequest()` and `ApiError` | #20 adds session handling on top |
 | Server data | `frontend/src/api/query.js`: shared `QueryClient` and `queryKeys` | Every page registers its keys there |
-| App shell | Shared session, sign-in/profile routes and layout on the #20 branch; `/` retains the temporary status page | #20 verifies #7 integration and connects the dashboard entry |
+| App shell | Shared session, sign-in/profile routes and layout on the #20 branch; `/` redirects to the home screen | #20 verifies #7 integration and connects the dashboard entry |
 
 The frontend session uses the #7 interfaces. See [shared layout/session](app-shell.md)
 for real-route and development-preview behavior. Nothing here implements leave,
@@ -139,6 +139,34 @@ This example uses a planned endpoint and a key that its ticket must add to
 - After an uncertain network failure, refetch before offering the action again.
 - #20 owns the session provider, clearing cached data on sign-out or account
   change, and redirecting on `not_authenticated`.
+
+### Screens and navigation
+
+Every page path is registered in `frontend/src/app/routes.js`. When your screen
+lands, add its route in `App.jsx` under the `SessionProvider` route, wrap the
+screen in `AuthenticatedLayout` (as `SessionProfile` does) and set its
+`available` entry to `true`. The sidebar, breadcrumb and New request button
+follow the registry. Link to other pages through `appPaths`, never a typed path.
+
+### Visual rules
+
+The look comes from `frontend/src/styles.css` and the components in
+`frontend/src/components/`. Reuse them, follow what existing screens do, and
+keep these rules:
+
+- Use theme tokens (HeroUI variables such as `--accent`, `--surface`,
+  `--muted`, or the token utilities) instead of fixed colours, so both light
+  and dark themes work.
+- Show leave status only with `StatusPill`, so Pending, Approved, Rejected and
+  Cancelled keep one colour each everywhere. The orange `--attention` colour
+  marks urgency only; the brand green is for primary actions and selection.
+- Use HeroUI components before writing your own. Buttons come in two sizes:
+  `sm` inside rows and toolbars, default for primary actions.
+- Show loading with `SkeletonRows` in the shape of the content, not a
+  full-page spinner. Show field errors from `ApiError.fields` next to the
+  field, and send other failures through `notifyApiError()`.
+- Keep motion short (under 0.3 s) and check that the screen still works with
+  reduced motion and at a 390px width.
 
 ## Local verification
 
