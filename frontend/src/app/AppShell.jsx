@@ -218,80 +218,79 @@ export default function AppShell({
   }, [closeDrawer])
 
   return (
-    <Drawer state={drawer}>
-      <div className="app-shell">
-        <a className="app-skip-link" href="#app-content">Skip to content</a>
-        <aside className="app-sidebar">
-          <Brand />
-          {groups.length > 0 && <NavList groups={groups} badges={badges} pathname={pathname} />}
-        </aside>
-        <div className="app-column">
-          <header className="app-topbar">
-            {user && (
+    <div className="app-shell">
+      <a className="app-skip-link" href="#app-content">Skip to content</a>
+      <aside className="app-sidebar">
+        <Brand />
+        {groups.length > 0 && <NavList groups={groups} badges={badges} pathname={pathname} />}
+      </aside>
+      <div className="app-column">
+        <header className="app-topbar">
+          {/* Only the menu button should inherit the drawer's press handler and ID. */}
+          {user && (
+            <Drawer state={drawer}>
               <Drawer.Trigger
                 className={`app-menu-button ${buttonVariants({ isIconOnly: true, variant: 'ghost' })}`}
                 aria-label="Open navigation menu"
               >
                 <Icon name="menu" size={20} />
               </Drawer.Trigger>
+              <Drawer.Backdrop>
+                <Drawer.Content placement="left">
+                  <Drawer.Dialog className="app-drawer" aria-label="Navigation">
+                    <div className="app-drawer-head">
+                      <Brand />
+                      <Drawer.CloseTrigger className="app-drawer-close" aria-label="Close navigation menu">
+                        <Icon name="close" size={18} />
+                      </Drawer.CloseTrigger>
+                    </div>
+                    <NavList
+                      groups={groups}
+                      badges={badges}
+                      pathname={pathname}
+                      onNavigate={closeDrawer}
+                    />
+                  </Drawer.Dialog>
+                </Drawer.Content>
+              </Drawer.Backdrop>
+            </Drawer>
+          )}
+          <nav className="app-crumb" aria-label="Breadcrumb">
+            <span className="app-crumb-root">WorkSmartSE</span>
+            {title && (
+              <>
+                <span className="app-crumb-sep" aria-hidden="true">/</span>
+                <span className="app-crumb-page">{title}</span>
+              </>
             )}
-            <nav className="app-crumb" aria-label="Breadcrumb">
-              <span className="app-crumb-root">WorkSmartSE</span>
-              {title && (
-                <>
-                  <span className="app-crumb-sep" aria-hidden="true">/</span>
-                  <span className="app-crumb-page">{title}</span>
-                </>
-              )}
-            </nav>
-            {user && (
-              <span className="app-date" title="Business date (Hong Kong)">
-                <Icon name="records" size={16} />
-                {formatBusinessDate(businessToday())}
-              </span>
-            )}
-            <ThemeToggle />
-            {canCreateRequest && (
-              <Link className={`app-new-request ${buttonVariants({ variant: 'primary' })}`} to={appPaths.requestNew}>
-                <Icon name="plus" size={16} />
-                New request
-              </Link>
-            )}
-            <AccountMenu
-              user={user}
-              isPending={isPending}
-              profileTo={profileTo}
-              onSignOut={onSignOut}
-              accountActions={accountActions}
-            />
-          </header>
-          <main className="app-content" id="app-content" tabIndex={-1}>
-            <div className="app-content-inner lf-rise" key={pathname}>
-              {children}
-            </div>
-          </main>
-        </div>
-        {user && (
-          <Drawer.Backdrop>
-            <Drawer.Content placement="left">
-              <Drawer.Dialog className="app-drawer" aria-label="Navigation">
-                <div className="app-drawer-head">
-                  <Brand />
-                  <Drawer.CloseTrigger className="app-drawer-close" aria-label="Close navigation menu">
-                    <Icon name="close" size={18} />
-                  </Drawer.CloseTrigger>
-                </div>
-                <NavList
-                  groups={groups}
-                  badges={badges}
-                  pathname={pathname}
-                  onNavigate={closeDrawer}
-                />
-              </Drawer.Dialog>
-            </Drawer.Content>
-          </Drawer.Backdrop>
-        )}
+          </nav>
+          {user && (
+            <span className="app-date" title="Business date (Hong Kong)">
+              <Icon name="records" size={16} />
+              {formatBusinessDate(businessToday())}
+            </span>
+          )}
+          <ThemeToggle />
+          {canCreateRequest && (
+            <Link className={`app-new-request ${buttonVariants({ variant: 'primary' })}`} to={appPaths.requestNew}>
+              <Icon name="plus" size={16} />
+              New request
+            </Link>
+          )}
+          <AccountMenu
+            user={user}
+            isPending={isPending}
+            profileTo={profileTo}
+            onSignOut={onSignOut}
+            accountActions={accountActions}
+          />
+        </header>
+        <main className="app-content" id="app-content" tabIndex={-1}>
+          <div className="app-content-inner lf-rise" key={pathname}>
+            {children}
+          </div>
+        </main>
       </div>
-    </Drawer>
+    </div>
   )
 }

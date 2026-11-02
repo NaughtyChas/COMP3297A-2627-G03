@@ -122,6 +122,7 @@ test('restores an existing session and hides it when the next check finds expiry
 })
 
 test('a missing or forbidden current-user endpoint is recoverable, not treated as signed out', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
   const state = await mockAuth(page)
   state.meFailure = 'not_found'
   await start(page)
@@ -131,10 +132,12 @@ test('a missing or forbidden current-user endpoint is recoverable, not treated a
   state.meFailure = 'permission_denied'
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('heading', { name: 'Unable to check your session' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Navigation', exact: true })).toHaveCount(0)
   state.meFailure = null
   state.user = staff
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.locator('.app-account-name')).toHaveText(staff.name)
+  await expect(page.getByRole('dialog', { name: 'Navigation', exact: true })).toHaveCount(0)
 })
 
 test('a failed sign-out rechecks the server and does not replay the write', async ({ page }) => {
@@ -164,6 +167,10 @@ test('a lost login response recovers the confirmed identity without replaying cr
 })
 
 test('staff can open and dismiss the navigation drawer at 390px', async ({ page }) => {
+  const consoleMessages = []
+  page.on('console', message => {
+    if (['warning', 'error'].includes(message.type())) consoleMessages.push(message.text())
+  })
   await page.setViewportSize({ width: 390, height: 844 })
   const state = await mockAuth(page)
   state.user = staff
@@ -175,9 +182,67 @@ test('staff can open and dismiss the navigation drawer at 390px', async ({ page 
   await expect(drawer).toBeVisible()
   const navigation = drawer.getByRole('navigation', { name: 'Main navigation', exact: true })
   await expect(navigation.getByRole('link', { name: 'Profile', exact: true })).toBeVisible()
+  for (let index = 0; index < 6; index += 1) {
+    await page.keyboard.press('Tab')
+    expect(await drawer.evaluate(element => element.contains(document.activeElement))).toBe(true)
+  }
+  await page.keyboard.press('Shift+Tab')
+  expect(await drawer.evaluate(element => element.contains(document.activeElement))).toBe(true)
   await page.keyboard.press('Escape')
   await expect(drawer).toBeHidden()
   await expect(page.getByRole('button', { name: 'Open navigation menu', exact: true })).toBeFocused()
+  await page.getByRole('button', { name: 'Open navigation menu', exact: true }).click()
+  await expect(drawer).toBeVisible()
+  await navigation.getByRole('link', { name: 'Profile', exact: true }).click()
+  await expect(drawer).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Open navigation menu', exact: true })).toBeFocused()
+  await page.getByRole('button', { name: 'Open navigation menu', exact: true }).click()
+  await expect(drawer).toBeVisible()
+  await navigate(page, '/sign-in')
+  await expect(page).toHaveURL(/\/profile$/)
+  await expect(drawer).toHaveCount(0)
+  await page.getByRole('button', { name: 'Open navigation menu', exact: true }).click()
+  await expect(drawer).toBeVisible()
+  await expect(page.locator('[data-slot="drawer-backdrop"]')).not.toHaveAttribute('data-entering', 'true')
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(drawer).toHaveCount(0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(drawer).toHaveCount(0)
+  expect(consoleMessages).toEqual([])
+})
+
+test('header controls keep separate identities and theme presses leave navigation closed at 1280px', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.emulateMedia({ colorScheme: 'light' })
+  const consoleMessages = []
+  page.on('console', message => {
+    if (['warning', 'error'].includes(message.type())) consoleMessages.push(message.text())
+  })
+  const state = await mockAuth(page)
+  state.user = staff
+  await start(page)
+  const account = page.getByRole('button', { name: `Account menu, ${staff.name}`, exact: true })
+  const theme = page.getByRole('button', { name: /^Switch to (dark|light) theme$/ })
+  const menu = page.getByRole('button', { name: 'Open navigation menu', exact: true, includeHidden: true })
+  await expect(account).toBeVisible()
+  await expect(page.locator('.app-account-trigger')).toHaveAccessibleName(`Account menu, ${staff.name}`)
+  const ids = (await Promise.all([menu, theme, account].map(control => control.getAttribute('id')))).filter(Boolean)
+  expect(new Set(ids).size).toBe(ids.length)
+  const drawer = page.getByRole('dialog', { name: 'Navigation', exact: true })
+  await theme.click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(drawer).toHaveCount(0)
+  await expect(theme).toBeFocused()
+  await theme.press('Enter')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await expect(drawer).toHaveCount(0)
+  await expect(theme).toBeFocused()
+  await account.click()
+  await expect(page.getByRole('menuitem', { name: 'Sign out', exact: true })).toBeVisible()
+  await expect(drawer).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(account).toBeFocused()
+  expect(consoleMessages).toEqual([])
 })
 
 test('an explicit dark theme choice survives reload', async ({ page }) => {

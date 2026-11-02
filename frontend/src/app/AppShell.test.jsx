@@ -1,3 +1,4 @@
+import { Button } from '@heroui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -9,15 +10,37 @@ const navigation = [
   { key: 'approvals', label: 'Approvals', to: '/approvals', roles: ['APPROVER'], section: 'approver', icon: 'approvals', title: 'Approvals' },
 ]
 
-const render = props => renderToStaticMarkup(
+const render = (props, children = <h1>Page content</h1>) => renderToStaticMarkup(
   <MemoryRouter initialEntries={['/profile']}>
     <AppShell navigation={navigation} {...props}>
-      <h1>Page content</h1>
+      {children}
     </AppShell>
   </MemoryRouter>,
 )
 
 describe('shared application layout', () => {
+  it('keeps the drawer trigger context away from other header controls and page buttons', () => {
+    const html = render(
+      { user: { name: 'Example Staff', role: 'STAFF' } },
+      <Button>Try again</Button>,
+    )
+    const buttons = html.match(/<button\b[^>]*>.*?<\/button>/g)
+    const menu = buttons.find(button => button.includes('aria-label="Open navigation menu"'))
+    const theme = buttons.find(button => button.includes('aria-label="Switch to dark theme"'))
+    const account = buttons.find(button => button.includes('aria-label="Account menu, Example Staff"'))
+    const retry = buttons.find(button => button.includes('Try again'))
+    expect(menu).toContain('aria-expanded="false"')
+    expect(account).toBeDefined()
+    for (const button of [theme, retry]) {
+      expect(button).toBeDefined()
+      expect(button).not.toContain('aria-expanded=')
+    }
+    const ids = [menu, theme, account, retry]
+      .map(button => button.match(/\bid="([^"]+)"/)?.[1])
+      .filter(Boolean)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
   it('marks the current route and keeps approver-only navigation out of staff menus', () => {
     const html = render({ user: { name: 'Example Staff', role: 'STAFF' } })
     expect(html).toContain('Example Staff')
