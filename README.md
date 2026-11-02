@@ -67,7 +67,9 @@ uv run manage.py migrate
 
 To create the local Approver account, add the `APPROVER_*` values shown under
 [Local source deployment](#local-source-deployment) to `backend/.env`, then run
-`uv run manage.py seed_approver`.
+`uv run manage.py seed_approver`. For a local walkthrough with the shared demo
+accounts instead, run `uv run manage.py seed_demo`; it prints their sign-in
+details.
 
 From `frontend/`:
 
@@ -89,11 +91,14 @@ In a second terminal, start the frontend from `frontend/`:
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173**. The page reports whether the browser reached
-Django and the SQLite database. Vite proxies `/api` to Django; do not call port
-8000 directly from frontend code. The database lives in
+Open **http://127.0.0.1:5173** and sign in. Vite proxies `/api` to Django; do
+not call port 8000 directly from frontend code. The database lives in
 `backend/.data/leaveflow.sqlite3`. Dependencies, local configuration and SQLite
 state are ignored by Git.
+
+To work on a screen whose endpoint is not built yet, run `npm run dev:mock`
+instead of `npm run dev`; no backend is needed. See
+[mock mode and demo data](docs/development.md#mock-mode-and-demo-data).
 
 ### After pulling changes
 

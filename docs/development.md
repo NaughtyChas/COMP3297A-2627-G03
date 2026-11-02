@@ -23,6 +23,9 @@ interfaces that the frontend and backend teams maintain together.
 | API access | `frontend/src/api/client.js`: `apiRequest()` and `ApiError` | #20 adds session handling on top |
 | Server data | `frontend/src/api/query.js`: shared `QueryClient` and `queryKeys` | Every page registers its keys there |
 | App shell | `frontend/src/app/`: shared session, the screen registry in `routes.js` and the layout; `/` redirects to the home screen | Every page registers its screen there |
+| Mock mode | `npm run dev:mock` answers `/api` from `Agents/contract/` examples, with a panel to choose who is signed in and which example each endpoint returns | Every contract change adds its examples |
+| Demo data | `manage.py seed_demo` creates the contract's demo accounts in a local database; `npm run verify` screenshots a path and checks it for errors | Leave tickets add their records to `seed_demo` |
+| Contract tests | `core.testing.contract.assert_scenario()` replays a contract example against the backend; `frontend/e2e/contract.js` serves examples to Playwright tests | Backend tickets test their examples with it |
 
 The frontend session uses the #7 interfaces. See
 [Session, routes and screens](#session-routes-and-screens) for how screens
@@ -129,7 +132,8 @@ export function LeaveHistory({ userId }) {
 ```
 
 This example uses a planned endpoint and a key that its ticket must add to
-`queryKeys`. Do not ship a mock as completed integration.
+`queryKeys`. Build it against [mock mode](#mock-mode-and-demo-data) until the
+endpoint merges, but do not ship a mock as completed integration.
 
 - Every private query key includes the user ID and its filters. The one
   exception is `queryKeys.currentUser`, which finds out who the user is; read it
@@ -202,6 +206,41 @@ keep these rules:
   field, and send other failures through `notifyApiError()`.
 - Keep motion short (under 0.3 s) and check that the screen still works with
   reduced motion and at a 390px width.
+
+### Mock mode and demo data
+
+Two ways to see a screen in the browser, for different stages of a ticket:
+
+- **Before the endpoint exists**, run `npm run dev:mock` in `frontend/`. No
+  backend is needed. Every `/api` request is answered from the examples in
+  `Agents/contract/`, and the "Mock data" panel in the corner chooses who is
+  signed in and forces any endpoint to one of its examples, such as an error.
+  Saving returns the example response but does not change later reads. Feature
+  code never imports from `src/mocks/`; nothing changes when the real endpoint
+  arrives. A `mock_missing_example` error means the contract has no example
+  for that request: add one through the contract change process instead of
+  working around it.
+- **Once the endpoint has merged**, use the real backend with known data. In
+  `backend/`, point `SQLITE_PATH` at a throwaway file, run `migrate`, then
+  `uv run manage.py seed_demo`. It creates the demo accounts from the contract
+  (Kevin as the Approver if no Approver exists yet, and Alice, Brian and
+  Chloe as Staff) and prints their password. It refuses to run unless
+  `DJANGO_DEBUG=true`, and running it again changes nothing.
+
+Either way, `npm run verify -- --path /profile --as alice` takes screenshots at
+1280px and 390px in light and dark themes and fails on console errors, failed
+API requests or horizontal overflow. Against the real backend, pass
+`--email` and `--password` instead of `--as`. In Git Bash, write
+`--path profile` without the leading slash. The screenshots go to
+`frontend/verify-output/`, which git ignores.
+
+Backend tests can replay an example with
+`assert_scenario(self, "leave-applications.create.json", "quota_exceeded")`
+from `core.testing.contract`; see its docstring for fixtures. Playwright tests
+can answer one endpoint from an example with `useContract()` from
+`frontend/e2e/contract.js`. The agent playbooks
+[use-mocks](../Agents/playbooks/use-mocks.md) and
+[verify-ticket](../Agents/playbooks/verify-ticket.md) walk through both.
 
 ## Local verification
 
