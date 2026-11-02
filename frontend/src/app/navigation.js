@@ -4,7 +4,7 @@ import { screens as registeredScreens } from './routes'
 export function visibleScreens(user, screens = registeredScreens) {
   if (!user) return []
   return screens
-    .filter(screen => screen.available && (!screen.roles || screen.roles.includes(user.role)))
+    .filter(screen => screen.nav !== false && screen.available && (!screen.roles || screen.roles.includes(user.role)))
     .map(screen => ({
       ...screen,
       label: user.role === 'APPROVER' ? screen.approverLabel || screen.label : screen.label,

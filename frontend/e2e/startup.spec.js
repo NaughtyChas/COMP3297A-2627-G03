@@ -30,7 +30,7 @@ test('the built app and a deep link reach Django and SQLite', async ({ page, bas
     const session = await sessionResponse
     expect(session.status()).toBe(403)
     expect((await session.json()).error.code).toBe('not_authenticated')
-    await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sign in to LeaveFlowSE', exact: true })).toBeVisible()
     await expect(page.getByRole('textbox', { name: 'Company email' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Unable to check your session' })).toHaveCount(0)
     const health = await page.evaluate(async () => {
@@ -40,6 +40,7 @@ test('the built app and a deep link reach Django and SQLite', async ({ page, bas
     expect(health.status).toBe(200)
     expect(health.type).toContain('application/json')
     expect(health.body).toEqual({ data: { status: 'ok' } })
+    expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0])
   }
   expect(pageErrors).toEqual([])
   expect(failedAssets).toEqual([])

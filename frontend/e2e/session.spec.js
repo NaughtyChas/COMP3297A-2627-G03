@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
-// Contract-level frontend tests. These deliberately mock #7, which is not yet
-// implemented; startup.spec.js continues to check the real Django connection.
+// Contract-level frontend tests mock authentication for controlled session states.
+// startup.spec.js checks the real Django connection.
 const staff = {
   id: 101, name: 'Alex Morgan', email: 'staff@example.com', role: 'STAFF',
   birthday: '1998-03-04', staff_id: 'TEST-001', department: 'Operations',
@@ -58,13 +58,24 @@ async function start(page, path = '/profile') {
   await page.goto('/')
   await expect(page.locator('[data-app-ready]')).toBeVisible()
   await navigate(page, path)
+  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0])
 }
 
 async function signIn(page, email = staff.email, password = 'test-only') {
+  await expect(page.getByRole('heading', { name: 'Sign in to LeaveFlowSE', exact: true })).toBeVisible()
   await page.getByRole('textbox', { name: 'Company email' }).fill(email)
   await page.locator('input[name="password"]').fill(password)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 }
+
+async function signOut(page) {
+  await page.getByRole('button', { name: /^Account menu, / }).click()
+  await page.getByRole('menuitem', { name: 'Sign out', exact: true }).click()
+}
+
+test.afterEach(async ({ page }) => {
+  expect(await page.pageErrors()).toEqual([])
+})
 
 test('shared identity, credentials feedback, sign-out and a different account', async ({ page }) => {
   const errors = []
@@ -76,10 +87,11 @@ test('shared identity, credentials feedback, sign-out and a different account', 
   await expect(page.getByRole('alert')).toHaveText('The email or password is incorrect.')
   await signIn(page)
   await expect(page).toHaveURL(/\/profile$/)
+  await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible()
   await expect(page.locator('.app-account-name')).toHaveText(staff.name)
   await expect(page.locator('.profile-fields')).toContainText(staff.email)
   await expect(page.getByRole('main')).toHaveCount(1)
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await signOut(page)
   await expect(page).toHaveURL(/\/sign-in$/)
   await expect(page.getByText(staff.name, { exact: true })).toHaveCount(0)
   await navigate(page, '/profile')
@@ -103,9 +115,8 @@ test('restores an existing session and hides it when the next check finds expiry
   await expect(page.locator('.app-account-name')).toHaveText(staff.name)
   state.user = null
   await navigate(page, '/')
-  await expect(page.getByRole('heading', { name: 'LeaveFlowSE' })).toBeVisible()
-  await navigate(page, '/profile')
   await expect(page).toHaveURL(/\/sign-in$/)
+  await expect(page.getByRole('heading', { name: 'Sign in to LeaveFlowSE', exact: true })).toBeVisible()
   await expect(page.getByRole('status')).toHaveText('Your session has ended. Please sign in again.')
   await expect(page.getByText(staff.name, { exact: true })).toHaveCount(0)
 })
@@ -131,12 +142,12 @@ test('a failed sign-out rechecks the server and does not replay the write', asyn
   state.user = staff
   state.logoutFailure = 'before-write'
   await start(page)
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await signOut(page)
   await expect(page.locator('.app-account-name')).toHaveText(staff.name)
   await expect(page.getByRole('status')).toContainText('Sign-out could not be confirmed')
   expect(state.calls.filter(call => call.path === '/api/auth/logout/')).toHaveLength(1)
   state.logoutFailure = 'lost-response'
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await signOut(page)
   await expect(page).toHaveURL(/\/sign-in$/)
   await expect(page.getByText(staff.name, { exact: true })).toHaveCount(0)
   expect(state.calls.filter(call => call.path === '/api/auth/logout/')).toHaveLength(2)
@@ -150,4 +161,41 @@ test('a lost login response recovers the confirmed identity without replaying cr
   await signIn(page)
   await expect(page.locator('.app-account-name')).toHaveText(staff.name)
   expect(state.calls.filter(call => call.path === '/api/auth/login/')).toHaveLength(1)
+})
+
+test('staff can open and dismiss the navigation drawer at 390px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const state = await mockAuth(page)
+  state.user = staff
+  await start(page)
+  await expect(page.locator('.app-account-name')).toHaveText(staff.name)
+  await expect(page.locator('.app-sidebar')).toBeHidden()
+  await page.getByRole('button', { name: 'Open navigation menu', exact: true }).click()
+  const drawer = page.getByRole('dialog', { name: 'Navigation', exact: true })
+  await expect(drawer).toBeVisible()
+  const navigation = drawer.getByRole('navigation', { name: 'Main navigation', exact: true })
+  await expect(navigation.getByRole('link', { name: 'Profile', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(drawer).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Open navigation menu', exact: true })).toBeFocused()
+})
+
+test('an explicit dark theme choice survives reload', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  const state = await mockAuth(page)
+  state.user = staff
+  await start(page)
+  await page.getByRole('button', { name: 'Switch to dark theme', exact: true }).click()
+  const expectDarkTheme = async () => {
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+    expect(await page.evaluate(() => ({ ...localStorage }))).toEqual({ 'leaveflow.theme': 'dark' })
+    expect(await page.evaluate(() => sessionStorage.length)).toBe(0)
+  }
+  await expectDarkTheme()
+  // Reload the preview entry so Vite resolves assets beneath its build base.
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible()
+  await expectDarkTheme()
+  await expect(page.getByRole('button', { name: 'Switch to light theme', exact: true })).toBeVisible()
 })

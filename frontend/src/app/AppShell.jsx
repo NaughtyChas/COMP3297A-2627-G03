@@ -5,7 +5,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { Icon, UserAvatar } from '../components'
 import { businessToday, formatBusinessDate } from '../lib/businessDate'
 import { screenForPath } from './navigation'
-import { appPaths, screens } from './routes'
+import { appPaths, isScreenAvailable } from './routes'
 import { useTheme } from './theme'
 import './app-shell.css'
 
@@ -202,9 +202,7 @@ export default function AppShell({
   const groups = groupBySection(visibleNavigation)
   const title = user ? currentTitle(pathname, navigation) : null
   const profileTo = navigation.find(item => item.key === 'profile')?.to
-  const canCreateRequest = Boolean(user) && screens.some(
-    screen => screen.path === appPaths.requestNew && screen.available,
-  )
+  const canCreateRequest = Boolean(user) && isScreenAvailable('requestNew')
 
   useEffect(() => {
     closeDrawer()

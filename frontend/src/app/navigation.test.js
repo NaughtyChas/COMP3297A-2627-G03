@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { screenForPath, visibleScreens } from './navigation'
-import { appPaths, homePath, previewPaths, screens } from './routes'
+import { appPaths, homePath, isScreenAvailable, previewPaths, screens } from './routes'
 
 const plannedScreens = screens.map(screen => ({ ...screen, available: true }))
 
@@ -24,17 +24,34 @@ describe('screen registry and navigation', () => {
 
   it('matches exact and nested paths without matching a partial segment', () => {
     expect(screenForPath('/profile')?.key).toBe('profile')
-    expect(screenForPath('/requests/new')?.key).toBe('requests')
+    expect(screenForPath('/requests/new')?.key).toBe('requestNew')
+    expect(screenForPath('/requests/new')?.title).toBe('New request')
     expect(screenForPath(appPaths.requestEdit(5))?.key).toBe('requests')
+    expect(screenForPath(appPaths.requestEdit(5))?.title).toBe('My leave')
     expect(screenForPath('/requests/5/edit/')?.key).toBe('requests')
     expect(screenForPath('/requests-extra')).toBeUndefined()
     expect(screenForPath('/unknown')).toBeUndefined()
   })
 
   it('prefers a specific nested screen without reordering the registry', () => {
-    const nested = [...screens, { key: 'requestNew', path: appPaths.requestNew }]
-    expect(screenForPath('/requests/new', nested)?.key).toBe('requestNew')
-    expect(nested[0].key).toBe('dashboard')
+    const order = screens.map(screen => screen.key)
+    expect(screenForPath('/requests/new/')?.key).toBe('requestNew')
+    expect(screens.map(screen => screen.key)).toEqual(order)
+  })
+
+  it('keeps the new-request action out of navigation even when available', () => {
+    expect(screens.find(screen => screen.key === 'requestNew')).toMatchObject({
+      path: appPaths.requestNew, title: 'New request', nav: false, available: false,
+    })
+    for (const role of ['STAFF', 'APPROVER']) {
+      expect(visibleScreens({ role }, plannedScreens).map(screen => screen.key)).not.toContain('requestNew')
+    }
+  })
+
+  it('looks up availability by screen key and rejects unknown screens', () => {
+    expect(isScreenAvailable('profile')).toBe(true)
+    expect(isScreenAvailable('requestNew')).toBe(false)
+    expect(isScreenAvailable('unknown')).toBe(false)
   })
 
   it('keeps existing paths and safely builds an edit path', () => {
