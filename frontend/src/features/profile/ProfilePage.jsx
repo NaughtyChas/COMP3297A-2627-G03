@@ -83,7 +83,9 @@ export default function ProfilePage({ user, isPending = false, error, onRetry })
               </div>
             )}
           </dl>
-          <p className="profile-note">Need to change something? Ask your Approver to update it.</p>
+          {user.role !== 'APPROVER' && (
+            <p className="profile-note">Need to change something? Ask your Approver to update it.</p>
+          )}
         </Card>
 
         <section aria-labelledby="profile-entitlements-title">
