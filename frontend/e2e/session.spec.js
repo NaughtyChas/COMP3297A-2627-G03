@@ -204,6 +204,7 @@ test('staff can open and dismiss the navigation drawer at 390px', async ({ page 
   await page.getByRole('button', { name: 'Open navigation menu', exact: true }).click()
   await expect(drawer).toBeVisible()
   await expect(page.locator('[data-slot="drawer-backdrop"]')).not.toHaveAttribute('data-entering', 'true')
+  await expect(page.locator('[data-slot="drawer-content"]')).not.toHaveAttribute('data-entering', 'true')
   await page.setViewportSize({ width: 1280, height: 800 })
   await expect(drawer).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 844 })
