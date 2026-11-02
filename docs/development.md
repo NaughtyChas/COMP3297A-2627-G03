@@ -156,7 +156,13 @@ keep these rules:
 
 - Use theme tokens (HeroUI variables such as `--accent`, `--surface`,
   `--muted`, or the token utilities) instead of fixed colours, so both light
-  and dark themes work.
+  and dark themes work. Text people need to read uses `--foreground` or
+  `--muted`; `--faint` is below 4.5:1 contrast, so keep it for placeholders
+  and decoration.
+- Put screen CSS in `@layer screens`, starting the file with the same
+  `@layer theme, base, components, screens, utilities;` line as
+  `app-shell.css`. Unlayered rules beat Tailwind utilities, and screen rules
+  outside the layer lose to HeroUI component styles.
 - Show leave status only with `StatusPill`, so Pending, Approved, Rejected and
   Cancelled keep one colour each everywhere. The orange `--attention` colour
   marks urgency only; the brand green is for primary actions and selection.

@@ -31,7 +31,7 @@ export default function ProfilePreview() {
       isPending={state === 'loading'}
       navigation={[{ key: 'profile', label: 'Profile', title: 'Profile', icon: 'profile', section: 'staff', to: previewPaths.profile }]}
     >
-      <aside className="profile-preview-tools">
+      <aside className="lf-preview-tools">
         <p>Development preview · Fictional sample data</p>
         <nav aria-label="Preview states">
           <Link to="?state=ready">Loaded</Link>

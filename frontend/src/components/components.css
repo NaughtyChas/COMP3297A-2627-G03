@@ -220,7 +220,7 @@
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--faint);
+    color: var(--muted);
   }
   .lf-date[data-soon='true'] .lf-date__month {
     color: var(--attention-text);
@@ -329,7 +329,7 @@
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.02em;
-    color: var(--faint);
+    color: var(--muted);
   }
   .lf-title {
     margin: 0;
@@ -393,6 +393,25 @@
     color: var(--on-toast);
   }
 
+  /* ---- Dev preview chrome shared by the /_dev screens ---- */
+  .lf-preview-tools {
+    margin: 0 0 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px dashed var(--line-2);
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .lf-preview-tools nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    margin-top: 12px;
+  }
+  .lf-preview-tools a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   /* ---- Drawer and menus: radius 18 panel, --pop shadow, sheet easing ---- */
   .drawer__dialog {
     --drawer-enter-duration: 300ms;
@@ -450,7 +469,8 @@
   }
 }
 
-/* Reduced motion: drop transforms and the shimmer sweep, keep opacity changes. */
+/* Reduced motion: drop transforms and the shimmer sweep, keep opacity changes. Unlayered so it
+   beats HeroUI's toast rules. */
 @media (prefers-reduced-motion: reduce) {
   .lf-rise {
     animation: lf-fade 200ms ease-out both;
@@ -458,6 +478,15 @@
   .button:active,
   .button[data-pressed='true'] {
     transform: none;
+  }
+  /* Toasts fade in and out in place instead of sliding. */
+  .toast {
+    --toast-enter-duration: 1ms;
+    --toast-exit-duration: 1ms;
+  }
+  .toast[data-entering='true'],
+  .toast[data-exiting='true'] {
+    --toast-enter: 0%;
   }
   .skeleton--shimmer::before,
   .skeleton--shimmer::after {

@@ -92,7 +92,7 @@ function Panel({ theme }) {
   return (
     <div
       data-theme={theme}
-      className={`${theme} flex flex-1 basis-[460px] flex-col gap-8 rounded-card bg-background p-6 text-foreground`}
+      className={`${theme} flex min-w-0 flex-1 basis-[min(100%,460px)] flex-col gap-8 rounded-card bg-background p-4 text-foreground sm:p-6`}
       style={{ boxShadow: 'var(--shadow)' }}
     >
       <PageHeader
@@ -199,7 +199,7 @@ function Panel({ theme }) {
                 <DateTile date={date} soon={soon} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium">{line}</div>
-                  <div className="text-xs text-faint">submitted 28 Oct</div>
+                  <div className="text-xs text-muted">submitted 28 Oct</div>
                 </div>
                 <StatusPill status={status} />
               </div>
@@ -261,7 +261,7 @@ function Panel({ theme }) {
 
 export default function ComponentsPreview() {
   return (
-    <main className="flex flex-wrap gap-6 bg-sunken p-6">
+    <main className="flex flex-wrap gap-4 bg-sunken p-3 sm:gap-6 sm:p-6">
       <Panel theme="light" />
       <Panel theme="dark" />
     </main>

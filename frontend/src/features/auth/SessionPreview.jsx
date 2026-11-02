@@ -76,7 +76,7 @@ function PreviewControls({ api }) {
     if (isSigningOut) setLogoutFailureReady(false)
   }, [isSigningOut])
   return (
-    <aside className="sign-in-preview-tools">
+    <aside className="lf-preview-tools">
       <p>Development preview · Fictional accounts</p>
       <p>Use staff@example.com or approver@example.com with password preview-only.</p>
       <nav aria-label="Session preview scenarios">

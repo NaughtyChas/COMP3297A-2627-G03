@@ -1,19 +1,26 @@
+/* Layer order: Tailwind's, plus "screens" for the shell and screen CSS (see app-shell.css). */
+@layer theme, base, components, screens, utilities;
 @import 'tailwindcss';
 @import '@heroui/styles';
 @import './components/components.css';
 
 /*
- * Design tokens. Raw values come from the design handoff; the block then maps them onto
- * HeroUI v3 theme variables so every HeroUI component picks up the palette.
+ * Design tokens. Raw values come from the design handoff. Two blocks hold the raw palette
+ * and the few mapping values that really differ per theme; one shared rule below maps the
+ * palette onto HeroUI v3 theme variables, so every HeroUI component picks up the palette.
  * Theme contract: dark is [data-theme='dark'] plus class "dark" on <html>; light is
- * [data-theme='light'] plus class "light". Both blocks redeclare everything, so a scoped
- * wrapper with the same attribute and class previews the other theme.
+ * [data-theme='light'] plus class "light". The mapping rule matches every themed element
+ * and resolves against that element's own palette, so a scoped wrapper with the same
+ * attribute and class previews the other theme.
  * Unlayered on purpose: these must beat HeroUI's own theme layer.
+ *
+ * Text colours: --text for content, --muted for secondary text people need to read (4.5:1
+ * or better on --bg, --panel and --sunken in both themes). --faint is below that, so it is
+ * only for placeholders and decoration, never for text people need to read.
  */
 :root,
 .light,
 [data-theme='light'] {
-  /* Raw tokens */
   --bg: #f6f6f7;
   --panel: #ffffff;
   --sunken: #efeff1;
@@ -64,54 +71,13 @@
   --pop: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 16px 48px rgba(0, 0, 0, 0.14);
   --blur: rgba(246, 246, 247, 0.8);
 
-  /* HeroUI mapping */
-  --background: var(--bg);
-  --foreground: var(--text);
-  --surface: var(--panel);
-  --surface-foreground: var(--text);
-  --surface-secondary: var(--sunken);
-  --surface-secondary-foreground: var(--text);
-  --surface-tertiary: color-mix(in oklab, var(--sunken) 92%, var(--text) 8%);
-  --surface-tertiary-foreground: var(--text);
+  /* Foregrounds for filled warning and danger surfaces */
+  --on-warn: #16161a;
+  --on-danger: #ffffff;
+  /* Where the light and dark mapping differ */
   --overlay: var(--panel);
-  --overlay-foreground: var(--text);
-  --default: var(--sunken);
-  --default-foreground: var(--text);
-  --field-background: var(--panel);
-  --field-foreground: var(--text);
-  --field-placeholder: var(--faint);
   --segment: var(--panel);
-  --segment-foreground: var(--text);
-  --border: var(--line-2);
-  --separator: var(--line);
-  --focus: var(--accent);
-  --link: var(--text);
   --backdrop: rgba(0, 0, 0, 0.3);
-  --accent: var(--ink);
-  --accent-foreground: var(--on-ink);
-  --accent-soft: var(--brand-soft);
-  --accent-soft-foreground: var(--ink);
-  --accent-soft-hover: color-mix(in oklab, var(--brand-soft) 85%, var(--ink) 15%);
-  --success: var(--ok);
-  --success-foreground: var(--on-ink);
-  --success-soft: var(--ok-soft);
-  --success-soft-foreground: var(--ok-text);
-  --success-soft-hover: color-mix(in oklab, var(--ok-soft) 85%, var(--ok) 15%);
-  --warning: var(--warn);
-  --warning-foreground: var(--eclipse);
-  --warning-soft: var(--warn-soft);
-  --warning-soft-foreground: var(--warn-text);
-  --warning-soft-hover: color-mix(in oklab, var(--warn-soft) 85%, var(--warn) 15%);
-  --danger: var(--bad);
-  --danger-foreground: var(--white);
-  --danger-soft: var(--bad-soft);
-  --danger-soft-foreground: var(--bad-text);
-  --danger-soft-hover: color-mix(in oklab, var(--bad-soft) 85%, var(--bad) 15%);
-  --surface-shadow: var(--shadow);
-  --overlay-shadow: var(--pop);
-  --field-shadow: inset 0 0 0 1px var(--line-2);
-  --radius: 0.5rem;
-  --field-radius: 10px;
   color-scheme: light;
 }
 
@@ -167,6 +133,20 @@
   --pop: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 18px 56px rgba(0, 0, 0, 0.55);
   --blur: rgba(13, 13, 15, 0.75);
 
+  --on-warn: #16161a;
+  --on-danger: #16161a;
+  /* Floating layers sit one step lighter than cards so they separate from the page. */
+  --overlay: var(--sunken);
+  --segment: var(--range);
+  --backdrop: rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
+/* HeroUI mapping, shared by both themes. */
+:root,
+.light,
+.dark,
+[data-theme] {
   --background: var(--bg);
   --foreground: var(--text);
   --surface: var(--panel);
@@ -175,21 +155,17 @@
   --surface-secondary-foreground: var(--text);
   --surface-tertiary: color-mix(in oklab, var(--sunken) 92%, var(--text) 8%);
   --surface-tertiary-foreground: var(--text);
-  /* Floating layers sit one step lighter than cards so they separate from the page. */
-  --overlay: var(--sunken);
   --overlay-foreground: var(--text);
   --default: var(--sunken);
   --default-foreground: var(--text);
   --field-background: var(--panel);
   --field-foreground: var(--text);
   --field-placeholder: var(--faint);
-  --segment: var(--range);
   --segment-foreground: var(--text);
   --border: var(--line-2);
   --separator: var(--line);
   --focus: var(--accent);
   --link: var(--text);
-  --backdrop: rgba(0, 0, 0, 0.5);
   --accent: var(--ink);
   --accent-foreground: var(--on-ink);
   --accent-soft: var(--brand-soft);
@@ -201,12 +177,12 @@
   --success-soft-foreground: var(--ok-text);
   --success-soft-hover: color-mix(in oklab, var(--ok-soft) 85%, var(--ok) 15%);
   --warning: var(--warn);
-  --warning-foreground: var(--eclipse);
+  --warning-foreground: var(--on-warn);
   --warning-soft: var(--warn-soft);
   --warning-soft-foreground: var(--warn-text);
   --warning-soft-hover: color-mix(in oklab, var(--warn-soft) 85%, var(--warn) 15%);
   --danger: var(--bad);
-  --danger-foreground: var(--eclipse);
+  --danger-foreground: var(--on-danger);
   --danger-soft: var(--bad-soft);
   --danger-soft-foreground: var(--bad-text);
   --danger-soft-hover: color-mix(in oklab, var(--bad-soft) 85%, var(--bad) 15%);
@@ -215,7 +191,6 @@
   --field-shadow: inset 0 0 0 1px var(--line-2);
   --radius: 0.5rem;
   --field-radius: 10px;
-  color-scheme: dark;
 }
 
 /* Tailwind utilities for the tokens HeroUI has no name for: bg-sunken, text-faint, border-line, ... */

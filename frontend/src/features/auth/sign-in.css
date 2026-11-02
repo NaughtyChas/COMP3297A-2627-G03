@@ -1,166 +1,161 @@
 /* Sign-in and session-status screens. Tokens come from styles.css. */
-.sign-in-page,
-.session-status {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  place-items: center;
-  min-height: 100dvh;
-  padding: 40px 20px;
-  color: var(--text);
-}
-.sign-in-container {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  width: min(100%, 380px);
-  min-width: 0;
-  animation:
-    lf-fade 400ms ease-out both,
-    lf-lift 500ms var(--ease-enter) both;
-}
-.sign-in-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.sign-in-brand img {
-  flex: none;
-}
-.sign-in-brand p {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-.sign-in-brand p + p {
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--faint);
-}
-.sign-in-card {
-  gap: 20px;
-  padding: 24px;
-}
-.sign-in-card .card__header {
-  gap: 6px;
-}
-.sign-in-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.sign-in-password {
-  position: relative;
-}
-.sign-in-password .input {
-  width: 100%;
-  padding-right: 64px;
-}
-.sign-in-password .button {
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  min-width: 0;
-  height: 32px;
-  padding: 0 10px;
-  color: var(--muted);
-}
-.sign-in-submit {
-  height: 40px;
-  margin-top: 4px;
-}
-.sign-in-error {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--radius-btn);
-  background: var(--bad-soft);
-  color: var(--bad-text);
-  font-size: 13px;
-  line-height: 1.5;
-  animation: lf-fade 200ms ease-out both;
-}
-.sign-in-error:focus-visible {
-  outline: 2px solid var(--bad);
-  outline-offset: 2px;
-}
-.sign-in-help,
-.sign-in-progress {
-  margin: 0;
-  color: var(--faint);
-  font-size: 13px;
-  line-height: 1.5;
-}
-.sign-in-progress {
-  color: var(--muted);
-}
-.session-notice {
-  margin: 0 0 12px;
-  padding: 10px 12px;
-  border-radius: var(--radius-btn);
-  background: var(--sunken);
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-/* Session check and its failure: a calm centred card */
-.session-status-card {
-  width: min(100%, 380px);
-  padding: 28px;
-}
-.session-status-card .card__content {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-.session-status-card h1 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.015em;
-}
-.session-status-card p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-}
-.session-status-card [role='alert'] {
-  color: var(--bad-text);
-}
-
-/* Dev preview chrome */
-.sign-in-preview-tools {
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 20px 24px 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-.sign-in-preview-tools nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  margin-top: 12px;
-}
-.sign-in-preview-tools a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.sign-in-preview .sign-in-page {
-  min-height: calc(100dvh - 120px);
-  padding-top: 24px;
-}
-.sign-in-preview-result {
-  padding: 0 24px 24px;
-  color: var(--ok-text);
-  font-size: 14px;
-  text-align: center;
-}
-
-@media (prefers-reduced-motion: reduce) {
+/* Layer order: Tailwind's, plus "screens" for shell and screen CSS. It sits above HeroUI's
+   components (so these rules win ties with .button, .card) and below utilities (so className
+   utilities still win). Repeated in every file because this one can load before styles.css. */
+@layer theme, base, components, screens, utilities;
+@layer screens {
+  .sign-in-page,
+  .session-status {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    min-height: 100dvh;
+    padding: 40px 20px;
+    color: var(--text);
+  }
   .sign-in-container {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    width: min(100%, 380px);
+    min-width: 0;
+    animation:
+      lf-fade 400ms ease-out both,
+      lf-lift 500ms var(--ease-enter) both;
+  }
+  .sign-in-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .sign-in-brand img {
+    flex: none;
+  }
+  .sign-in-brand p {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .sign-in-brand p + p {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .sign-in-card {
+    gap: 20px;
+    padding: 24px;
+  }
+  .sign-in-card .card__header {
+    gap: 6px;
+  }
+  .sign-in-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sign-in-password {
+    position: relative;
+  }
+  .sign-in-password .input {
+    width: 100%;
+    padding-right: 64px;
+  }
+  .sign-in-password .button {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    min-width: 0;
+    height: 32px;
+    padding: 0 10px;
+    color: var(--muted);
+  }
+  .sign-in-submit {
+    height: 40px;
+    margin-top: 4px;
+  }
+  .sign-in-error {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: var(--radius-btn);
+    background: var(--bad-soft);
+    color: var(--bad-text);
+    font-size: 13px;
+    line-height: 1.5;
     animation: lf-fade 200ms ease-out both;
+  }
+  .sign-in-error:focus-visible {
+    outline: 2px solid var(--bad);
+    outline-offset: 2px;
+  }
+  .sign-in-help,
+  .sign-in-progress {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .sign-in-progress {
+    color: var(--muted);
+  }
+  .session-notice {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius-btn);
+    background: var(--sunken);
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  /* Session check and its failure: a calm centred card */
+  .session-status-card {
+    width: min(100%, 380px);
+    padding: 28px;
+  }
+  .session-status-card .card__content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .session-status-card h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+  }
+  .session-status-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .session-status-card [role='alert'] {
+    color: var(--bad-text);
+  }
+
+  /* Dev preview chrome. The shared .lf-preview-tools bar sits at page level here. */
+  .sign-in-preview .lf-preview-tools {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 20px 24px 0;
+    border-bottom: 0;
+  }
+  .sign-in-preview .sign-in-page {
+    min-height: calc(100dvh - 120px);
+    padding-top: 24px;
+  }
+  .sign-in-preview-result {
+    padding: 0 24px 24px;
+    color: var(--ok-text);
+    font-size: 14px;
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sign-in-container {
+      animation: lf-fade 200ms ease-out both;
+    }
   }
 }
