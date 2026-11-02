@@ -10,7 +10,9 @@ parent and every Blocked by issue.
 
 Done when you have told your teammate, in plain words, what the ticket asks
 for, that it is assigned to them, and whether each blocker is closed. If a
-blocker is still open, stop and tell them what they are waiting for.
+blocker is still open, check whether the ticket says which part can start
+first. Do only that part; otherwise stop and tell them what they are waiting
+for.
 
 ## 2. Get a fresh branch
 
@@ -32,6 +34,11 @@ git diff $(git merge-base HEAD origin/main) origin/main -- Agents/docs/api_contr
 Done when the branch is based on the latest `origin/main`. If the contract
 diff touches an endpoint this ticket uses, read the new changelog entries and
 tell your teammate what changed for them.
+
+A stacked PR is the exception: when your work builds on a teammate's PR that
+has not merged yet, branch from that PR's branch instead, open your PR against
+it, and say so at the top of the description. Once the lower PR merges, point
+your PR at `main` and check the contract diff again.
 
 ## 3. Read the contract for this ticket
 

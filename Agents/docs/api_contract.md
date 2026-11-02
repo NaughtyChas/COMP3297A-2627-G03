@@ -33,8 +33,10 @@ and is labelled as one. Complete request and response examples are in
 - Dates use `YYYY-MM-DD`. Event timestamps are timezone-aware ISO 8601.
 - The business date is `timezone.localdate()` in `Asia/Hong_Kong`, not the
   browser's timezone or the UTC date.
-- Leave periods are inclusive calendar dates. Never convert date-only values
-  through JavaScript UTC timestamps.
+- Leave periods are inclusive calendar dates. Never parse a date-only value
+  with `new Date('YYYY-MM-DD')` and then read or format it in local time; that
+  shifts the day. Keep dates as strings, or do calendar arithmetic explicitly
+  in UTC (for example `T00:00:00Z` with `getUTCDate`).
 
 ### Sessions and CSRF
 
@@ -523,7 +525,9 @@ limits in [Create and edit fields](#create-and-edit-fields), with every rule in
 reservation changes. After the body is parsed and access is checked, the state is
 checked before business validation. Edits of a `PENDING` record serialize and
 validate the latest merged row. This release has no version token and no
-same-state lost-update detection.
+same-state lost-update detection. This is how #13's rule that stale requests
+must not change a record is met: a request is refused when the record's current
+state no longer allows it, and a balance is never restored twice.
 
 **Success:** 200 `{"data": Leave}`, still `PENDING`. It preserves `id`,
 `applicant` and `created_at`, and updates `updated_at` and the accounting. An
@@ -852,6 +856,9 @@ are:
 ## Changelog
 
 ### 2026-11-03
+
+Additive for the planned endpoints; clarifications only for the implemented ones.
+Affects #10, #11, #13, #14, #15, #17, #18 and #22, #24, #25, #27, #28, #30, #31.
 
 Complete the planned leave, approval, dashboard and staff leave record interfaces,
 with an owner detail `GET`, state guards, field-level errors, per-calendar-year

@@ -121,7 +121,8 @@ for the project layout, shared helpers and checks, and the
 the Approver inside the application, with an initial password the Approver
 chooses and passes on themselves; the application sends no email. To reset a
 password, the Approver edits the account and sets a new one, which also signs
-that person out. Staff cannot change their own password, and there is no
+that person out of their other sessions. When the Approver changes their own
+password, they stay signed in. Staff cannot change their own password, and there is no
 forgotten-password flow in this release. The
 [API contract](Agents/docs/api_contract.md#implemented-account-management-endpoints)
 describes the endpoints; their screens come with #22.
