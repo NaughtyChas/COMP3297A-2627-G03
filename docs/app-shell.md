@@ -26,8 +26,9 @@ identity when those states are selected.
 real API through `sessionApi.js`. `/dashboard` is reserved for coordination,
 not an implemented page. Successful sign-in currently opens the profile as a
 temporary entry; the specified dashboard entry remains to be connected when
-that screen is available. `/` and unmatched paths retain the foundation screen
-while #7 is unavailable, preserving the team's current readiness checks.
+that screen is available. `/` redirects to the available home screen, currently
+`/profile`; signed-out users then reach `/sign-in` through the shared session.
+Unmatched paths show a "Page not found" screen with a link home.
 
 Remaining #20 work: real Staff/Approver integration against #7, coordination of
 other screen routes and the dashboard landing page, and replacement of the

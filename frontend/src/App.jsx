@@ -1,11 +1,7 @@
-import { Button } from '@heroui/react'
-import { useQuery } from '@tanstack/react-query'
-import { lazy, Suspense } from 'react'
-import { Outlet, Route, Routes } from 'react-router'
+import { lazy, Suspense, useEffect } from 'react'
+import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 
-import { apiRequest } from './api/client'
-import { queryKeys } from './api/query'
-import { appPaths, previewPaths } from './app/routes'
+import { appPaths, homePath, previewPaths } from './app/routes'
 import SessionProvider from './features/auth/SessionProvider'
 import { SessionProfile, SessionSignIn } from './features/auth/SessionScreens'
 
@@ -22,46 +18,39 @@ const SessionPreview = import.meta.env.DEV
   ? lazy(() => import('./features/auth/SessionPreview'))
   : null
 
-/**
- * Temporary landing page proving that the browser reaches Django and SQLite
- * through the same-origin /api proxy. #20 replaces it with the real shell and
- * sign-in flow.
- */
-function FoundationStatus() {
-  const health = useQuery({
-    queryKey: queryKeys.health,
-    queryFn: ({ signal }) => apiRequest('/health/', { signal }),
-  })
-  const state = health.isPending
-    ? 'Checking the backend and database...'
-    : health.isSuccess
-      ? 'Backend and database connected.'
-      : `Connection unavailable: ${health.error.message}`
+function ScrollToTop() {
+  const { pathname, search } = useLocation()
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [pathname, search])
+  return null
+}
+
+// Vite preview serves SPA deep links beneath the production asset base.
+function BuildBaseRedirect() {
+  const { pathname, search, hash } = useLocation()
+  const path = pathname.slice(import.meta.env.BASE_URL.length - 1) || '/'
+  return <Navigate to={`${path}${search}${hash}`} replace />
+}
+
+function NotFound() {
   return (
-    <section className="foundation" aria-labelledby="foundation-title">
-      <p className="eyebrow">WORKSMARTSE</p>
-      <h1 id="foundation-title">LeaveFlowSE</h1>
-      <p className="intro">
-        The development foundation is running. Feature pages are added by their
-        own tickets.
-      </p>
-      <p className="connection-status" role="status">
-        <span
-          className={`status-dot ${health.isSuccess ? 'connected' : ''}`}
-        />
-        {state}
-      </p>
-      {health.isError && (
-        <Button onPress={() => health.refetch()}>Try again</Button>
-      )}
-    </section>
+    <main className="not-found">
+      <h1>Page not found</h1>
+      <Link to={homePath()}>Go home</Link>
+    </main>
   )
 }
 
 export default function App() {
   return (
     <div data-app-ready>
+      <ScrollToTop />
       <Routes>
+        <Route path="/" element={<Navigate to={homePath()} replace />} />
+        {import.meta.env.BASE_URL !== '/' && (
+          <Route path={`${import.meta.env.BASE_URL}*`} element={<BuildBaseRedirect />} />
+        )}
         <Route element={<SessionProvider><Outlet /></SessionProvider>}>
           <Route path={appPaths.signIn} element={<SessionSignIn />} />
           <Route path={appPaths.profile} element={<SessionProfile />} />
@@ -87,7 +76,7 @@ export default function App() {
             </Suspense>
           } />
         )}
-        <Route path="*" element={<main className="foundation-page"><FoundationStatus /></main>} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </div>
   )
