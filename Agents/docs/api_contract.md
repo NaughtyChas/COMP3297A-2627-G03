@@ -855,6 +855,14 @@ are:
 
 ## Changelog
 
+### 2026-11-03 (UI02.0 frontend PR)
+
+Clarification only. Affects #7.
+
+The `already_signed_out` logout example no longer promises an expired session
+cookie. With no session cookie the backend sends no `Set-Cookie` header, which
+is what it already did.
+
 ### 2026-11-03
 
 Additive for the planned endpoints; clarifications only for the implemented ones.
