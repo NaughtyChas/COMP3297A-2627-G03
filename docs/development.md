@@ -17,7 +17,7 @@ interfaces that the frontend and backend teams maintain together.
 | Django project | `backend/config/` settings, SQLite in `IMMEDIATE` mode, DRF defaults | All backend tickets |
 | Accounts | `accounts.User`: email sign-in, `role`, six required personal fields, fixed 12/14-day quotas, a single-Approver rule that also blocks demoting, deactivating or deleting the Approver; `manage.py seed_approver`; Approver-only list, create and edit under `/api/accounts/` | #22 builds the account screens |
 | Authentication | Session authentication as the DRF default; `/api/csrf/`; `/api/auth/` login, current user and logout; `accounts.permissions.IsApprover` and `IsOwner` | Backend tickets reuse the permission classes |
-| Errors | `core/errors.py`: one JSON error envelope for every API failure | All backend tickets raise DRF exceptions or `ApiProblem` |
+| Errors | `core/errors.py`: one JSON error envelope for controlled API errors (DRF, CSRF, database busy); unexpected server failures may be non-JSON and reach the client as `request_failed` | All backend tickets raise DRF exceptions or `ApiProblem` |
 | Business writes | `core.transactions.business_write()` | #10, #11, #13, #14, #15 |
 | Readiness | `GET /api/health/` checks the real database | #3 and #4 reuse it for startup checks |
 | API access | `frontend/src/api/client.js`: `apiRequest()` and `ApiError` | #20 adds session handling on top |
@@ -131,7 +131,9 @@ export function LeaveHistory({ userId }) {
 This example uses a planned endpoint and a key that its ticket must add to
 `queryKeys`. Do not ship a mock as completed integration.
 
-- Every private query key includes the user ID and its filters.
+- Every private query key includes the user ID and its filters. The one
+  exception is `queryKeys.currentUser`, which finds out who the user is; read it
+  through `useSession()`, never with a second query.
 - Use `useMutation` for writes. After confirmed success, invalidate every
   affected query, for example history and dashboard after a leave submission.
 - Do not copy server balances into separate state or apply optimistic balance
