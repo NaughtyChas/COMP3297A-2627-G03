@@ -1,0 +1,209 @@
+{
+  "method": "POST",
+  "path": "/auth/login/",
+  "status": "implemented",
+  "tickets": [
+    "#7"
+  ],
+  "access": "public",
+  "errors": [
+    {
+      "status": 403,
+      "code": "csrf_failed"
+    },
+    {
+      "status": 400,
+      "code": "validation_error"
+    },
+    {
+      "status": 401,
+      "code": "invalid_credentials"
+    },
+    {
+      "status": 429,
+      "code": "throttled"
+    }
+  ],
+  "scenarios": {
+    "signed_in": {
+      "as": "anonymous",
+      "request": {
+        "email": "alice.chan@example.com",
+        "password": "Cedar!River9-Lantern"
+      },
+      "cookie_effects": {
+        "set": [
+          "sessionid"
+        ],
+        "rotate": [
+          "csrftoken"
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 2,
+            "email": "alice.chan@example.com",
+            "name": "Alice Chan",
+            "birthday": "1995-03-14",
+            "staff_id": "S101",
+            "department": "Engineering",
+            "year_joined": 2021,
+            "role": "STAFF",
+            "annual_leave_quota": 12,
+            "sick_leave_quota": 14
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "csrf_missing_or_stale": {
+      "as": "anonymous",
+      "request": {
+        "email": "alice.chan@example.com",
+        "password": "Cedar!River9-Lantern"
+      },
+      "request_headers": {
+        "X-CSRFToken": null
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "csrf_failed",
+            "message": "Refresh the page and try again.",
+            "fields": {}
+          }
+        }
+      }
+    },
+    "missing_credentials": {
+      "as": "anonymous",
+      "request": {},
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "email": [
+                "This field is required."
+              ],
+              "password": [
+                "This field is required."
+              ]
+            }
+          }
+        }
+      }
+    },
+    "unknown_email": {
+      "as": "anonymous",
+      "request": {
+        "email": "nobody@example.com",
+        "password": "Cedar!River9-Lantern"
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "error": {
+            "code": "invalid_credentials",
+            "message": "The email or password is incorrect.",
+            "fields": {}
+          }
+        }
+      }
+    },
+    "wrong_password": {
+      "as": "anonymous",
+      "request": {
+        "email": "alice.chan@example.com",
+        "password": "incorrect"
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "error": {
+            "code": "invalid_credentials",
+            "message": "The email or password is incorrect.",
+            "fields": {}
+          }
+        }
+      }
+    },
+    "inactive_account": {
+      "as": "anonymous",
+      "request": {
+        "email": "alice.chan@example.com",
+        "password": "Cedar!River9-Lantern"
+      },
+      "setup": {
+        "inactive_account": 2
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "error": {
+            "code": "invalid_credentials",
+            "message": "The email or password is incorrect.",
+            "fields": {}
+          }
+        }
+      }
+    },
+    "attempt_limit": {
+      "as": "anonymous",
+      "request": {
+        "email": "alice.chan@example.com",
+        "password": "Cedar!River9-Lantern"
+      },
+      "setup": {
+        "prior_login_attempts_from_same_ip": 10
+      },
+      "response": {
+        "status": 429,
+        "body": {
+          "error": {
+            "code": "throttled",
+            "message": "Request was throttled.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Retry-After": "60"
+        }
+      }
+    },
+    "case_and_space_insensitive": {
+      "as": "anonymous",
+      "request": {
+        "email": "  ALICE.CHAN@EXAMPLE.COM ",
+        "password": "Cedar!River9-Lantern"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 2,
+            "email": "alice.chan@example.com",
+            "name": "Alice Chan",
+            "birthday": "1995-03-14",
+            "staff_id": "S101",
+            "department": "Engineering",
+            "year_joined": 2021,
+            "role": "STAFF",
+            "annual_leave_quota": 12,
+            "sick_leave_quota": 14
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    }
+  }
+}
