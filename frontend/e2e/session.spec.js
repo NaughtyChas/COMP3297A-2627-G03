@@ -177,6 +177,13 @@ test('staff can open and dismiss the navigation drawer at 390px', async ({ page 
   await start(page)
   await expect(page.locator('.app-account-name')).toHaveText(staff.name)
   await expect(page.locator('.app-sidebar')).toBeHidden()
+  const controls = [
+    page.getByRole('button', { name: 'Open navigation menu', exact: true }),
+    page.getByRole('button', { name: /^Switch to (dark|light) theme$/ }),
+    page.getByRole('button', { name: `Account menu, ${staff.name}`, exact: true }),
+  ]
+  const ids = (await Promise.all(controls.map(control => control.getAttribute('id')))).filter(Boolean)
+  expect(new Set(ids).size).toBe(ids.length)
   await page.getByRole('button', { name: 'Open navigation menu', exact: true }).click()
   const drawer = page.getByRole('dialog', { name: 'Navigation', exact: true })
   await expect(drawer).toBeVisible()
@@ -227,7 +234,9 @@ test('header controls keep separate identities and theme presses leave navigatio
   const menu = page.getByRole('button', { name: 'Open navigation menu', exact: true, includeHidden: true })
   await expect(account).toBeVisible()
   await expect(page.locator('.app-account-trigger')).toHaveAccessibleName(`Account menu, ${staff.name}`)
-  const ids = (await Promise.all([menu, theme, account].map(control => control.getAttribute('id')))).filter(Boolean)
+  // The drawer and its menu button exist only in the narrow layout.
+  await expect(menu).toHaveCount(0)
+  const ids = (await Promise.all([theme, account].map(control => control.getAttribute('id')))).filter(Boolean)
   expect(new Set(ids).size).toBe(ids.length)
   const drawer = page.getByRole('dialog', { name: 'Navigation', exact: true })
   await theme.click()

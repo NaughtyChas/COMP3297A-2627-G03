@@ -856,7 +856,7 @@ are:
 
 ## Changelog
 
-### 2026-11-03 (UI02.0 frontend PR)
+### 2026-11-03 (signed-out logout example)
 
 Clarification only. Affects #7.
 
