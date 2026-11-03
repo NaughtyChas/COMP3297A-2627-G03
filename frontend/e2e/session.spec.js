@@ -1,0 +1,153 @@
+import { expect, test } from '@playwright/test'
+
+// Contract-level frontend tests. These deliberately mock #7, which is not yet
+// implemented; startup.spec.js continues to check the real Django connection.
+const staff = {
+  id: 101, name: 'Alex Morgan', email: 'staff@example.com', role: 'STAFF',
+  birthday: '1998-03-04', staff_id: 'TEST-001', department: 'Operations',
+  year_joined: 2024, annual_leave_quota: 12, sick_leave_quota: 14,
+}
+const approver = { ...staff, id: 102, name: 'Taylor Lee', email: 'approver@example.com', role: 'APPROVER', staff_id: 'TEST-002' }
+
+async function mockAuth(page) {
+  const state = { user: null, meFailure: null, loginFailure: null, logoutFailure: null, calls: [], csrf: 0 }
+  await page.route('**/api/**', async route => {
+    const request = route.request()
+    const path = new URL(request.url()).pathname
+    const fail = (code, status = 403) => route.fulfill({ status, json: { error: { code, message: 'Test failure.', fields: {} } } })
+    if (path === '/api/csrf/') {
+      state.csrf += 1
+      return route.fulfill({ json: { data: { csrf_token: `test-token-${state.csrf}` } } })
+    }
+    if (!path.startsWith('/api/auth/')) return route.continue()
+    state.calls.push({ path, method: request.method(), csrf: request.headers()['x-csrftoken'] })
+    if (path === '/api/auth/me/') {
+      if (state.meFailure) return fail(state.meFailure, state.meFailure === 'not_found' ? 404 : 403)
+      return state.user ? route.fulfill({ json: { data: state.user } }) : fail('not_authenticated')
+    }
+    if (path === '/api/auth/login/') {
+      const body = request.postDataJSON()
+      if (!['staff@example.com', 'approver@example.com'].includes(body.email) || body.password !== 'test-only') {
+        return fail('invalid_credentials', 401)
+      }
+      state.user = body.email === staff.email ? staff : approver
+      if (state.loginFailure === 'lost-response') return route.abort('failed')
+      return route.fulfill({ json: { data: state.user } })
+    }
+    if (path === '/api/auth/logout/') {
+      if (state.logoutFailure === 'before-write') return route.abort('failed')
+      state.user = null
+      if (state.logoutFailure === 'lost-response') return route.abort('failed')
+      return route.fulfill({ status: 204 })
+    }
+    return fail('not_found', 404)
+  })
+  return state
+}
+
+async function navigate(page, path) {
+  // Vite's production preview has an asset-base redirect at initial load;
+  // client navigation uses the same product routes as source/Docker hosting.
+  await page.evaluate(path => {
+    window.history.pushState({}, '', path)
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  }, path)
+}
+
+async function start(page, path = '/profile') {
+  await page.goto('/')
+  await expect(page.locator('[data-app-ready]')).toBeVisible()
+  await navigate(page, path)
+}
+
+async function signIn(page, email = staff.email, password = 'test-only') {
+  await page.getByRole('textbox', { name: 'Company email' }).fill(email)
+  await page.locator('input[name="password"]').fill(password)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+}
+
+test('shared identity, credentials feedback, sign-out and a different account', async ({ page }) => {
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  const state = await mockAuth(page)
+  await start(page)
+  await expect(page).toHaveURL(/\/sign-in$/)
+  await signIn(page, staff.email, 'wrong')
+  await expect(page.getByRole('alert')).toHaveText('The email or password is incorrect.')
+  await signIn(page)
+  await expect(page).toHaveURL(/\/profile$/)
+  await expect(page.locator('.app-account-name')).toHaveText(staff.name)
+  await expect(page.locator('.profile-fields')).toContainText(staff.email)
+  await expect(page.getByRole('main')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await expect(page).toHaveURL(/\/sign-in$/)
+  await expect(page.getByText(staff.name, { exact: true })).toHaveCount(0)
+  await navigate(page, '/profile')
+  await expect(page).toHaveURL(/\/sign-in$/)
+  await signIn(page, approver.email)
+  await expect(page.locator('.app-account-name')).toHaveText(approver.name)
+  await expect(page.locator('.app-role')).toHaveText('Approver')
+  await expect(page.locator('.profile-fields')).not.toContainText(staff.email)
+  const writes = state.calls.filter(call => call.method === 'POST')
+  expect(writes.map(call => call.path)).toEqual(['/api/auth/login/', '/api/auth/login/', '/api/auth/logout/', '/api/auth/login/'])
+  expect(writes.every(call => call.csrf)).toBe(true)
+  expect(writes[2].csrf).not.toBe(writes[1].csrf)
+  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0])
+  expect(errors).toEqual([])
+})
+
+test('restores an existing session and hides it when the next check finds expiry', async ({ page }) => {
+  const state = await mockAuth(page)
+  state.user = staff
+  await start(page)
+  await expect(page.locator('.app-account-name')).toHaveText(staff.name)
+  state.user = null
+  await navigate(page, '/')
+  await expect(page.getByRole('heading', { name: 'LeaveFlowSE' })).toBeVisible()
+  await navigate(page, '/profile')
+  await expect(page).toHaveURL(/\/sign-in$/)
+  await expect(page.getByRole('status')).toHaveText('Your session has ended. Please sign in again.')
+  await expect(page.getByText(staff.name, { exact: true })).toHaveCount(0)
+})
+
+test('a missing or forbidden current-user endpoint is recoverable, not treated as signed out', async ({ page }) => {
+  const state = await mockAuth(page)
+  state.meFailure = 'not_found'
+  await start(page)
+  await expect(page.getByRole('heading', { name: 'Unable to check your session' })).toBeVisible()
+  await expect(page).toHaveURL(/\/profile$/)
+  await expect(page.locator('input[name="password"]')).toHaveCount(0)
+  state.meFailure = 'permission_denied'
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('heading', { name: 'Unable to check your session' })).toBeVisible()
+  state.meFailure = null
+  state.user = staff
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.locator('.app-account-name')).toHaveText(staff.name)
+})
+
+test('a failed sign-out rechecks the server and does not replay the write', async ({ page }) => {
+  const state = await mockAuth(page)
+  state.user = staff
+  state.logoutFailure = 'before-write'
+  await start(page)
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await expect(page.locator('.app-account-name')).toHaveText(staff.name)
+  await expect(page.getByRole('status')).toContainText('Sign-out could not be confirmed')
+  expect(state.calls.filter(call => call.path === '/api/auth/logout/')).toHaveLength(1)
+  state.logoutFailure = 'lost-response'
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await expect(page).toHaveURL(/\/sign-in$/)
+  await expect(page.getByText(staff.name, { exact: true })).toHaveCount(0)
+  expect(state.calls.filter(call => call.path === '/api/auth/logout/')).toHaveLength(2)
+  await expect(page.getByText('Sign-out could not be confirmed.', { exact: false })).toHaveCount(0)
+})
+
+test('a lost login response recovers the confirmed identity without replaying credentials', async ({ page }) => {
+  const state = await mockAuth(page)
+  state.loginFailure = 'lost-response'
+  await start(page, '/sign-in')
+  await signIn(page)
+  await expect(page.locator('.app-account-name')).toHaveText(staff.name)
+  expect(state.calls.filter(call => call.path === '/api/auth/login/')).toHaveLength(1)
+})

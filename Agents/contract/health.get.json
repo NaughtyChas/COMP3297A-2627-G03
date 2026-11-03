@@ -1,0 +1,44 @@
+{
+  "method": "GET",
+  "path": "/health/",
+  "status": "implemented",
+  "tickets": [
+    "#2"
+  ],
+  "access": "public",
+  "errors": [
+    {
+      "status": 503,
+      "code": "not_ready"
+    }
+  ],
+  "scenarios": {
+    "ready": {
+      "as": "anonymous",
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "status": "ok"
+          }
+        }
+      }
+    },
+    "account_table_unavailable": {
+      "as": "anonymous",
+      "setup": {
+        "fault": "account_table_probe_fails"
+      },
+      "response": {
+        "status": 503,
+        "body": {
+          "error": {
+            "code": "not_ready",
+            "message": "The service is not ready.",
+            "fields": {}
+          }
+        }
+      }
+    }
+  }
+}

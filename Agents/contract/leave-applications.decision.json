@@ -1,0 +1,461 @@
+{
+  "method": "POST",
+  "path": "/leave-applications/{id}/decision/",
+  "status": "planned",
+  "tickets": [
+    "#15"
+  ],
+  "access": "approver",
+  "errors": [
+    {
+      "status": 403,
+      "code": "not_authenticated"
+    },
+    {
+      "status": 403,
+      "code": "permission_denied"
+    },
+    {
+      "status": 404,
+      "code": "not_found"
+    },
+    {
+      "status": 400,
+      "code": "validation_error"
+    },
+    {
+      "status": 409,
+      "code": "state_conflict"
+    }
+  ],
+  "scenarios": {
+    "approved_long_leave": {
+      "as": "kevin",
+      "request": {
+        "decision": "APPROVED",
+        "comment": "Coverage arranged."
+      },
+      "params": {
+        "id": 107
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 107,
+            "applicant": 3,
+            "type": "ANNUAL",
+            "start_date": "2026-11-16",
+            "end_date": "2026-11-20",
+            "days": 5,
+            "reason": "Family trip.",
+            "status": "APPROVED",
+            "approval_comment": "Coverage arranged.",
+            "created_at": "2026-10-30T09:00:00+08:00",
+            "updated_at": "2026-11-02T10:00:00+08:00",
+            "can_edit": false,
+            "can_cancel": false,
+            "applicant_summary": {
+              "id": 3,
+              "name": "Brian Wong",
+              "staff_id": "S102",
+              "department": "Operations"
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "rejected_long_leave": {
+      "as": "kevin",
+      "request": {
+        "decision": "REJECTED",
+        "comment": "Coverage unavailable."
+      },
+      "params": {
+        "id": 107
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 107,
+            "applicant": 3,
+            "type": "ANNUAL",
+            "start_date": "2026-11-16",
+            "end_date": "2026-11-20",
+            "days": 5,
+            "reason": "Family trip.",
+            "status": "REJECTED",
+            "approval_comment": "Coverage unavailable.",
+            "created_at": "2026-10-30T09:00:00+08:00",
+            "updated_at": "2026-11-02T10:00:00+08:00",
+            "can_edit": false,
+            "can_cancel": false,
+            "applicant_summary": {
+              "id": 3,
+              "name": "Brian Wong",
+              "staff_id": "S102",
+              "department": "Operations"
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "self_approval": {
+      "as": "kevin",
+      "request": {
+        "decision": "APPROVED"
+      },
+      "params": {
+        "id": 110
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 110,
+            "applicant": 1,
+            "type": "ANNUAL",
+            "start_date": "2026-11-05",
+            "end_date": "2026-11-05",
+            "days": 1,
+            "reason": "",
+            "status": "APPROVED",
+            "approval_comment": "",
+            "created_at": "2026-11-01T09:00:00+08:00",
+            "updated_at": "2026-11-02T10:00:00+08:00",
+            "can_edit": false,
+            "can_cancel": true,
+            "applicant_summary": {
+              "id": 1,
+              "name": "Kevin Lau",
+              "staff_id": "A001",
+              "department": "Management"
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "backdated_pending_decision": {
+      "as": "kevin",
+      "request": {
+        "decision": "APPROVED"
+      },
+      "params": {
+        "id": 106
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 106,
+            "applicant": 2,
+            "type": "SICK",
+            "start_date": "2026-10-24",
+            "end_date": "2026-10-26",
+            "days": 3,
+            "reason": "",
+            "status": "APPROVED",
+            "approval_comment": "",
+            "created_at": "2026-11-02T09:00:00+08:00",
+            "updated_at": "2026-11-02T10:00:00+08:00",
+            "can_edit": false,
+            "can_cancel": false,
+            "applicant_summary": {
+              "id": 2,
+              "name": "Alice Chan",
+              "staff_id": "S101",
+              "department": "Engineering"
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "not_authenticated": {
+      "as": "anonymous",
+      "request": {
+        "decision": "APPROVED",
+        "comment": "Coverage arranged."
+      },
+      "params": {
+        "id": 107
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "not_authenticated",
+            "message": "Authentication credentials were not provided.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "staff_forbidden": {
+      "as": "alice",
+      "request": {
+        "decision": "APPROVED",
+        "comment": "Coverage arranged."
+      },
+      "params": {
+        "id": 107
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "permission_denied",
+            "message": "You do not have permission to perform this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "missing_record": {
+      "as": "kevin",
+      "request": {
+        "decision": "APPROVED",
+        "comment": "Coverage arranged."
+      },
+      "params": {
+        "id": 999
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "error": {
+            "code": "not_found",
+            "message": "Not found.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "decision_required": {
+      "as": "kevin",
+      "request": {
+        "comment": "Coverage arranged."
+      },
+      "params": {
+        "id": 107
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "decision": [
+                "This field is required."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "invalid_decision": {
+      "as": "kevin",
+      "request": {
+        "decision": "CANCELLED"
+      },
+      "params": {
+        "id": 107
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "decision": [
+                "Invalid choice."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "long_approval_comment_required": {
+      "as": "kevin",
+      "request": {
+        "decision": "APPROVED"
+      },
+      "params": {
+        "id": 107
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "comment": [
+                "A comment is required for leave longer than 4 days."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "long_rejection_comment_required": {
+      "as": "kevin",
+      "request": {
+        "decision": "REJECTED",
+        "comment": "   "
+      },
+      "params": {
+        "id": 107
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "comment": [
+                "A comment is required for leave longer than 4 days."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "comment_too_long": {
+      "as": "kevin",
+      "request": {
+        "decision": "APPROVED",
+        "comment": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "params": {
+        "id": 107
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "comment": [
+                "Ensure this field has no more than 1000 characters."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "null_comment": {
+      "as": "kevin",
+      "request": {
+        "decision": "APPROVED",
+        "comment": null
+      },
+      "params": {
+        "id": 107
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "comment": [
+                "This field may not be null."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "already_approved": {
+      "as": "kevin",
+      "request": {
+        "decision": "APPROVED",
+        "comment": "Coverage arranged."
+      },
+      "params": {
+        "id": 102
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "state_conflict",
+            "message": "The application no longer permits this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "already_cancelled": {
+      "as": "kevin",
+      "request": {
+        "decision": "APPROVED",
+        "comment": "Coverage arranged."
+      },
+      "params": {
+        "id": 105
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "state_conflict",
+            "message": "The application no longer permits this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    }
+  }
+}

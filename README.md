@@ -35,6 +35,8 @@ disabled. The [contributor guide](CONTRIBUTING.md) explains the remaining detail
 
 ## Requirements and shared references
 
+AI coding agents start with the [agent guide](Agents/README.md).
+
 - [G03 product requirements and client clarifications](Agents/docs/full_spec.md)
 - [Course deliverables, assessment and deployment requirements](Agents/docs/project_spec.md)
 - [Optional PR writing reference](Agents/docs/PR_template.md)
@@ -107,18 +109,38 @@ Repeat only the steps affected by the changes:
 server first; on Windows, a running server locks native modules and the
 reinstall fails with `EPERM`.
 
-This is a development foundation only. Sign-in, accounts and leave features are
-delivered by their own tickets. See the [development guide](docs/development.md)
+This is a development foundation. The sign-in and account-management APIs
+are implemented. Their screens and the leave features are delivered by their own
+tickets. See the [development guide](docs/development.md)
 for the project layout, shared helpers and checks, and the
 [API contract](Agents/docs/api_contract.md) for the interfaces both teams maintain.
+
+### Accounts and passwords
+
+`seed_approver` creates the single Approver. Every other account is created by
+the Approver inside the application, with an initial password the Approver
+chooses and passes on themselves; the application sends no email. To reset a
+password, the Approver edits the account and sets a new one, which signs that
+person out of every session. When the Approver changes their own password, the
+session they used stays signed in and their other sessions end. Staff cannot
+change their own password, and there is no forgotten-password flow in this
+release. The
+[API contract](Agents/docs/api_contract.md#implemented-account-management-endpoints)
+describes the endpoints; their screens come with #22.
+
+The Approver account cannot be demoted, deactivated or deleted through the
+application. To start over locally, stop the servers, delete
+`backend/.data/leaveflow.sqlite3`, then repeat `migrate` and `seed_approver`.
+With Docker, `docker compose down -v` deletes the volume, so use it only when
+you want to lose the data.
 
 ## Deployment
 
 Choose local source deployment or Docker. Both serve the built frontend and
 `/api` from one Waitress process at **http://localhost:8000**. Vite's development
-server is not needed. Sign-in and business features still arrive in their own
-tickets. Both routes create the single initial Approver account from the
-`APPROVER_*` settings described below.
+server is not needed. The sign-in and account screens and the leave features still
+arrive in their own tickets. Both routes create the single initial Approver account
+from the `APPROVER_*` settings described below.
 
 ### Local source deployment
 
@@ -169,6 +191,9 @@ required the first time, the birthday uses `YYYY-MM-DD`, and the password must
 pass Django's password checks. Once the Approver exists, `seed_approver` makes
 no changes and no longer needs these values, so you may remove the password
 from `.env` afterwards.
+
+Sign-in attempts are limited to 10 per minute per client IP. To change this,
+set `LOGIN_THROTTLE_RATE` (for example `20/min`) in `.env` or `.env.docker`.
 
 Then, still in `backend/`:
 

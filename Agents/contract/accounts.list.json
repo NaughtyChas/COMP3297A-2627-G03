@@ -1,0 +1,110 @@
+{
+  "method": "GET",
+  "path": "/accounts/",
+  "status": "implemented",
+  "tickets": [
+    "#8"
+  ],
+  "access": "approver",
+  "errors": [
+    {
+      "status": 403,
+      "code": "not_authenticated"
+    },
+    {
+      "status": 403,
+      "code": "permission_denied"
+    }
+  ],
+  "scenarios": {
+    "all_accounts": {
+      "as": "kevin",
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "items": [
+              {
+                "id": 2,
+                "email": "alice.chan@example.com",
+                "name": "Alice Chan",
+                "birthday": "1995-03-14",
+                "staff_id": "S101",
+                "department": "Engineering",
+                "year_joined": 2021,
+                "role": "STAFF",
+                "annual_leave_quota": 12,
+                "sick_leave_quota": 14
+              },
+              {
+                "id": 3,
+                "email": "brian.wong@example.com",
+                "name": "Brian Wong",
+                "birthday": "1992-07-08",
+                "staff_id": "S102",
+                "department": "Operations",
+                "year_joined": 2019,
+                "role": "STAFF",
+                "annual_leave_quota": 12,
+                "sick_leave_quota": 14
+              },
+              {
+                "id": 4,
+                "email": "chloe.lee@example.com",
+                "name": "Chloe Lee",
+                "birthday": "1997-10-22",
+                "staff_id": "S103",
+                "department": "Finance",
+                "year_joined": 2023,
+                "role": "STAFF",
+                "annual_leave_quota": 12,
+                "sick_leave_quota": 14
+              },
+              {
+                "id": 1,
+                "email": "kevin.lau@example.com",
+                "name": "Kevin Lau",
+                "birthday": "1987-04-12",
+                "staff_id": "A001",
+                "department": "Management",
+                "year_joined": 2015,
+                "role": "APPROVER",
+                "annual_leave_quota": 12,
+                "sick_leave_quota": 14
+              }
+            ]
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "not_authenticated": {
+      "as": "anonymous",
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "not_authenticated",
+            "message": "Authentication credentials were not provided.",
+            "fields": {}
+          }
+        }
+      }
+    },
+    "staff_forbidden": {
+      "as": "alice",
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "permission_denied",
+            "message": "You do not have permission to perform this action.",
+            "fields": {}
+          }
+        }
+      }
+    }
+  }
+}

@@ -15,17 +15,19 @@ interfaces that the frontend and backend teams maintain together.
 | Area | Provided now | Extended by |
 | --- | --- | --- |
 | Django project | `backend/config/` settings, SQLite in `IMMEDIATE` mode, DRF defaults | All backend tickets |
-| Accounts | `accounts.User`: email sign-in, `role`, six required personal fields, fixed 12/14-day quotas, single-Approver rule; `manage.py seed_approver` | #7 adds sign-in; #8 adds Approver account creation and editing |
-| Authentication | Session authentication configured as the DRF default; `/api/csrf/` | #7 adds login, logout, current user and permission checks |
+| Accounts | `accounts.User`: email sign-in, `role`, six required personal fields, fixed 12/14-day quotas, a single-Approver rule that also blocks demoting, deactivating or deleting the Approver; `manage.py seed_approver`; Approver-only list, create and edit under `/api/accounts/` | #22 builds the account screens |
+| Authentication | Session authentication as the DRF default; `/api/csrf/`; `/api/auth/` login, current user and logout; `accounts.permissions.IsApprover` and `IsOwner` | Backend tickets reuse the permission classes |
 | Errors | `core/errors.py`: one JSON error envelope for every API failure | All backend tickets raise DRF exceptions or `ApiProblem` |
 | Business writes | `core.transactions.business_write()` | #10, #11, #13, #14, #15 |
 | Readiness | `GET /api/health/` checks the real database | #3 and #4 reuse it for startup checks |
 | API access | `frontend/src/api/client.js`: `apiRequest()` and `ApiError` | #20 adds session handling on top |
 | Server data | `frontend/src/api/query.js`: shared `QueryClient` and `queryKeys` | Every page registers its keys there |
-| App shell | A temporary status page in `frontend/src/App.jsx` | #20 replaces it with the layout, routes and sign-in |
+| App shell | Shared session, sign-in/profile routes and layout on the #20 branch; `/` retains the temporary status page | #20 verifies #7 integration and connects the dashboard entry |
 
-Nothing here implements sign-in, accounts, leave, approval or records. Those
-belong to their tickets and must meet the contract when they are added.
+The frontend session uses the #7 interfaces. See [shared layout/session](app-shell.md)
+for real-route and development-preview behavior. Nothing here implements leave,
+approval or records. Those belong to their tickets and must meet the contract
+when they are added.
 
 ## Backend conventions
 
@@ -77,6 +79,24 @@ with a controlled `database_busy` (503) response.
 transitions and rollback using a probe table. Feature owners must test their
 real models the same way: a file-backed SQLite database and separate
 connections in a `TransactionTestCase`, not a mocked database.
+
+### Permissions and accounts
+
+- Protect Approver-only endpoints with `permission_classes = [IsApprover]` from
+  `accounts.permissions`. Use `IsOwner` (with the view's `owner_field`) for single
+  objects a user owns. It does not filter lists, so list endpoints filter by
+  `request.user` themselves.
+- Never take `role`, quotas or admin flags from request data, and never create an
+  Approver outside `seed_approver`. Declare only the writable serializer fields;
+  anything undeclared is ignored.
+- Validate passwords with an unsaved user: build the user, call
+  `validate_password(password, user)`, then store with `set_password()`. The
+  similarity check needs the user's email, name and staff ID.
+- `QuerySet.update()`, `bulk_create()` and raw SQL skip `User.save()` and its
+  validation. Use `save()` for account changes; the database constraints are the
+  last guard.
+- `accounts/account_views.py` and `account_serializers.py` show the pattern for
+  an Approver-only endpoint with field-level errors.
 
 ## Frontend conventions
 
