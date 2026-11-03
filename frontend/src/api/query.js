@@ -20,6 +20,7 @@ export function createQueryClient() {
 export const queryKeys = {
   health: ['health'],
   accounts: userId => ['users', userId, 'accounts'],
+  staffLeave: (userId, date) => ['users', userId, 'staff-leave', date],
   // The single identity bootstrap is the exception to user-scoped private keys.
   currentUser: ['session', 'current-user'],
 }

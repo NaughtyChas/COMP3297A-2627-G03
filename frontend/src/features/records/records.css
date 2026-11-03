@@ -1,0 +1,130 @@
+/* Staff leave record screen. Tokens come from styles.css. */
+@layer theme, base, components, screens, utilities;
+@layer screens {
+  .records-page {
+    max-width: 1120px;
+  }
+  .records-eyebrow {
+    margin: 0 0 6px;
+  }
+  .records-filter-card,
+  .records-state {
+    margin-bottom: 18px;
+    padding: 20px;
+  }
+  .records-filter {
+    display: flex;
+    align-items: end;
+    gap: 12px;
+    max-width: 520px;
+  }
+  .records-filter > [data-slot='base'] {
+    flex: 1;
+  }
+  .records-state h2 {
+    margin: 0;
+    font-size: 16px;
+  }
+  .records-state p {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .records-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    margin: 22px 0 10px;
+  }
+  .records-summary h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .records-summary span {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .records-list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .records-row {
+    padding: 16px 18px;
+  }
+  .records-row .card__content {
+    display: grid;
+    grid-template-columns: auto minmax(180px, 1fr) minmax(330px, 1.5fr) auto;
+    align-items: center;
+    gap: 16px;
+  }
+  .records-person {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .records-person h2,
+  .records-person p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .records-person h2 {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .records-person p {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .records-details {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr .45fr;
+    gap: 14px;
+    margin: 0;
+  }
+  .records-details dt {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  .records-details dd {
+    margin: 3px 0 0;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  @media (max-width: 880px) {
+    .records-row .card__content {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+    .records-details {
+      grid-column: 2 / -1;
+    }
+  }
+  @media (max-width: 580px) {
+    .records-filter {
+      align-items: stretch;
+      flex-direction: column;
+    }
+    .records-row .card__content {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .records-row .lf-pill {
+      grid-column: 2;
+      justify-self: start;
+    }
+    .records-details {
+      grid-column: 1 / -1;
+      grid-template-columns: 1fr 1fr;
+    }
+    .records-details > div:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+}
