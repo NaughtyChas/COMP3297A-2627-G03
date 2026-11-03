@@ -270,8 +270,9 @@ forgotten-password flow in this release. To reset a password, the Approver sends
 
 Passwords pass Django's configured validators (`AUTH_PASSWORD_VALIDATORS`),
 checked against the account's new email, name and staff ID, and are stored
-hashed. They are never returned. Changing a password ends that account's other
-sessions; when the Approver changes their own, they stay signed in.
+hashed. They are never returned. Changing a Staff member's password ends all
+of their sessions. When the Approver changes their own, the session that sent
+the request stays signed in and their other sessions end.
 
 #### One Approver at all times
 
