@@ -1,73 +1,161 @@
 # Shared API contract
 
-This is the shared agreement between the frontend and backend teams. #2 created
-it; feature owners extend it in their PR before changing a shared shape.
-The [G03 Full Spec](full_spec.md) and explicit client follow-up remain the source
-of product requirements. Implementation choices below are team conventions.
+This file is the single source of truth for the interface between the LeaveFlowSE
+frontend and backend. It lists what is already implemented (foundation, sign-in
+and account management) and what is planned (leave applications, approvals, the
+dashboard and staff leave records).
+
+The [G03 Full Spec](full_spec.md) and explicit client follow-ups decide product
+behaviour. Everything below that the client did not ask for is a team convention
+and is labelled as one. Complete request and response examples are in
+[`../contract/`](../contract/README.md). To change anything here, follow
+[Changing this contract](#changing-this-contract).
 
 ## Transport, identity and errors
 
-- Browser base: `/api`, on the frontend's origin. Every endpoint ends in `/`.
-- JSON request/response fields use `snake_case`. IDs are stable database integers.
-- Successful JSON responses have `{ "data": ... }`. A successful logout is 204
-  with no body. Collection responses use `data.items`; pagination is not yet required.
-- Errors have `{ "error": { "code": "...", "message": "...", "fields": {} } }`.
-  `fields` maps field names to arrays of messages; `non_field_errors` is allowed.
-  Clients branch on `code`, not English text. Unexpected server failures may be
-  non-JSON; the shared client provides a generic error without exposing details.
-- Dates use `YYYY-MM-DD`; event timestamps use timezone-aware ISO 8601.
-  Business date means `timezone.localdate()` in `Asia/Hong_Kong`, not the browser
-  timezone or UTC date. Leave days are inclusive calendar dates, with no conversion
-  of date-only values through JavaScript UTC timestamps.
-- Sessions use Django's database session backend and HttpOnly, SameSite=Lax cookies.
-  Call `GET /csrf/`, send its `data.csrf_token` as `X-CSRFToken` on every write,
-  including login/logout. Login rotates the CSRF secret; obtain a fresh token
-  after successful login. `apiRequest` fetches the token; #20 resets it on
-  sign-in and sign-out.
-- Authentication, ownership and business role are enforced by the backend.
-  DRF defaults to authenticated access; only explicit public endpoints opt out.
-  Session auth returns 403 with `not_authenticated` for an absent/expired session,
-  403 with `permission_denied` for a denied role/ownership, and 403 with
-  `csrf_failed` for CSRF rejection. Invalid login credentials return 401 with
-  `invalid_credentials`. No JWT, browser token storage or separate CORS API is used.
-- #7 should limit login attempts per client IP. Excess requests return 429
-  `throttled` with `Retry-After`; the client does not automatically retry.
-- Validation errors: 400 `validation_error`; missing resource: 404 `not_found`;
-  stale business state: planned 409 `state_conflict`; contention timeout: 503
-  `database_busy`. Writes are never automatically retried. Re-read state after
-  uncertain network results. Reads and login responses must not cache private data.
+### Transport
 
-## Implemented foundation endpoints
+- The browser calls `/api` on the frontend's own origin. Every endpoint path ends
+  in `/`.
+- JSON fields use `snake_case`. IDs are stable database integers.
+- A successful JSON response is `{ "data": ... }`. Collections use `data.items`;
+  pagination is not required yet. A successful logout is 204 with no body.
+- An error response is `{ "error": { "code": "...", "message": "...", "fields": {} } }`.
+  `fields` maps field names to arrays of messages, and `non_field_errors` is
+  allowed. Clients branch on `code`, never on the English message. Unexpected
+  server failures may be non-JSON; the shared client then reports a generic
+  `request_failed` error without exposing details.
+- JSON writes send `Content-Type: application/json` and
+  `Accept: application/json`.
 
-| Method and path, relative to `/api` | Access | Result |
+### Dates
+
+- Dates use `YYYY-MM-DD`. Event timestamps are timezone-aware ISO 8601.
+- The business date is `timezone.localdate()` in `Asia/Hong_Kong`, not the
+  browser's timezone or the UTC date.
+- Leave periods are inclusive calendar dates. Never parse a date-only value
+  with `new Date('YYYY-MM-DD')` and then read or format it in local time; that
+  shifts the day. Keep dates as strings, or do calendar arithmetic explicitly
+  in UTC (for example `T00:00:00Z` with `getUTCDate`).
+
+### Sessions and CSRF
+
+- Sessions use Django's database session backend with HttpOnly, SameSite=Lax
+  cookies. There is no JWT, no browser token storage and no separate CORS API.
+- Call `GET /csrf/` and send its `data.csrf_token` as `X-CSRFToken` on every
+  write, including login and logout. Login rotates the CSRF secret, so fetch a
+  fresh token after a successful login. `apiRequest` fetches the token, and #20
+  resets it on sign-in and sign-out.
+- Login and logout clear the frontend's cached private data.
+
+### Access control
+
+The backend enforces authentication, ownership and the business role. DRF
+defaults to authenticated access, and only explicitly public endpoints opt out.
+A missing session is 403 `not_authenticated`, not 401; the codes are listed under
+[Codes that depend on the endpoint](#codes-that-depend-on-the-endpoint).
+
+### Common errors
+
+These apply to every endpoint and are not repeated in each endpoint's section.
+Every one uses the standard error shape with `fields` set to `{}`. Examples are
+in [common.errors.json](../contract/common.errors.json).
+
+| Status | Code | When it happens |
 | --- | --- | --- |
-| `GET /health/` | Public | `data.status = "ok"` only after a real account-table query succeeds; otherwise 503 `not_ready` |
-| `GET /csrf/` | Public | `data.csrf_token`, with the CSRF cookie; no-store |
+| 400 | `parse_error` | The request body is malformed JSON. Only endpoints that parse a body can return it; `GET` requests and logout never do. |
+| 403 | `csrf_failed` | A write has a missing, stale or invalid CSRF token or cookie. On a signed-in write it can be returned before a role or ownership check. |
+| 404 | `not_found` | The `/api` path matches no route. Unmatched paths use the same error shape. A missing record on a real route is covered by each endpoint's own errors. |
+| 405 | `method_not_allowed` | The method is not supported on a routed endpoint. |
+| 406 | `not_acceptable` | `Accept` cannot be served as JSON. |
+| 415 | `unsupported_media_type` | `Content-Type` of a parsed body is not supported. Only endpoints that parse a body can return it. |
+| 503 | `database_busy` | The database lock timed out inside the DRF boundary. |
 
-Any other `/api` path returns 404 `not_found` in the shared error shape.
+Health turns a lock during its probe into `not_ready`. A lock while reading the
+session, before the probe, can still produce `database_busy`; CSRF can hit the
+same problem for an existing session. Middleware or unhandled server failures
+can be non-JSON and are outside this list.
 
-## Planned authentication interfaces
+Writes are never retried automatically. After an uncertain network result,
+re-read the current state before trying again.
 
-These are agreed shapes, **not implemented endpoints**.
+### Codes that depend on the endpoint
 
-| Ticket | Method and path | Access | Result |
-| --- | --- | --- | --- |
-| #7 | `POST /auth/login/` | Public + CSRF | Body `{email, password}`; current-user object and session cookie; 401 `invalid_credentials` on failure |
-| #7 | `GET /auth/me/` | Signed in | Current-user object; no-store |
-| #7 | `POST /auth/logout/` | CSRF | Flush session, expire session cookie; 204, including when already signed out |
+Each endpoint lists the ones it can return.
 
-Current user, with example values:
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 403 | `not_authenticated` | No session or an expired session |
+| 403 | `permission_denied` | The signed-in user's role or ownership is not allowed |
+| 400 | `validation_error` | Invalid fields or a business rule failed; the keys are listed per endpoint |
+| 404 | `not_found` | The requested record does not exist |
+| 409 | `state_conflict` | The requested change is no longer allowed for the record's current state |
+| 401 | `invalid_credentials` | Unknown email, wrong password or inactive account |
+| 429 | `throttled` | Login limit reached; the `Retry-After` header gives seconds |
+| 503 | `not_ready` | Health's real account-table probe failed |
+
+### Caching
+
+Reads and login responses must not cache private data. The successful auth,
+account and CSRF responses below send `Cache-Control: no-store`. Implemented
+error responses do not all send it, and health has no explicit cache header; this
+is a known gap, not finished behaviour. Every response from a planned endpoint,
+including errors, must send `Cache-Control: no-store`.
+
+## Implemented endpoints
+
+Paths are relative to `/api`.
+
+### Foundation
+
+Owner: #2. Consumer: the shell and sign-in, #20.
+
+| Endpoint | Access | Request | Success | Endpoint-specific errors |
+| --- | --- | --- | --- | --- |
+| `GET /health/` | Public | No fields | `data.status = "ok"`, only after a real account-table query succeeds | 503 `not_ready` when the probe fails |
+| `GET /csrf/` | Public | No fields | `data.csrf_token`, plus the CSRF cookie; no-store | None |
+
+### Authentication
+
+Owner: #7. Consumers: the shell and sign-in, #20.
+
+| Endpoint | Access | Request | Success | Endpoint-specific errors |
+| --- | --- | --- | --- | --- |
+| `POST /auth/login/` | Public, needs CSRF | `email`: required nonblank string, max 254, trimmed. `password`: required nonempty string, max 1024, whitespace preserved | Current-user object and the session cookie; no-store | 400 `validation_error` on `email` or `password` when missing, null, blank or oversized; 401 `invalid_credentials`; 403 `csrf_failed`; 429 `throttled` |
+| `GET /auth/me/` | Signed in | No fields | Current-user object; no-store | 403 `not_authenticated` |
+| `POST /auth/logout/` | Needs CSRF; works when already signed out | The body is ignored | 204; flushes the session and expires the session cookie | 403 `csrf_failed` |
+
+Login details:
+
+- Email matching ignores case and surrounding spaces.
+- Unknown email, wrong password and an inactive account all return the same 401
+  `invalid_credentials`.
+- The login `email` is a plain string field, not an email-format validator. A
+  nonblank but malformed email therefore reaches `invalid_credentials` instead of
+  failing validation.
+- Attempts are limited per client IP (`REMOTE_ADDR`) to 10 per minute by default
+  (`LOGIN_THROTTLE_RATE`). Every attempt counts, successful or not. Excess
+  requests return 429 `throttled` with `Retry-After`, and the client does not
+  retry automatically.
+
+Backend tickets protect their endpoints with `accounts.permissions`. `IsApprover`
+allows only the Approver. `IsOwner` compares an object's owner foreign key (the
+view's `owner_field`, default `applicant`) with the signed-in user. `IsOwner`
+checks single objects only; list endpoints filter by the signed-in user
+themselves.
+
+The current-user object, with example values:
 
 ```json
 {
   "data": {
-    "id": 1,
-    "email": "staff@example.com",
-    "name": "Example Staff",
-    "birthday": "1998-03-04",
-    "staff_id": "S001",
-    "department": "Operations",
-    "year_joined": 2024,
+    "id": 2,
+    "email": "alice.chan@example.com",
+    "name": "Alice Chan",
+    "birthday": "1995-03-14",
+    "staff_id": "S101",
+    "department": "Engineering",
+    "year_joined": 2021,
     "role": "STAFF",
     "annual_leave_quota": 12,
     "sick_leave_quota": 14
@@ -75,84 +163,708 @@ Current user, with example values:
 }
 ```
 
-The foundation's `accounts.User` provides `id`, `email` and `role` only.
-#6 adds `name`, `birthday`, `staff_id`, `department` and `year_joined` as
-required fields, the fixed 12/14-day entitlements, case-insensitive email
-uniqueness, the single-Approver rule and repeatable initial Approver provisioning.
-Roles are `STAFF` and `APPROVER`; both can use staff features. Quotas are fixed,
-not editable account fields. Email is normalized to lowercase. `staff_id`
-uniqueness was not specified by the client. Never expose a password/hash,
-session identifier or Django administrative flags.
+### Account model
 
-## Planned feature interfaces
+Owner: #6. Consumer: `/profile`, #21.
 
-These paths and shapes are agreed starting points, **not implemented endpoints**.
+`accounts.User` stores `email`, `name`, `birthday`, `staff_id`, `department` and
+`year_joined`, all required, plus `role` and the fixed `annual_leave_quota` (12)
+and `sick_leave_quota` (14).
 
-| Ticket | Endpoint | Initial request/result |
-| --- | --- | --- |
-| #8 | `GET /accounts/` | Approver-only; `data.items` contains account summaries |
-| #8 | `POST /accounts/` | Six mandatory personal fields plus `password`; create Staff only |
-| #8 | `PATCH /accounts/{id}/` | Approver-only; changed personal fields, optional new `password`; preserve identity, role and quotas |
-| #11 | `POST /leave-applications/` | `{type, start_date, end_date, reason}`; create the signed-in user's Pending record |
-| #17 | `GET /leave-applications/` | Own history; `data.items` contains leave objects |
-| #13 | `PATCH /leave-applications/{id}/` | Own Pending application; same editable fields and rules as submission |
-| #13/#14 | `POST /leave-applications/{id}/cancel/` | Own eligible Pending/Approved application; updated leave object |
-| #15 | `GET /approvals/` | Approver-only Pending queue, ordered by `start_date`, then `id` |
-| #15 | `POST /leave-applications/{id}/decision/` | Approver-only `{decision: "APPROVED" or "REJECTED", comment}`; updated leave object |
-| #17/#18 | `GET /dashboard/` | Annual quota/balance, sick-day summary; additional Pending count for Approver |
-| #18 | `GET /staff-leave/?date=YYYY-MM-DD` | Approver-only; match the inclusive leave period, not submission date |
+- The integer `id` is the stable identity. Leave records reference it, so editing
+  an email keeps them linked.
+- Email is normalized to lowercase and is unique regardless of case.
+- Roles are `STAFF` and `APPROVER`, and both can use staff features. Quotas are
+  fixed and are not editable account fields.
+- `staff_id` uniqueness was not specified by the client, so it is not enforced.
+- The database allows at most one Approver, and the model refuses to demote,
+  deactivate or delete an existing Approver. Deployment must seed that account;
+  before seeding there can be zero.
+- `manage.py seed_approver` creates the single Approver from the `APPROVER_*`
+  settings on deployment and does nothing once an Approver exists.
+- `QuerySet.update()` and raw SQL skip the model guards, but the database
+  constraints still hold.
+- `User.save()` runs model validation, and the shared error handler returns its
+  failures as 400 `validation_error` with `fields`.
+- Never expose a password or hash, a session identifier or Django administrative
+  flags.
 
-Leave objects initially contain `id`, `applicant_id`, `type`, `start_date`,
-`end_date`, `days`, `reason`, `status`, `approval_comment`, `created_at` and
-`updated_at`. Types are `ANNUAL`/`SICK`; statuses are `PENDING`, `APPROVED`,
-`REJECTED`, `CANCELLED`. Optional reason/comment are empty strings when absent.
-Record-query results also contain the staff identity needed for display.
-Dashboard fields start with `annual_leave_quota`, `annual_leave_balance`,
-`sick_days_taken` and, for Approver only, `pending_application_count`.
-Pending totals include the Approver's own requests. Self-approval is allowed.
+### Implemented account-management endpoints
 
-The backend owns eligibility. History responses should add agreed `can_edit`
-and `can_cancel` flags so frontend pages share the same state/date meaning;
-the backend must still recheck when the action arrives.
+Owner: #8. Consumer: `/accounts`, #22.
+
+These endpoints are Approver-only, using `accounts.permissions.IsApprover`.
+`IsOwner` does not apply because they manage other people's accounts, so the list
+is deliberately unfiltered. A request without a session gets 403
+`not_authenticated`, and Staff get 403 `permission_denied`, even for their own
+account and before any object lookup. Only an authorized Approver can get 404
+`not_found` for an absent account. Writes need the CSRF token. Responses are
+no-store.
+
+| Endpoint | Request | Success | Endpoint-specific errors |
+| --- | --- | --- | --- |
+| `GET /accounts/` | No supported query fields; unknown queries are ignored | `data.items`: every account, including the Approver, ordered by case-insensitive name ascending, then `id` ascending | 403 `not_authenticated`, 403 `permission_denied` |
+| `GET /accounts/{id}/` | Required positive integer `id` | `data`: one account | 403 `not_authenticated`, 403 `permission_denied`, 404 `not_found` |
+| `POST /accounts/` | All seven fields below, required | 201 `data`: the new Staff account | 403 `not_authenticated`, 403 `permission_denied`, 403 `csrf_failed`, 400 `validation_error` |
+| `PATCH /accounts/{id}/` | Required positive integer `id`; any subset of the seven fields, including `{}` | `data`: the updated account | 403 `not_authenticated`, 403 `permission_denied`, 403 `csrf_failed`, 404 `not_found`, 400 `validation_error` |
+
+Account objects have the same shape as the current-user object. The list returns
+full objects so an edit form needs no second request. There is no `PUT` or
+`DELETE`. Every response is a single object except the account list.
+
+Request fields are `email`, `name`, `birthday`, `staff_id`, `department`,
+`year_joined` and `password`:
+
+```json
+{
+  "email": "daniel.ho@example.com",
+  "name": "Daniel Ho",
+  "birthday": "1994-01-16",
+  "staff_id": "S104",
+  "department": "Product",
+  "year_joined": 2022,
+  "password": "Cedar!River9-Lantern"
+}
+```
+
+Rules for the request:
+
+- `POST` requires all seven fields. `PATCH` accepts any subset, including an
+  empty body, but no supplied field can be blank or null.
+- Editing `email` keeps the account's `id`, so earlier leave stays attached.
+- `id`, `role`, the 12 and 14 day entitlements and Django administrative flags
+  are never writable. If a request includes them they are ignored, not rejected.
+  `POST` always creates a Staff account.
+- Problems return 400 `validation_error` with `fields` keyed by field name,
+  including `password` for a rejected password. A race on a uniqueness or other
+  constraint at save time may use `non_field_errors`, still as 400
+  `validation_error`.
+
+Field limits. A violation is reported under the matching field name.
+
+| Field | Type and limits, beyond the required and partial rules above |
+| --- | --- |
+| `email` | Valid email string, max 254; trimmed and lowercased; unique ignoring case |
+| `name` | Trimmed nonblank string, max 255 |
+| `birthday` | Real `YYYY-MM-DD` date, strictly before the business date |
+| `staff_id` | Trimmed nonblank string, max 64; not necessarily unique |
+| `department` | Trimmed nonblank string, max 255 |
+| `year_joined` | Integer from 1900 through the business year, inclusive |
+| `password` | Nonempty string, max 1024, no trimming; Django's current validators require at least 8 characters and reject common, all-numeric or similar passwords |
+
+**After success, refresh:**
+
+- After `POST`: the account list and the new account.
+- After `PATCH`: the account list, that account, the approval queue and the staff
+  leave records, because their summaries use current profile details. Also the
+  current user when the Approver edited their own account.
+- Reads refresh nothing.
+
+#### Initial password
+
+The Approver chooses the initial password when creating an account and gives it
+to the staff member outside the application. There is no email delivery, public
+registration, forced change at first sign-in, self-service password change or
+forgotten-password flow in this release. To reset a password, the Approver sends
+`PATCH /accounts/{id}/` with a new `password`.
+
+Passwords pass Django's configured validators (`AUTH_PASSWORD_VALIDATORS`),
+checked against the account's new email, name and staff ID, and are stored
+hashed. They are never returned. Changing a Staff member's password ends all
+of their sessions. When the Approver changes their own, the session that sent
+the request stays signed in and their other sessions end.
+
+#### One Approver at all times
+
+The API has no role field and no delete. The model rejects demoting,
+deactivating or deleting the Approver and rejects a second one.
+
+## Leave data shapes
+
+These are planned team technical agreements, aligned with the #10 leave model
+(B02.1 branch). They are not client clarifications.
+
+### Leave object
+
+All fields are present and non-null. Personal history, detail, and the create,
+edit and cancel responses use this one object.
+
+| Field | JSON type and exact meaning |
+| --- | --- |
+| `id` | Positive integer leave record ID |
+| `applicant` | Positive integer account ID, matching the #10 leave model's serializer |
+| `type` | `ANNUAL` or `SICK` |
+| `start_date` | `YYYY-MM-DD` date, inclusive |
+| `end_date` | `YYYY-MM-DD` date, inclusive; same year as `start_date` |
+| `days` | Integer of at least 1; `(end_date - start_date).days + 1`; derived by the server |
+| `reason` | String, max 1000; `""` when absent |
+| `status` | `PENDING`, `APPROVED`, `REJECTED` or `CANCELLED` |
+| `approval_comment` | String, max 1000; `""` before a decision or when the optional comment was omitted; kept on cancellation |
+| `created_at` | Timezone-aware ISO 8601 timestamp, immutable |
+| `updated_at` | Timezone-aware ISO 8601 timestamp of the last persisted change, including status changes |
+| `can_edit` | Boolean: the viewer owns the record and its status is `PENDING` |
+| `can_cancel` | Boolean: the viewer owns the record and either its status is `PENDING`, or its status is `APPROVED` and `start_date` is after the Hong Kong business date |
+
+Pending leave stays cancellable after its dates pass. Approved leave is not
+cancellable on its start date or later. The Approver owns only their own
+records. `can_edit` and `can_cancel` describe status and date eligibility at read
+time. They do not guarantee that a later edit passes quota and date rules or that
+the state stays unchanged, so every rule is rechecked inside the write
+transaction.
+
+`applicant` stays a plain integer in every response. Screens that need the
+applicant's name use `applicant_summary`, below.
+
+### `applicant_summary`
+
+`LeaveWithApplicant` is the Leave object plus exactly one more field,
+`applicant_summary`:
+
+```json
+{ "id": 2, "name": "Alice Chan", "staff_id": "S101", "department": "Engineering" }
+```
+
+- Its `id` equals `applicant`.
+- The values are the applicant's current account details, not a historical
+  snapshot.
+- Do not include email, birthday, quotas or passwords.
+- Flags remain specific to the viewer.
+- It is reused in the approval queue, the decision response and the staff leave
+  records.
+
+### Create and edit fields
+
+Only these four fields are writable. Undeclared and read-only fields are ignored,
+and the session supplies `applicant`. `PATCH` merges the supplied fields with the
+stored values.
+
+| Field | Type and limits | `POST` | `PATCH` | Error key |
+| --- | --- | --- | --- | --- |
+| `type` | `ANNUAL` or `SICK`, case-sensitive; no null | Required | Optional; an omitted field keeps its stored value | `type` |
+| `start_date` | Real `YYYY-MM-DD` date; no null | Required | Optional; an omitted field keeps its stored value | `start_date` |
+| `end_date` | Real `YYYY-MM-DD` date; no null | Required | Optional; an omitted field keeps its stored value | `end_date` |
+| `reason` | Trimmed string, max 1000; `""` allowed; no null | Optional, default `""` | Optional; an omitted field keeps its stored value | `reason` |
+
+### Validation rules
+
+Every failure below is 400 `validation_error`. Syntax, required and length checks
+run first. The business rules then use the complete merged record.
+
+| Rule | Error key |
+| --- | --- |
+| Missing required field, null, invalid enum or date, or excessive length | The matching field |
+| End before start (stop before counting days) | `end_date` |
+| The dates cross a calendar-year boundary | `end_date` |
+| Annual leave with `start_date` on or before the business date | `start_date` |
+| Sick leave with `end_date` earlier than the business date minus 7 days | `end_date` |
+| More than 4 inclusive days and the reason is empty after trimming | `reason` |
+| Inclusive overlap with the user's own `PENDING` or `APPROVED` leave, of either type | `non_field_errors` |
+| The days exceed the available quota for that type and leave year | `non_field_errors` |
+
+Details:
+
+- Sick leave ending exactly 7 days ago is allowed, and its start may be earlier.
+  Future Sick leave is allowed.
+- Four days need no reason; five days do.
+- Date, type and reason business errors are collected before overlap. Overlap is
+  then reported before quota, matching the #10 leave model. Do not promise to
+  report every independent error in one response.
+- A missing date over HTTP is caught by the serializer under its own key. The
+  rules helper's missing-date fallback is not the normal HTTP path.
+- An empty `{}` `PATCH` is allowed but still revalidates the merged application.
+
+### Reservations
+
+- `PENDING` and `APPROVED` leave reserve all of their days. `REJECTED` and
+  `CANCELLED` leave reserve none.
+- An edit excludes its own row from both the overlap check and the quota check.
+- Changing the type or year releases the old reservation and reserves the new one
+  in one atomic step.
+- Approval keeps the reservation. Rejection and cancellation release it once.
+- Totals derived from records are valid. Do not add a second ledger that
+  double-charges them.
+
+### Calendar-year accounting
+
+The client fixes quotas per calendar year and excludes cross-year periods. Which
+target years are allowed stays open. The team default for #10, #11 and #13 is to
+allow any single-year period that passes the date rules, with no current-year-only
+restriction.
+
+- Charge the period's calendar year.
+- Annual availability is 12 minus that year's reserved annual days. Sick
+  availability is 14 minus that year's reserved sick days.
+- Elapsed Approved days stay reserved in their leave year.
+- A 2027 record must not reduce the 2026 balance.
+
+The #10 leave model (B02.1 branch) currently sums all years. Request a small year
+argument or filter in its reservation helpers, passed in from the candidate
+period, and keep its other sound rules. Accepting the target year stays open with
+this explicit default, while per-calendar-year quota is already a client
+requirement.
+
+## Planned endpoints
+
+Every endpoint in this section is planned and not yet implemented. Paths are
+relative to `/api`. Every response from them, including errors, must send
+`Cache-Control: no-store`. The JSON file linked in each section has complete
+example exchanges.
+
+The **Errors** tables list only what is specific to the endpoint, and common
+errors also apply. A read endpoint changes nothing, so it has no refresh list.
+
+### `POST /leave-applications/`
+
+Create a leave application for the signed-in user.
+
+**Tickets:** #10, #11. **Used by:** `/requests/new` (#27); the result also shows
+in `/requests` (#25), `/dashboard` (#24) and the approval queue (#30).
+
+**Access:** Any signed-in user, including the Approver. It creates only the
+viewer's own application, and a supplied `applicant` is ignored. There is no
+target record, so ownership denial and a missing-record 404 do not apply.
+
+**Request:** `type`, `start_date`, `end_date` and optional `reason`, with the
+requiredness in [Create and edit fields](#create-and-edit-fields) and every rule
+in [Validation rules](#validation-rules). No query fields.
+
+**Success:** 201 `{"data": Leave}`. The leave is `PENDING`, `approval_comment`
+is `""`, the timestamps are current and both action flags are true. It reserves
+the quota for its type and year.
+
+**Errors:**
+
+| Status | Code | When | Field key |
+| --- | --- | --- | --- |
+| 403 | `not_authenticated` | No session | None |
+| 400 | `validation_error` | Any create rule fails | `type`, `start_date`, `end_date`, `reason` or `non_field_errors`, per the validation table |
+
+There is no `state_conflict` on create. Common errors also apply.
+
+**After success, refresh:** dashboard, leave history, the new application, the
+approval queue and the staff leave records.
+
+**Example file:** [leave-applications.create.json](../contract/leave-applications.create.json)
+
+### `GET /leave-applications/`
+
+List the signed-in user's own leave history.
+
+**Tickets:** #17. **Used by:** `/requests` (#25) and the dashboard history
+(#24, #25).
+
+**Access:** Any signed-in user. The list is filtered to `applicant` equal to the
+viewer, including for the Approver. Other people's records are omitted, and
+private data is never sent for the browser to filter.
+
+**Request:** No body. There are no fields or supported filters. Optional status,
+type, year and date filters and pagination are deferred team proposals. Unknown
+query parameters are ignored and cannot widen ownership.
+
+**Success:** 200 `{"data": {"items": [Leave]}}`. The team default is all stored
+statuses and years, including `CANCELLED`. Empty history returns `items: []`.
+Ordering is `created_at` descending, then `id` descending.
+
+**Errors:**
+
+| Status | Code | When | Field key |
+| --- | --- | --- | --- |
+| 403 | `not_authenticated` | No session | None |
+
+There is no ownership 403 and no missing-object 404. Common errors also apply.
+
+**Example file:** [leave-applications.list.json](../contract/leave-applications.list.json)
+
+### `GET /leave-applications/{id}/`
+
+Read one of the signed-in user's own leave applications.
+
+**Tickets:** #17, with #13. **Used by:** the deep link `/requests/{id}/edit` (#28).
+
+**Access:** Signed in, and `IsOwner`. The record is looked up first, then
+ownership is checked. A record that exists but belongs to someone else returns
+403 `permission_denied`, including for the Approver. A missing record returns 404
+`not_found`. This preserves `IsOwner`.
+
+**Request:** Required positive integer path `id`. No body and no supported query
+fields.
+
+**Success:** 200 `{"data": Leave}` in any stored status. The edit page can explain
+that a final-state record is ineligible through the flags, instead of the API
+returning a false 404.
+
+**Errors:**
+
+| Status | Code | When | Field key |
+| --- | --- | --- | --- |
+| 403 | `not_authenticated` | No session | None |
+| 403 | `permission_denied` | The record belongs to another user, including when the viewer is the Approver | None |
+| 404 | `not_found` | The record does not exist | None |
+
+Common errors also apply.
+
+**Example file:** [leave-applications.get.json](../contract/leave-applications.get.json)
+
+### `PATCH /leave-applications/{id}/`
+
+Edit the signed-in user's own `PENDING` leave application.
+
+**Tickets:** #10, #13. **Used by:** `/requests/{id}/edit` (#28) and history (#25);
+the change also shows in `/dashboard` (#24), `/approvals` (#30) and `/records`
+(#31).
+
+**Access:** Signed in, and `IsOwner`. A record that exists but belongs to someone
+else returns 403 `permission_denied`, including for the Approver. A missing
+record returns 404 `not_found`. Ownership is checked before state.
+
+**Request:** Required positive integer `id`, and any of the editable fields and
+limits in [Create and edit fields](#create-and-edit-fields), with every rule in
+[Validation rules](#validation-rules) applied to the merged record.
+
+**State guard:** The record must still be `PENDING`. If it is now `APPROVED`,
+`REJECTED` or `CANCELLED`, the response is 409 `state_conflict`, and no data or
+reservation changes. After the body is parsed and access is checked, the state is
+checked before business validation. Edits of a `PENDING` record serialize and
+validate the latest merged row. This release has no version token and no
+same-state lost-update detection. This is how #13's rule that stale requests
+must not change a record is met: a request is refused when the record's current
+state no longer allows it, and a balance is never restored twice.
+
+**Success:** 200 `{"data": Leave}`, still `PENDING`. It preserves `id`,
+`applicant` and `created_at`, and updates `updated_at` and the accounting. An
+empty `{}` body still revalidates.
+
+**Errors:**
+
+| Status | Code | When | Field key |
+| --- | --- | --- | --- |
+| 403 | `not_authenticated` | No session | None |
+| 403 | `permission_denied` | The record belongs to another user, including when the viewer is the Approver | None |
+| 404 | `not_found` | The record does not exist | None |
+| 409 | `state_conflict` | The record is no longer `PENDING` | None |
+| 400 | `validation_error` | Any edit rule fails on the merged record | `type`, `start_date`, `end_date`, `reason` or `non_field_errors`, per the validation table |
+
+Common errors also apply.
+
+**After success, refresh:** dashboard, leave history, this application, the
+approval queue and the staff leave records.
+
+**Example file:** [leave-applications.update.json](../contract/leave-applications.update.json)
+
+### `POST /leave-applications/{id}/cancel/`
+
+Cancel the signed-in user's own leave application.
+
+**Tickets:** #13, #14. **Used by:** cancellation from `/requests` (#25) and the
+edit page (#28); the change also shows in `/dashboard` (#24), `/approvals` (#30)
+and `/records` (#31).
+
+**Access:** Signed in, and `IsOwner`. A record that exists but belongs to someone
+else returns 403 `permission_denied`, including for the Approver. A missing
+record returns 404 `not_found`. Ownership is checked before state.
+
+**Request:** Required positive integer `id`. No body; any body is ignored.
+
+**Cancellable when:** The record is cancellable at that moment, meaning it is
+`PENDING` at any date, or it is `APPROVED` with `start_date` after the business
+date. Anything else returns 409 `state_conflict`: the record is already
+`REJECTED` or `CANCELLED`, or it is `APPROVED` and starts today or earlier. A
+record that turned from `PENDING` to `APPROVED` with a future start between the
+read and the cancel is simply cancelled. Both cases restore the balance, so no
+guard against this is needed.
+
+**Success:** 200 `{"data": Leave}`, `CANCELLED`, with both flags false. Other
+fields are preserved except `updated_at`. The reservation is released once.
+Submission and backdating validation is not reapplied to cancellation.
+
+**Errors:**
+
+| Status | Code | When | Field key |
+| --- | --- | --- | --- |
+| 403 | `not_authenticated` | No session | None |
+| 403 | `permission_denied` | The record belongs to another user, including when the viewer is the Approver | None |
+| 404 | `not_found` | The record does not exist | None |
+| 409 | `state_conflict` | The record is already `REJECTED` or `CANCELLED`, or is `APPROVED` and starts today or earlier | None |
+
+There is no `validation_error`, because there is no body. Common errors also
+apply.
+
+**After success, refresh:** dashboard, leave history, this application, the
+approval queue and the staff leave records.
+
+**Example file:** [leave-applications.cancel.json](../contract/leave-applications.cancel.json)
+
+### `GET /approvals/`
+
+List every pending application for the Approver to decide.
+
+**Tickets:** #15. **Used by:** `/approvals` (#30).
+
+**Access:** Approver only. No session returns 403 `not_authenticated`, and Staff
+get 403 `permission_denied`. Other people's records are included on purpose.
+
+**Request:** No body. There are no fields or supported filters, and unknown
+query parameters are ignored.
+
+**Success:** 200 `{"data": {"items": [LeaveWithApplicant]}}` with all `PENDING`
+applications, of both types and all years, including the Approver's own. Empty
+returns `items: []`. `applicant_summary` always contains `id`, `name`,
+`staff_id` and `department`. Ordering is `start_date` ascending, then `id`
+ascending, matching the #10 leave model.
+
+**Errors:**
+
+| Status | Code | When | Field key |
+| --- | --- | --- | --- |
+| 403 | `not_authenticated` | No session | None |
+| 403 | `permission_denied` | The user is Staff | None |
+
+There is no missing-object 404. Common errors also apply.
+
+**Example file:** [approvals.list.json](../contract/approvals.list.json)
+
+### `POST /leave-applications/{id}/decision/`
+
+Approve or reject a pending leave application.
+
+**Tickets:** #15. **Used by:** `/approvals` (#30) and the dashboard refresh (#24);
+the change also shows in `/requests` (#25), the edit detail (#28) and `/records`
+(#31).
+
+**Access:** Approver only, for their own and others' records, including
+self-approval. No session returns 403 `not_authenticated`. Staff get 403
+`permission_denied` before any record lookup. For an authorized Approver, a
+missing record returns 404 `not_found`.
+
+**Request:** Required positive integer `id`, and:
+
+| Field | Rules |
+| --- | --- |
+| `decision` | Required string, `APPROVED` or `REJECTED`; no null |
+| `comment` | Optional string, trimmed, max 1000, default `""`; no null |
+
+Only these fields are writable. `approval_comment` is response-only. A leave
+longer than 4 days requires a nonempty trimmed `comment` for both approval and
+rejection, and an absent or blank one fails on `comment`. Up to 4 days may use
+`""`. No date, reason or quota changes are accepted.
+
+**State guard:** The record must still be `PENDING`. Any other status, or a
+repeated decision, returns 409 `state_conflict`. After the body is parsed and
+access is checked, the state is checked before the conditional comment rule.
+Submission date rules are not reapplied at decision time.
+
+**Success:** 200 `{"data": LeaveWithApplicant}` with the chosen status, the
+normalized `approval_comment`, a new `updated_at` and flags specific to the
+viewer. Approval keeps the reservation; rejection releases it once.
+
+**Errors:**
+
+| Status | Code | When | Field key |
+| --- | --- | --- | --- |
+| 403 | `not_authenticated` | No session | None |
+| 403 | `permission_denied` | The user is Staff | None |
+| 404 | `not_found` | The record does not exist | None |
+| 409 | `state_conflict` | The record is no longer `PENDING`, including a repeated decision | None |
+| 400 | `validation_error` | `decision` is missing or invalid | `decision` |
+| 400 | `validation_error` | `comment` is null or oversized | `comment` |
+| 400 | `validation_error` | The leave is longer than 4 days and the comment is absent or blank | `comment` |
+
+Common errors also apply.
+
+**After success, refresh:** dashboard, leave history, this application, the
+approval queue and the staff leave records.
+
+**Example file:** [leave-applications.decision.json](../contract/leave-applications.decision.json)
+
+### `GET /dashboard/`
+
+Show the signed-in user's own leave figures, plus the company's pending count for
+the Approver.
+
+**Tickets:** #17, #18. **Used by:** `/dashboard` (#24). The history list is
+fetched separately from `GET /leave-applications/` for #25, not embedded in a
+second shape.
+
+**Access:** Any signed-in user. The personal figures describe the viewer, even for
+the Approver. The company pending count is Approver-only. There is no selector
+for another person.
+
+**Request:** No body. There are no fields and no supported year parameter, and
+unknown query parameters are ignored.
+
+**Success:** 200 `{"data": Dashboard}`. Every field below is required except the
+role-conditional count, and the numeric fields are nonnegative integers.
+
+| Dashboard field | Exact definition |
+| --- | --- |
+| `business_date` | Current `YYYY-MM-DD` in `Asia/Hong_Kong`; team technical context for date-sensitive flags |
+| `year` | Integer, `business_date.year` |
+| `annual_leave_quota` | 12 for this year |
+| `annual_leave_balance` | 12 minus the sum of `days` over the viewer's `ANNUAL` `PENDING` or `APPROVED` records in `year`; full periods, future or elapsed; excludes `REJECTED`, `CANCELLED` and all other years |
+| `sick_days_taken` | Team default awaiting #17 confirmation: elapsed `APPROVED` `SICK` dates in `year`, from `max(start_date, Jan 1)` through `min(end_date, business_date, Dec 31)`, inclusive if nonempty; `PENDING`, `REJECTED`, `CANCELLED` and future days contribute zero |
+| `pending_application_count` | Approver only: all `PENDING` records across applicants, types and years, including the Approver's own; equals the queue length in the same database snapshot. Omit it for Staff, not null or a zero placeholder |
+
+Sick days taken differs from quota reservation. Pending Sick leave reserves its
+full period but contributes zero taken days. The profile gets the 14-day Sick
+quota from the account, so no extra Sick-balance dashboard field is required. The
+dashboard and the queue can differ when read at different times around a write.
+Do not use the #10 leave model's all-year `reserved_days()` unchanged for this
+balance.
+
+**Errors:**
+
+| Status | Code | When | Field key |
+| --- | --- | --- | --- |
+| 403 | `not_authenticated` | No session | None |
+
+There is no validation error and no missing-object 404. Common errors also apply.
+
+**Example file:** [dashboard.get.json](../contract/dashboard.get.json)
+
+### `GET /staff-leave/?date=YYYY-MM-DD`
+
+List every leave record that covers one date, for the Approver.
+
+**Tickets:** #18. **Used by:** `/records` (#31).
+
+**Access:** Approver only. No session returns 403 `not_authenticated`, and Staff
+get 403 `permission_denied` before the query is validated. All applicants,
+including the Approver, are in scope, with no ownership restriction.
+
+**Request:** No body. The query `date` is required and must be exactly one
+nonblank, real `YYYY-MM-DD` string. A missing, empty, repeated, malformed or
+impossible date returns 400 `validation_error` on `date`. Past, today, future
+and other-year dates are allowed. There are no other supported filters, and
+unknown query parameters are ignored.
+
+**Success:** 200 `{"data": {"date": date, "items": [LeaveWithApplicant]}}`,
+matching `start_date <= date <= end_date`. Records are selected by leave date, not
+submission date. The team default, awaiting #18 and #31 confirmation, is all
+stored statuses, including `REJECTED` and `CANCELLED`, so this query is not an
+Approved-only attendance list. No matches returns `items: []`. Ordering is
+`start_date` ascending, then `id` ascending.
+
+**Errors:**
+
+| Status | Code | When | Field key |
+| --- | --- | --- | --- |
+| 403 | `not_authenticated` | No session | None |
+| 403 | `permission_denied` | The user is Staff | None |
+| 400 | `validation_error` | `date` is missing, empty, repeated, malformed or impossible | `date` |
+
+A valid date with no matches is not a 404. Common errors also apply.
+
+**Example file:** [staff-leave.list.json](../contract/staff-leave.list.json)
 
 ## Business writes and SQLite
 
-Use `core.transactions.business_write()` (implemented) as the outermost write boundary.
-It uses Django `atomic(durable=True)` and SQLite `IMMEDIATE` mode, with a bounded
-five-second lock wait. Read current state and validate ownership, dates, overlap,
-quota and status **inside** this boundary. Save the application and its accounting
-effect together. On exception, roll back the whole operation.
+Use `core.transactions.business_write()` (implemented) as the outermost write
+boundary. It uses Django `atomic(durable=True)` and SQLite `IMMEDIATE` mode, with
+a bounded five-second lock wait. Read the current state, and validate ownership,
+dates, overlap, quota and status, **inside** this boundary. Save the application
+and its accounting effect together. On an exception, roll back the whole
+operation.
 
-Only a successful conditional transition can adjust a reservation. Approval
-retains the submitted reservation; rejection and eligible cancellation restore
-it once. Editing accounts for the old reservation, including a leave-type change.
-Do not use `select_for_update()` as a SQLite lock, calculate from stale frontend
-data, rely on button disabling, or silently retry failed mutations.
+Only a successful conditional transition can adjust a reservation. Approval keeps
+the submitted reservation; rejection and eligible cancellation restore it once.
+Editing accounts for the old reservation, including a leave-type change.
+
+Do not:
+
+- use `select_for_update()` as a SQLite lock;
+- calculate from stale frontend data;
+- rely on button disabling;
+- silently retry failed mutations.
 
 This contract establishes the pattern, not a finished leave implementation.
 Feature tests must verify the real model with separate connections to a temporary
-file-backed database: no overspending, no competing overlaps, one-time restoration,
-conflicting decisions and rollback. A database-busy response is a controlled
-failure, not permission to continue outside the transaction.
+file-backed database. They must cover no overspending, no competing overlaps,
+one-time restoration, conflicting decisions and rollback. A database-busy
+response is a controlled failure, not permission to continue outside the
+transaction.
 
-## Open product interpretations
+## Open product interpretations and working defaults
 
-- Cross-calendar-year applications are outside scope. The allowed target year(s)
-  within single-year periods have not been confirmed; do not silently add a
-  current-year-only restriction. Record the chosen handling in #10.
-- `sick_days_taken` needs an agreed definition in #17. It is distinct from the
-  sick-quota reservation made on submission; that reservation applies to Pending
-  leave as well as Approved leave.
-- Which statuses appear in date-based staff records is unresolved. Returning all
-  matching stored statuses is a proposal, not a client clarification. Settle it
-  in #18 and use the same scope in #31.
-- Personal history's treatment of Cancelled records must be recorded in #17.
-  Showing all stored statuses is a proposal, not an additional client requirement.
+These defaults let both teams build the same behaviour. They are not client
+clarifications and stay open until the named owners resolve them.
+
+| Question | Explicit working default | Affected tickets |
+| --- | --- | --- |
+| Allowed target year | Any single year passing the date rules; charge that year, with no current-year-only restriction | #10, #11, #13, #14, #17, #24, #27, #28 |
+| Sick days taken | Approved elapsed days through the business date in that year | #17, #24 |
+| Cancelled personal history | Include all stored statuses and years | #17, #25 |
+| Date-record status scope | All stored statuses, including Rejected and Cancelled | #18, #31 |
+
+Other team technical proposals are the owner detail `GET`, `applicant_summary`,
+the action flags, the exact ordering, the deferred history filters, the dashboard
+`business_date` and `year`, strict canonical date input, and the JSON examples.
+They support existing screens and rules, not new client features. No half days,
+uploads, holidays, carry-over, notifications, account deletion, multiple
+Approvers or self-service profile editing are added.
+
+## Changing this contract
+
+The step-by-step procedure is in
+[the change-the-contract playbook](../playbooks/change-the-contract.md). The rules
+are:
+
+1. **One source of truth.** Read the Full Spec and the implementation first. This
+   contract is the interface source of truth, and code and contract must not
+   silently diverge. When a sound backend implementation differs from the
+   contract, prefer updating the contract.
+2. **Bring evidence.** Propose the exact request, response and rule changes with
+   evidence: a Full Spec item, an existing code path or a test. Identify every
+   affected endpoint and its owning and consuming tickets. Label open
+   interpretations and proposed defaults.
+3. **Ride along with the ticket.** A contract change goes in the ticket PR that
+   needs it, not in a separate PR. That PR updates this file, the affected JSON
+   examples, the examples README when its demo world or format changes, and the
+   changelog. Add the `api-contract` label so contract changes are easy to find.
+   Mocks and tests must use the same revision.
+4. **Classify the change.**
+
+   | Kind | Examples |
+   | --- | --- |
+   | Additive: existing clients stay valid | An optional response field |
+   | Breaking | A required request field; a rename or removal; a type change; stricter validation; a permission change; an error code or key change; a default filter or ordering change; a changed accounting meaning |
+
+5. **Mention the owners.** In the PR description, @mention the owners of the
+   affected tickets listed in the endpoint sections and say what changes for
+   them. A breaking change needs an OK from the affected owner on the other side
+   before it merges.
+6. **Raise it early.** If the other side needs the change before your ticket is
+   finished, open your PR as a draft with the contract change first, so they can
+   build on it.
+7. **Publish only when asked.** Opening the PR, adding labels and mentioning
+   people happen only when the teammate asks for them.
 
 ## References
 
-- [Django session authentication and CSRF](https://www.django-rest-framework.org/api-guide/authentication/#sessionauthentication)
-- [Custom user model before first migration](https://docs.djangoproject.com/en/5.2/topics/auth/customizing/#using-a-custom-user-model-when-starting-a-project)
-- [Django SQLite transaction behaviour](https://docs.djangoproject.com/en/5.2/ref/databases/#transactions-behavior)
-- [HeroUI v3 quick start](https://heroui.com/en/docs/react/getting-started/quick-start)
-- [TanStack Query invalidation](https://tanstack.com/query/latest/docs/framework/react/guides/query-invalidation)
+- Full Spec mapping: item 1 is auth and accounts; 2 is account and profile; 3 is
+  dashboard and history; 4 is create, detail, edit, cancel and the shared rules; 5
+  is the approval queue and decision; 6 is staff leave records by date. Later
+  client clarifications override earlier text.
+- Implemented code: `core/errors.py`, `core/transactions.py`,
+  `accounts/permissions.py`, the `accounts` serializers and views, and
+  `config/urls.py`.
+- Leave model and rules: the B02.1 branch (`feature/B02.1-leave-storage-rules`),
+  with its model, rules, serializer and tests. These are not an implemented leave
+  API.
+- [Examples and fixed demo world](../contract/README.md)
+- [Session authentication](https://www.django-rest-framework.org/api-guide/authentication/#sessionauthentication)
+- [SQLite transactions](https://docs.djangoproject.com/en/5.2/ref/databases/#transactions-behavior)
+
+## Changelog
+
+### 2026-11-03
+
+Additive for the planned endpoints; clarifications only for the implemented ones.
+Affects #10, #11, #13, #14, #15, #17, #18 and #22, #24, #25, #27, #28, #30, #31.
+
+Complete the planned leave, approval, dashboard and staff leave record interfaces,
+with an owner detail `GET`, state guards, field-level errors, per-calendar-year
+accounting and reusable JSON examples. Cancellation takes no body, common
+protocol errors are documented once, and each write endpoint lists what the
+frontend must refresh. The implemented transport, auth and account behaviour is
+unchanged, with the documented name ordering, cache and seed guarantees
+corrected.
