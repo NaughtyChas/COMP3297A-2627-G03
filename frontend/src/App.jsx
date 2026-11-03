@@ -1,4 +1,5 @@
 import { Button } from '@heroui/react'
+import SessionAccounts from './features/accounts/SessionAccounts'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense } from 'react'
 import { Outlet, Route, Routes } from 'react-router'
@@ -20,6 +21,10 @@ const SignInPreview = import.meta.env.DEV
 
 const SessionPreview = import.meta.env.DEV
   ? lazy(() => import('./features/auth/SessionPreview'))
+  : null
+
+const AccountsPreview = import.meta.env.DEV
+  ? lazy(() => import('./features/accounts/AccountsPreview'))
   : null
 
 /**
@@ -62,9 +67,17 @@ export default function App() {
   return (
     <div data-app-ready>
       <Routes>
+        {import.meta.env.DEV && (
+          <Route path={previewPaths.accounts} element={
+            <Suspense fallback={<p role="status">Loading preview…</p>}>
+              <AccountsPreview />
+            </Suspense>
+          } />
+        )}
         <Route element={<SessionProvider><Outlet /></SessionProvider>}>
           <Route path={appPaths.signIn} element={<SessionSignIn />} />
           <Route path={appPaths.profile} element={<SessionProfile />} />
+          <Route path={appPaths.accounts} element={<SessionAccounts />} />
         </Route>
         {import.meta.env.DEV && (
           <Route path="/_dev/session/*" element={
