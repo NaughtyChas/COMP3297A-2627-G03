@@ -208,11 +208,19 @@ export default function AppShell({
     closeDrawer()
   }, [pathname, closeDrawer])
 
-  // A drawer left open must not outlive the layout that needs it.
+  // The drawer exists only in the narrow layout. Unmounting it on wider screens
+  // removes an open drawer at once instead of waiting on its exit animation.
+  const [isDesktop, setIsDesktop] = useState(
+    () => typeof window !== 'undefined' && Boolean(window.matchMedia?.(desktopQuery).matches),
+  )
   useEffect(() => {
     const query = window.matchMedia?.(desktopQuery)
     if (!query) return undefined
-    const onChange = event => { if (event.matches) closeDrawer() }
+    const onChange = event => {
+      setIsDesktop(event.matches)
+      if (event.matches) closeDrawer()
+    }
+    setIsDesktop(query.matches)
     query.addEventListener('change', onChange)
     return () => query.removeEventListener('change', onChange)
   }, [closeDrawer])
@@ -227,7 +235,7 @@ export default function AppShell({
       <div className="app-column">
         <header className="app-topbar">
           {/* Only the menu button should inherit the drawer's press handler and ID. */}
-          {user && (
+          {user && !isDesktop && (
             <Drawer state={drawer}>
               <Drawer.Trigger
                 className={`app-menu-button ${buttonVariants({ isIconOnly: true, variant: 'ghost' })}`}
