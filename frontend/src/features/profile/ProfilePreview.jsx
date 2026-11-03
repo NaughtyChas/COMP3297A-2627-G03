@@ -1,5 +1,7 @@
 import { Link, useSearchParams } from 'react-router'
 
+import AppShell from '../../app/AppShell'
+import { previewPaths } from '../../app/routes'
 import ProfilePage from './ProfilePage'
 
 // Development-only fixture. This is not a real account or authentication flow.
@@ -24,7 +26,11 @@ export default function ProfilePreview() {
     : state === 'signed-out' ? { code: 'not_authenticated' } : undefined
 
   return (
-    <>
+    <AppShell
+      user={state === 'loading' || error ? null : sampleUser}
+      isPending={state === 'loading'}
+      navigation={[{ label: 'My profile', to: previewPaths.profile, end: true }]}
+    >
       <aside className="profile-preview-tools">
         <p>Development preview · Fictional sample data</p>
         <nav aria-label="Preview states">
@@ -40,6 +46,6 @@ export default function ProfilePreview() {
         error={error}
         onRetry={() => setParams({ state: 'ready' })}
       />
-    </>
+    </AppShell>
   )
 }
