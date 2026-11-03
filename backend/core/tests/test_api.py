@@ -2,9 +2,12 @@
 
 from unittest.mock import patch
 
+from django.core.exceptions import ValidationError
 from django.db import OperationalError
 from django.test import TestCase
 from rest_framework.test import APIClient
+
+from core.errors import exception_handler
 
 
 class FoundationApiTests(TestCase):
@@ -40,6 +43,22 @@ class FoundationApiTests(TestCase):
                     "code": "not_found",
                     "message": "The requested API endpoint does not exist.",
                     "fields": {},
+                }
+            },
+        )
+
+    def test_model_validation_errors_use_the_shared_error_shape(self):
+        response = exception_handler(
+            ValidationError({"email": "User with this Email already exists."}), {}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.data,
+            {
+                "error": {
+                    "code": "validation_error",
+                    "message": "Check the submitted fields.",
+                    "fields": {"email": ["User with this Email already exists."]},
                 }
             },
         )

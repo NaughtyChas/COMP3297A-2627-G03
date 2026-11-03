@@ -30,8 +30,10 @@ of product requirements. Implementation choices below are team conventions.
   403 with `permission_denied` for a denied role/ownership, and 403 with
   `csrf_failed` for CSRF rejection. Invalid login credentials return 401 with
   `invalid_credentials`. No JWT, browser token storage or separate CORS API is used.
-- #7 should limit login attempts per client IP. Excess requests return 429
-  `throttled` with `Retry-After`; the client does not automatically retry.
+- Login attempts are limited per client IP (`REMOTE_ADDR`), 10 per minute by
+  default (`LOGIN_THROTTLE_RATE`). Every attempt counts, successful or not.
+  Excess requests return 429 `throttled` with `Retry-After`; the client does not
+  automatically retry.
 - Validation errors: 400 `validation_error`; missing resource: 404 `not_found`;
   stale business state: planned 409 `state_conflict`; contention timeout: 503
   `database_busy`. Writes are never automatically retried. Re-read state after
@@ -46,15 +48,19 @@ of product requirements. Implementation choices below are team conventions.
 
 Any other `/api` path returns 404 `not_found` in the shared error shape.
 
-## Planned authentication interfaces
+## Implemented authentication endpoints
 
-These are agreed shapes, **not implemented endpoints**.
+| Method and path, relative to `/api` | Access | Result |
+| --- | --- | --- |
+| `POST /auth/login/` | Public + CSRF | Body `{email, password}`; current-user object and session cookie; no-store. Unknown email, wrong password and inactive accounts all return 401 `invalid_credentials`; missing fields return 400 `validation_error` |
+| `GET /auth/me/` | Signed in | Current-user object; no-store |
+| `POST /auth/logout/` | CSRF | Flush session, expire session cookie; 204, including when already signed out |
 
-| Ticket | Method and path | Access | Result |
-| --- | --- | --- | --- |
-| #7 | `POST /auth/login/` | Public + CSRF | Body `{email, password}`; current-user object and session cookie; 401 `invalid_credentials` on failure |
-| #7 | `GET /auth/me/` | Signed in | Current-user object; no-store |
-| #7 | `POST /auth/logout/` | CSRF | Flush session, expire session cookie; 204, including when already signed out |
+Email matching ignores case and surrounding spaces. Backend tickets protect
+their endpoints with `accounts.permissions`: `IsApprover` allows only the
+Approver, and `IsOwner` compares an object's owner foreign key (the view's
+`owner_field`, default `applicant`) with the signed-in user. `IsOwner` checks
+single objects only; list endpoints filter by the signed-in user themselves.
 
 Current user, with example values:
 
@@ -75,14 +81,83 @@ Current user, with example values:
 }
 ```
 
-The foundation's `accounts.User` provides `id`, `email` and `role` only.
-#6 adds `name`, `birthday`, `staff_id`, `department` and `year_joined` as
-required fields, the fixed 12/14-day entitlements, case-insensitive email
-uniqueness, the single-Approver rule and repeatable initial Approver provisioning.
+`accounts.User` (#6) stores `email`, `name`, `birthday`, `staff_id`,
+`department` and `year_joined`, all required, plus `role` and the fixed
+`annual_leave_quota` (12) and `sick_leave_quota` (14). The integer `id` is the
+stable identity; leave records reference it, so editing an email keeps them
+linked. Email is unique regardless of case. The database allows at most one Approver,
+and the model refuses to demote, deactivate or delete that account, so exactly
+one Approver exists at all times. `QuerySet.update()` and raw SQL skip the model guards;
+the database constraints still hold. `User.save()` runs model validation, and the
+shared error handler returns its failures as 400 `validation_error` with `fields`.
+`manage.py seed_approver` creates the single Approver from `APPROVER_*`
+settings on deployment and does nothing once an Approver exists.
 Roles are `STAFF` and `APPROVER`; both can use staff features. Quotas are fixed,
 not editable account fields. Email is normalized to lowercase. `staff_id`
 uniqueness was not specified by the client. Never expose a password/hash,
 session identifier or Django administrative flags.
+
+## Implemented account-management endpoints
+
+Approver-only, using `accounts.permissions.IsApprover`. `IsOwner` does not apply:
+these endpoints manage other people's accounts, so the list is deliberately
+unfiltered. A request without a session gets 403 `not_authenticated`, and Staff
+get 403 `permission_denied`. Writes need the CSRF token. Responses are `no-store`.
+
+| Method and path, relative to `/api` | Result |
+| --- | --- |
+| `GET /accounts/` | `data.items`: every account, including the Approver, ordered by name then `id` |
+| `GET /accounts/{id}/` | `data`: one account; 404 `not_found` if it does not exist |
+| `POST /accounts/` | 201 `data`: the new Staff account |
+| `PATCH /accounts/{id}/` | `data`: the updated account |
+
+Account objects have the same shape as the current user. The list returns full
+objects so an edit form needs no second request. There is no `PUT` or `DELETE`.
+
+Request fields are `email`, `name`, `birthday`, `staff_id`, `department`,
+`year_joined` and `password`:
+
+```json
+{
+  "email": "new.staff@example.com",
+  "name": "New Staff",
+  "birthday": "1996-07-08",
+  "staff_id": "S100",
+  "department": "Finance",
+  "year_joined": 2025,
+  "password": "chosen-by-the-approver"
+}
+```
+
+- `POST` requires all seven. `PATCH` accepts any subset, including an empty
+  body, but a supplied field cannot be blank or null.
+- `birthday` must be strictly `YYYY-MM-DD` and before the business date.
+  `year_joined` must be between 1900 and the business year.
+- `email` is lowercased and unique ignoring case. Editing it keeps the account's
+  `id`, so earlier leave stays attached.
+- `id`, `role`, the 12/14-day entitlements and Django administrative flags are
+  never writable. If a request includes them they are ignored, not rejected.
+  `POST` always creates a Staff account.
+- Problems return 400 `validation_error` with `fields` keyed by field name,
+  including `password` for a rejected password.
+
+### Initial password
+
+The Approver chooses the initial password when creating an account and gives it
+to the staff member outside the application. There is no email delivery, public
+registration, forced change at first sign-in, self-service password change or
+forgotten-password flow in this release. To reset a password, the Approver sends
+`PATCH /accounts/{id}/` with a new `password`.
+
+Passwords pass Django's configured validators, checked against the account's
+new email, name and staff ID (`AUTH_PASSWORD_VALIDATORS`), and are stored
+hashed. They are never returned. Changing a password ends that account's other
+sessions; when the Approver changes their own, they stay signed in.
+
+### One Approver at all times
+
+The API has no role field and no delete. The model rejects demoting,
+deactivating or deleting the Approver and rejects a second one.
 
 ## Planned feature interfaces
 
@@ -90,9 +165,6 @@ These paths and shapes are agreed starting points, **not implemented endpoints**
 
 | Ticket | Endpoint | Initial request/result |
 | --- | --- | --- |
-| #8 | `GET /accounts/` | Approver-only; `data.items` contains account summaries |
-| #8 | `POST /accounts/` | Six mandatory personal fields plus `password`; create Staff only |
-| #8 | `PATCH /accounts/{id}/` | Approver-only; changed personal fields, optional new `password`; preserve identity, role and quotas |
 | #11 | `POST /leave-applications/` | `{type, start_date, end_date, reason}`; create the signed-in user's Pending record |
 | #17 | `GET /leave-applications/` | Own history; `data.items` contains leave objects |
 | #13 | `PATCH /leave-applications/{id}/` | Own Pending application; same editable fields and rules as submission |

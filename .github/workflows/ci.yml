@@ -41,13 +41,22 @@ jobs:
       - name: Configure a disposable runtime
         run: |
           secret="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          approver_password="$(python -c 'import secrets; print(secrets.token_urlsafe(24))')"
           echo "::add-mask::$secret"
+          echo "::add-mask::$approver_password"
           {
             echo "DJANGO_SECRET_KEY=$secret"
             echo "DJANGO_DEBUG=false"
             echo "DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1"
             echo "DJANGO_CSRF_TRUSTED_ORIGINS=http://127.0.0.1:4173"
             echo "SQLITE_PATH=$RUNNER_TEMP/leaveflow-smoke.sqlite3"
+            echo "APPROVER_EMAIL=ci-approver@example.com"
+            echo "APPROVER_PASSWORD=$approver_password"
+            echo "APPROVER_NAME=CI Approver"
+            echo "APPROVER_BIRTHDAY=1980-05-06"
+            echo "APPROVER_STAFF_ID=CI001"
+            echo "APPROVER_DEPARTMENT=CI"
+            echo "APPROVER_YEAR_JOINED=2010"
           } >> "$GITHUB_ENV"
       - name: Install locked backend dependencies
         working-directory: backend
@@ -85,6 +94,7 @@ jobs:
         run: |
           uv sync --locked --no-dev
           uv run --no-dev manage.py migrate --noinput
+          uv run --no-dev manage.py seed_approver
           uv run --no-dev manage.py collectstatic --noinput
       - name: Test production source startup through Waitress
         working-directory: frontend
@@ -126,9 +136,12 @@ jobs:
           import { randomBytes } from 'node:crypto'
           import { readFileSync, writeFileSync } from 'node:fs'
           const secret = randomBytes(48).toString('base64url')
+          const approverPassword = randomBytes(24).toString('base64url')
           console.log(`::add-mask::${secret}`)
+          console.log(`::add-mask::${approverPassword}`)
           writeFileSync('.env.docker', readFileSync('.env.docker.example', 'utf8')
-            .replace(/^DJANGO_SECRET_KEY=$/m, `DJANGO_SECRET_KEY=${secret}`))
+            .replace(/^DJANGO_SECRET_KEY=$/m, `DJANGO_SECRET_KEY=${secret}`)
+            .replace(/^APPROVER_PASSWORD=$/m, `APPROVER_PASSWORD=${approverPassword}`))
           JS
       - name: Build and start the container
         run: docker compose up --build -d --wait --wait-timeout 180

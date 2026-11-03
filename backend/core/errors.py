@@ -1,9 +1,11 @@
 """One JSON error envelope for DRF, CSRF middleware and database contention."""
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import OperationalError
 from django.http import JsonResponse
 from rest_framework import exceptions
 from rest_framework.response import Response
+from rest_framework.serializers import as_serializer_error
 from rest_framework.views import exception_handler as drf_exception_handler
 
 
@@ -29,6 +31,9 @@ def exception_handler(exc, context):
             error_body("database_busy", "The service is busy. Please try again."),
             status=503,
         )
+    # Model full_clean() raises Django's ValidationError; report it like DRF's.
+    if isinstance(exc, DjangoValidationError):
+        exc = exceptions.ValidationError(as_serializer_error(exc))
     response = drf_exception_handler(exc, context)
     if response is None:
         return None
