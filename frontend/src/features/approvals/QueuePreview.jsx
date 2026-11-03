@@ -2,9 +2,10 @@ import { useRef } from 'react'
 import PendingQueue from './PendingQueue'
 
 const fixtures = [
-  { id: 12, applicant_id: 2, applicantName: 'Alex Morgan', start_date: '2026-11-03', end_date: '2026-11-06', days: 4, type: 'ANNUAL', reason: 'Family trip' },
-  { id: 16, applicant_id: 1, applicantName: 'Taylor Lee', start_date: '2026-11-03', end_date: '2026-11-07', days: 5, type: 'ANNUAL', reason: 'Family visit' },
-  { id: 15, applicant_id: 3, applicantName: 'Jordan Hill', start_date: '2026-11-10', end_date: '2026-11-11', days: 2, type: 'SICK', reason: '' },
+  { id: 106, applicant: 2, applicant_summary: { name: 'Alice Chan', staff_id: 'S101', department: 'Engineering' }, start_date: '2026-10-24', end_date: '2026-10-26', days: 3, type: 'SICK', reason: '' },
+  { id: 110, applicant: 1, applicant_summary: { name: 'Kevin Lau', staff_id: 'A001', department: 'Management' }, start_date: '2026-11-05', end_date: '2026-11-05', days: 1, type: 'ANNUAL', reason: '' },
+  { id: 101, applicant: 2, applicant_summary: { name: 'Alice Chan', staff_id: 'S101', department: 'Engineering' }, start_date: '2026-11-10', end_date: '2026-11-12', days: 3, type: 'ANNUAL', reason: '' },
+  { id: 107, applicant: 3, applicant_summary: { name: 'Brian Wong', staff_id: 'S102', department: 'Operations' }, start_date: '2026-11-16', end_date: '2026-11-20', days: 5, type: 'ANNUAL', reason: 'Family trip.' },
 ]
 
 export default function QueuePreview() {

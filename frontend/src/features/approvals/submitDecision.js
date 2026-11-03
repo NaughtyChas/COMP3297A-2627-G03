@@ -9,6 +9,9 @@ export async function submitDecision({ id, days }, decision, comment = '', reque
   }
 
   const trimmedComment = comment.trim()
+  if (trimmedComment.length > 1000) {
+    throw new Error('Enter a comment of 1000 characters or fewer.')
+  }
   if (days > 4 && !trimmedComment) {
     throw new Error('Enter a comment for leave longer than 4 days.')
   }

@@ -5,10 +5,12 @@ export const appPaths = {
   dashboard: '/dashboard',
   profile: '/profile',
   accounts: '/accounts',
+  approvals: '/approvals',
 }
 
 export const previewPaths = {
   profile: '/_dev/profile',
   signIn: '/_dev/sign-in',
   accounts: '/_dev/accounts',
+  approvals: '/_dev/approvals',
 }

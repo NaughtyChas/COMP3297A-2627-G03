@@ -23,4 +23,10 @@ describe.each(['APPROVED', 'REJECTED'])('%s decision', decision => {
       method: 'POST', body: { decision, comment: 'Cover confirmed.' },
     })
   })
+
+  it('blocks comments longer than the contract limit', async () => {
+    await expect(submitDecision({ id: 7, days: 4 }, decision, 'a'.repeat(1001)))
+      .rejects.toThrow(/1000 characters/)
+    expect(apiRequest).not.toHaveBeenCalled()
+  })
 })

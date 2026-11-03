@@ -40,6 +40,7 @@ export function AuthenticatedLayout({ children }) {
       navigation={[
         { label: 'My profile', to: paths.profile, end: true },
         ...(paths.accounts ? [{ label: 'Accounts', to: paths.accounts, end: true, roles: ['APPROVER'] }] : []),
+        ...(paths.approvals ? [{ label: 'Approvals', to: paths.approvals, end: true, roles: ['APPROVER'] }] : []),
       ]}
       accountActions={<Button variant="secondary" size="sm" onPress={signOut}>Sign out</Button>}
     >

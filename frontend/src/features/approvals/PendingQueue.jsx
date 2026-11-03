@@ -1,18 +1,30 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryKeys } from '../../api/query'
 import DecisionForm from './DecisionForm'
 
 export default function PendingQueue({ viewerId, loadQueue, request }) {
   const [notice, setNotice] = useState('')
+  const client = useQueryClient()
   const queue = useQuery({
-    queryKey: ['users', viewerId, 'approvals'],
+    queryKey: queryKeys.approvals(viewerId),
     queryFn: ({ signal }) => loadQueue(signal),
   })
 
   async function afterDecision(id, decision) {
     const result = decision === 'APPROVED' ? 'approved' : 'rejected'
     setNotice(`Application #${id} ${result}.`)
+    await Promise.all([
+      queue.refetch(),
+      client.invalidateQueries({ queryKey: queryKeys.dashboard(viewerId) }),
+    ])
+  }
+
+  async function afterFailure(error) {
+    if (!['state_conflict', 'not_found'].includes(error.code)) return false
+    setNotice('That application is no longer pending. The queue was refreshed.')
     await queue.refetch()
+    return true
   }
 
   return <section aria-label="Pending queue">
@@ -25,11 +37,13 @@ export default function PendingQueue({ viewerId, loadQueue, request }) {
       <p>{queue.data.length} pending</p>
       {queue.data.length === 0 && <p>No pending applications.</p>}
       {queue.data.map(application => <section key={application.id} aria-label={`Application #${application.id}`}>
-        <h3>{application.applicantName}{application.applicant_id === viewerId && ' (You)'}</h3>
+        <h3>{application.applicant_summary.name}{application.applicant === viewerId && ' (You)'}</h3>
+        <p>{application.applicant_summary.staff_id} · {application.applicant_summary.department}</p>
         <p>{application.type} · {application.start_date} – {application.end_date} · {application.days} days</p>
         <p>Reason: {application.reason || 'None provided'}</p>
         <DecisionForm application={application} request={request}
-          onSaved={decision => afterDecision(application.id, decision)} />
+          onSaved={decision => afterDecision(application.id, decision)}
+          onFailure={afterFailure} />
       </section>)}
     </>}
   </section>

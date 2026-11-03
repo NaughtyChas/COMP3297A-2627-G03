@@ -1,5 +1,6 @@
 import { Button } from '@heroui/react'
 import SessionAccounts from './features/accounts/SessionAccounts'
+import SessionApprovals from './features/approvals/SessionApprovals'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense } from 'react'
 import { Outlet, Route, Routes } from 'react-router'
@@ -71,7 +72,7 @@ export default function App() {
   return (
     <div data-app-ready>
       <Routes>
-        {ApprovalPreview && <Route path="/_dev/approvals" element={<Suspense fallback={<p role="status">Loading preview…</p>}><ApprovalPreview /></Suspense>} />}
+        {ApprovalPreview && <Route path={previewPaths.approvals} element={<Suspense fallback={<p role="status">Loading preview…</p>}><ApprovalPreview /></Suspense>} />}
         {import.meta.env.DEV && (
           <Route path={previewPaths.accounts} element={
             <Suspense fallback={<p role="status">Loading preview…</p>}>
@@ -83,6 +84,7 @@ export default function App() {
           <Route path={appPaths.signIn} element={<SessionSignIn />} />
           <Route path={appPaths.profile} element={<SessionProfile />} />
           <Route path={appPaths.accounts} element={<SessionAccounts />} />
+          <Route path={appPaths.approvals} element={<SessionApprovals />} />
         </Route>
         {import.meta.env.DEV && (
           <Route path="/_dev/session/*" element={
