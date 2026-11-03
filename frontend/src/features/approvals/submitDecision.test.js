@@ -13,7 +13,9 @@ describe.each(['APPROVED', 'REJECTED'])('%s decision', decision => {
   })
 
   it.each(['', ' \t\n '])('blocks five days with a blank comment', async comment => {
-    await expect(submitDecision({ id: 7, days: 5 }, decision, comment)).rejects.toThrow(/Enter a comment/)
+    await expect(submitDecision({ id: 7, days: 5 }, decision, comment)).rejects.toMatchObject({
+      status: 400, code: 'validation_error', message: expect.stringMatching(/Enter a comment/),
+    })
     expect(apiRequest).not.toHaveBeenCalled()
   })
 
@@ -26,7 +28,9 @@ describe.each(['APPROVED', 'REJECTED'])('%s decision', decision => {
 
   it('blocks comments longer than the contract limit', async () => {
     await expect(submitDecision({ id: 7, days: 4 }, decision, 'a'.repeat(1001)))
-      .rejects.toThrow(/1000 characters/)
+      .rejects.toMatchObject({
+        status: 400, code: 'validation_error', message: expect.stringMatching(/1000 characters/),
+      })
     expect(apiRequest).not.toHaveBeenCalled()
   })
 })
