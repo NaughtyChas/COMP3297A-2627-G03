@@ -1,9 +1,15 @@
 import { Button } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 
 import { apiRequest } from './api/client'
 import { queryKeys } from './api/query'
+
+// Keep fixture data and the preview screen out of production builds.
+const ProfilePreview = import.meta.env.DEV
+  ? lazy(() => import('./features/profile/ProfilePreview'))
+  : null
 
 /**
  * Temporary landing page proving that the browser reaches Django and SQLite
@@ -45,6 +51,13 @@ export default function App() {
   return (
     <main data-app-ready>
       <Routes>
+        {import.meta.env.DEV && (
+          <Route path="/_dev/profile" element={
+            <Suspense fallback={<p role="status">Loading preview…</p>}>
+              <ProfilePreview />
+            </Suspense>
+          } />
+        )}
         <Route path="*" element={<FoundationStatus />} />
       </Routes>
     </main>
