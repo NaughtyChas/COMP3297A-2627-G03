@@ -45,18 +45,24 @@ test('a second date replaces the list with an explicit empty result', async ({ p
   await expect(page.locator('.records-list')).toHaveCount(0)
 })
 
-test('request errors offer retry and staff never fetches approver records', async ({ page }) => {
+test('request errors offer retry', async ({ page }) => {
   await openRecords(page, { overrides: { 'GET /staff-leave/': 'common:database_busy' } })
   await searchDate(page, '2026-11-10')
   await expect(page.getByText('Leave records could not be loaded', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible()
+})
 
+test('staff never fetches approver records', async ({ page }) => {
   let staffLeaveRequests = 0
   page.on('request', request => {
     if (new URL(request.url()).pathname === '/api/staff-leave/') staffLeaveRequests += 1
   })
   await replayContract(page, { actor: 'alice' })
-  await page.reload()
+  await page.goto('/')
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/records')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
   await expect(page.getByText('Leave records are for the Approver', { exact: true })).toBeVisible()
   expect(staffLeaveRequests).toBe(0)
 })
