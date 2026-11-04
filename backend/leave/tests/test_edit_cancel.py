@@ -140,12 +140,14 @@ class EditPendingLeaveTests(TestCase):
         resp = self.client.patch(self.url, {"reason": "?"}, format="json")
         self.assertEqual(resp.status_code, 403)
 
-    def test_edit_returns_updated_object(self):
+    def test_edit_returns_updated_object_with_flags(self):
         resp = self.client.patch(self.url, {"reason": "Updated"}, format="json")
         data = resp.json()["data"]
         self.assertEqual(data["reason"], "Updated")
         self.assertEqual(data["status"], "PENDING")
         self.assertEqual(data["id"], self.app.pk)
+        self.assertTrue(data["can_edit"])
+        self.assertTrue(data["can_cancel"])
 
 
 class CancelPendingLeaveTests(TestCase):
@@ -165,16 +167,19 @@ class CancelPendingLeaveTests(TestCase):
 
     def test_cancel_restores_balance(self):
         from leave.rules import remaining_quota
-        before = remaining_quota(self.user, LeaveApplication.Type.ANNUAL)
+        year = self.app.start_date.year
+        before = remaining_quota(self.user, LeaveApplication.Type.ANNUAL, year)
         self.client.post(self.url)
-        after = remaining_quota(self.user, LeaveApplication.Type.ANNUAL)
+        after = remaining_quota(self.user, LeaveApplication.Type.ANNUAL, year)
         self.assertEqual(after, before + self.app.days)
 
-    def test_cancel_returns_updated_object(self):
+    def test_cancel_returns_updated_object_with_flags(self):
         resp = self.client.post(self.url)
         data = resp.json()["data"]
         self.assertEqual(data["status"], "CANCELLED")
         self.assertEqual(data["id"], self.app.pk)
+        self.assertFalse(data["can_edit"])
+        self.assertFalse(data["can_cancel"])
 
     def test_cannot_cancel_approved_via_this_ticket(self):
         self.app.status = LeaveApplication.Status.APPROVED
