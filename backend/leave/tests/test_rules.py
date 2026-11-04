@@ -247,7 +247,7 @@ class QuotaTests(TestCase):
             start_date=TODAY + timedelta(days=1),
             end_date=TODAY + timedelta(days=10),
         )
-        self.assertEqual(rules.remaining_quota(applicant, LeaveApplication.Type.ANNUAL), 2)
+        self.assertEqual(rules.remaining_quota(applicant, LeaveApplication.Type.ANNUAL, TODAY.year), 2)
         with self.assertRaises(ValidationError):
             rules.validate_application(
                 applicant=applicant,
@@ -268,10 +268,29 @@ class QuotaTests(TestCase):
         )
         self.assertEqual(
             rules.remaining_quota(
-                applicant, LeaveApplication.Type.ANNUAL, exclude_pk=application.pk
+                applicant, LeaveApplication.Type.ANNUAL, TODAY.year, exclude_pk=application.pk
             ),
             12,
         )
+
+    def test_next_year_has_separate_quota(self):
+        applicant = make_staff()
+        make_application(
+            applicant,
+            type=LeaveApplication.Type.ANNUAL,
+            start_date=TODAY + timedelta(days=1),
+            end_date=TODAY + timedelta(days=10),
+        )
+        next_jan = date(TODAY.year + 1, 1, 10)
+        days = rules.validate_application(
+            applicant=applicant,
+            leave_type=LeaveApplication.Type.ANNUAL,
+            start_date=next_jan,
+            end_date=next_jan + timedelta(days=9),
+            reason="New year trip",
+            today=TODAY,
+        )
+        self.assertEqual(days, 10)
 
     def test_annual_and_sick_quotas_are_independent(self):
         applicant = make_staff()

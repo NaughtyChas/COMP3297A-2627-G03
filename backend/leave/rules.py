@@ -36,24 +36,27 @@ def count_days(start_date, end_date):
     return (end_date - start_date).days + 1
 
 
-def reserved_days(applicant, leave_type, exclude_pk=None):
+def reserved_days(applicant, leave_type, year, exclude_pk=None):
     """Sum of days already reserved by this applicant's own Pending/Approved
-    applications of this type, excluding exclude_pk (the application being edited)."""
+    applications of this type in the given calendar year, excluding exclude_pk."""
     qs = LeaveApplication.objects.filter(
-        applicant=applicant, type=leave_type, status__in=RESERVING_STATUSES
+        applicant=applicant,
+        type=leave_type,
+        status__in=RESERVING_STATUSES,
+        start_date__year=year,
     )
     if exclude_pk is not None:
         qs = qs.exclude(pk=exclude_pk)
     return qs.aggregate(total=Sum("days"))["total"] or 0
 
 
-def remaining_quota(applicant, leave_type, exclude_pk=None):
+def remaining_quota(applicant, leave_type, year, exclude_pk=None):
     quota = (
         applicant.annual_leave_quota
         if leave_type == LeaveApplication.Type.ANNUAL
         else applicant.sick_leave_quota
     )
-    return quota - reserved_days(applicant, leave_type, exclude_pk=exclude_pk)
+    return quota - reserved_days(applicant, leave_type, year, exclude_pk=exclude_pk)
 
 
 def overlaps_existing(applicant, start_date, end_date, exclude_pk=None):
@@ -125,7 +128,7 @@ def validate_application(
             }
         )
 
-    if days > remaining_quota(applicant, leave_type, exclude_pk=exclude_pk):
+    if days > remaining_quota(applicant, leave_type, start_date.year, exclude_pk=exclude_pk):
         raise ValidationError(
             {"non_field_errors": ["This application exceeds your remaining leave balance."]}
         )

@@ -8,11 +8,16 @@ together with the balance effect, per #11/#13.
 
 from rest_framework import serializers
 
+from accounts.account_serializers import StrictDateField
+
 from . import rules
 from .models import LeaveApplication
 
 
 class LeaveApplicationSerializer(serializers.ModelSerializer):
+    start_date = StrictDateField()
+    end_date = StrictDateField()
+
     class Meta:
         model = LeaveApplication
         fields = [
