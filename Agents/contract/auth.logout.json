@@ -29,11 +29,7 @@
     },
     "already_signed_out": {
       "as": "anonymous",
-      "cookie_effects": {
-        "expire": [
-          "sessionid"
-        ]
-      },
+      "note": "With no session cookie, no Set-Cookie header is sent. A stale session cookie, if sent, is expired.",
       "response": {
         "status": 204,
         "headers": {
