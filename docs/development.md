@@ -17,15 +17,20 @@ interfaces that the frontend and backend teams maintain together.
 | Django project | `backend/config/` settings, SQLite in `IMMEDIATE` mode, DRF defaults | All backend tickets |
 | Accounts | `accounts.User`: email sign-in, `role`, six required personal fields, fixed 12/14-day quotas, a single-Approver rule that also blocks demoting, deactivating or deleting the Approver; `manage.py seed_approver`; Approver-only list, create and edit under `/api/accounts/` | #22 builds the account screens |
 | Authentication | Session authentication as the DRF default; `/api/csrf/`; `/api/auth/` login, current user and logout; `accounts.permissions.IsApprover` and `IsOwner` | Backend tickets reuse the permission classes |
-| Errors | `core/errors.py`: one JSON error envelope for every API failure | All backend tickets raise DRF exceptions or `ApiProblem` |
+| Errors | `core/errors.py`: one JSON error envelope for controlled API errors (DRF, CSRF, database busy); unexpected server failures may be non-JSON and reach the client as `request_failed` | All backend tickets raise DRF exceptions or `ApiProblem` |
 | Business writes | `core.transactions.business_write()` | #10, #11, #13, #14, #15 |
 | Readiness | `GET /api/health/` checks the real database | #3 and #4 reuse it for startup checks |
 | API access | `frontend/src/api/client.js`: `apiRequest()` and `ApiError` | #20 adds session handling on top |
 | Server data | `frontend/src/api/query.js`: shared `QueryClient` and `queryKeys` | Every page registers its keys there |
-| App shell | A temporary status page in `frontend/src/App.jsx` | #20 replaces it with the layout, routes and sign-in |
+| App shell | `frontend/src/app/`: shared session, the screen registry in `routes.js` and the layout; `/` redirects to the home screen | Every page registers its screen there |
+| Mock mode | `npm run dev:mock` answers `/api` from `Agents/contract/` examples, with a panel to choose who is signed in and which example each endpoint returns | Every contract change adds its examples |
+| Demo data | `manage.py seed_demo` creates the contract's demo accounts in a local database; `npm run verify` screenshots a path and checks it for errors | Leave tickets add their records to `seed_demo` |
+| Contract tests | `core.testing.contract.assert_scenario()` replays a contract example against the backend; `frontend/e2e/contract.js` serves examples to Playwright tests | Backend tickets test their examples with it |
 
-Nothing here implements leave, approval or records. Those
-belong to their tickets and must meet the contract when they are added.
+The frontend session uses the #7 interfaces. See
+[Session, routes and screens](#session-routes-and-screens) for how screens
+connect to it. Nothing here implements leave, approval or records. Those belong
+to their tickets and must meet the contract when they are added.
 
 ## Backend conventions
 
@@ -127,9 +132,12 @@ export function LeaveHistory({ userId }) {
 ```
 
 This example uses a planned endpoint and a key that its ticket must add to
-`queryKeys`. Do not ship a mock as completed integration.
+`queryKeys`. Build it against [mock mode](#mock-mode-and-demo-data) until the
+endpoint merges, but do not ship a mock as completed integration.
 
-- Every private query key includes the user ID and its filters.
+- Every private query key includes the user ID and its filters. The one
+  exception is `queryKeys.currentUser`, which finds out who the user is; read it
+  through `useSession()`, never with a second query.
 - Use `useMutation` for writes. After confirmed success, invalidate every
   affected query, for example history and dashboard after a leave submission.
 - Do not copy server balances into separate state or apply optimistic balance
@@ -137,6 +145,102 @@ This example uses a planned endpoint and a key that its ticket must add to
 - After an uncertain network failure, refetch before offering the action again.
 - #20 owns the session provider, clearing cached data on sign-out or account
   change, and redirecting on `not_authenticated`.
+
+### Session, routes and screens
+
+`SessionProvider` (`src/features/auth/`) owns the only current-user query,
+`queryKeys.currentUser`, which calls `GET /auth/me/`. It is the one private key
+that cannot include a user ID, because the ID is not known yet. Screens read the
+session with `useSession()`, which returns `user`, `isChecking`, `error`,
+`retry`, `signIn`, `signOut` and `paths`. Never fetch `/auth/me/` a second time.
+
+- Wrap every private screen in `AuthenticatedLayout`. It hides content while
+  the session is checked or has failed and redirects to sign-in when there is
+  no user. `not_authenticated` signs the user out and clears private cached
+  data; `permission_denied` does not.
+- `/` redirects to the home screen: the dashboard once it is available,
+  otherwise the profile. Unmatched paths show a "Page not found" screen.
+- `SignInPage` takes an async `onSignIn({ email, password })` that rejects with
+  an `ApiError` on failure. Credentials are never stored or logged.
+- `ProfilePage` takes `user`, `isPending`, `error` and `onRetry`. It shows the
+  returned 12/14-day entitlements, not remaining balances, and shows birthdays
+  as the `YYYY-MM-DD` string without timezone conversion.
+
+Development previews run only under `npm run dev` and are excluded from
+production builds. `/_dev/profile`, `/_dev/sign-in` and `/_dev/accounts` show
+each screen's states with fictional data, and `/_dev/components` shows the shared
+components in both themes. `/_dev/session` runs the full flow against an in-memory
+fake service: sign in as `staff@example.com` or `approver@example.com` with
+password `preview-only`. Previews send no real authentication requests.
+
+### Screens and navigation
+
+Every page path is registered in `frontend/src/app/routes.js`. When your screen
+lands, add its route in `App.jsx` under the `SessionProvider` route, wrap the
+screen in `AuthenticatedLayout` (as `SessionProfile` does) and set its
+`available` entry to `true`. The sidebar, breadcrumb and New request button
+follow the registry. Link to other pages through `appPaths`, never a typed path.
+
+### Visual rules
+
+The look comes from `frontend/src/styles.css` and the components in
+`frontend/src/components/`. Reuse them, follow what existing screens do, and
+keep these rules:
+
+- Use theme tokens (HeroUI variables such as `--accent`, `--surface`,
+  `--muted`, or the token utilities) instead of fixed colours, so both light
+  and dark themes work. Text people need to read uses `--foreground` or
+  `--muted`; `--faint` is below 4.5:1 contrast, so keep it for placeholders
+  and decoration.
+- Put screen CSS in `@layer screens`, starting the file with the same
+  `@layer theme, base, components, screens, utilities;` line as
+  `app-shell.css`. Unlayered rules beat Tailwind utilities, and screen rules
+  outside the layer lose to HeroUI component styles.
+- Show leave status only with `StatusPill`, so Pending, Approved, Rejected and
+  Cancelled keep one colour each everywhere. The orange `--attention` colour
+  marks urgency only; the brand green is for primary actions and selection.
+- Use HeroUI components before writing your own. Buttons come in two sizes:
+  `sm` inside rows and toolbars, default for primary actions.
+- Show loading with `SkeletonRows` in the shape of the content, not a
+  full-page spinner. Show field errors from `ApiError.fields` next to the
+  field, and send other failures through `notifyApiError()`.
+- Keep motion short (under 0.3 s) and check that the screen still works with
+  reduced motion and at a 390px width.
+
+### Mock mode and demo data
+
+Two ways to see a screen in the browser, for different stages of a ticket:
+
+- **Before the endpoint exists**, run `npm run dev:mock` in `frontend/`. No
+  backend is needed. Every `/api` request is answered from the examples in
+  `Agents/contract/`, and the "Mock data" panel in the corner chooses who is
+  signed in and forces any endpoint to one of its examples, such as an error.
+  Saving returns the example response but does not change later reads. Feature
+  code never imports from `src/mocks/`; nothing changes when the real endpoint
+  arrives. A `mock_missing_example` error means the contract has no example
+  for that request: add one through the contract change process instead of
+  working around it.
+- **Once the endpoint has merged**, use the real backend with known data. In
+  `backend/`, point `SQLITE_PATH` at a throwaway file, run `migrate`, then
+  `uv run manage.py seed_demo`. It creates the demo accounts from the contract
+  (Kevin as the Approver if no Approver exists yet, and Alice, Brian and
+  Chloe as Staff) and prints their password. It refuses to run unless
+  `DJANGO_DEBUG=true`, and running it again changes nothing.
+
+Either way, `npm run verify -- --path /profile --as alice` takes screenshots at
+1280px and 390px in light and dark themes and fails on console errors, failed
+API requests or horizontal overflow. Against the real backend, pass
+`--email` and `--password` instead of `--as`. In Git Bash, write
+`--path profile` without the leading slash. The screenshots go to
+`frontend/verify-output/`, which git ignores.
+
+Backend tests can replay an example with
+`assert_scenario(self, "leave-applications.create.json", "quota_exceeded")`
+from `core.testing.contract`; see its docstring for fixtures. Playwright tests
+can answer one endpoint from an example with `useContract()` from
+`frontend/e2e/contract.js`. The agent playbooks
+[use-mocks](../Agents/playbooks/use-mocks.md) and
+[verify-ticket](../Agents/playbooks/verify-ticket.md) walk through both.
 
 ## Local verification
 

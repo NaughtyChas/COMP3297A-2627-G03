@@ -35,6 +35,8 @@ disabled. The [contributor guide](CONTRIBUTING.md) explains the remaining detail
 
 ## Requirements and shared references
 
+AI coding agents start with the [agent guide](Agents/README.md).
+
 - [G03 product requirements and client clarifications](Agents/docs/full_spec.md)
 - [Course deliverables, assessment and deployment requirements](Agents/docs/project_spec.md)
 - [Optional PR writing reference](Agents/docs/PR_template.md)
@@ -65,7 +67,9 @@ uv run manage.py migrate
 
 To create the local Approver account, add the `APPROVER_*` values shown under
 [Local source deployment](#local-source-deployment) to `backend/.env`, then run
-`uv run manage.py seed_approver`.
+`uv run manage.py seed_approver`. For a local walkthrough with the shared demo
+accounts instead, run `uv run manage.py seed_demo`; it prints their sign-in
+details.
 
 From `frontend/`:
 
@@ -87,11 +91,14 @@ In a second terminal, start the frontend from `frontend/`:
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173**. The page reports whether the browser reached
-Django and the SQLite database. Vite proxies `/api` to Django; do not call port
-8000 directly from frontend code. The database lives in
+Open **http://127.0.0.1:5173** and sign in. Vite proxies `/api` to Django; do
+not call port 8000 directly from frontend code. The database lives in
 `backend/.data/leaveflow.sqlite3`. Dependencies, local configuration and SQLite
 state are ignored by Git.
+
+To work on a screen whose endpoint is not built yet, run `npm run dev:mock`
+instead of `npm run dev`; no backend is needed. See
+[mock mode and demo data](docs/development.md#mock-mode-and-demo-data).
 
 ### After pulling changes
 
@@ -118,9 +125,11 @@ for the project layout, shared helpers and checks, and the
 `seed_approver` creates the single Approver. Every other account is created by
 the Approver inside the application, with an initial password the Approver
 chooses and passes on themselves; the application sends no email. To reset a
-password, the Approver edits the account and sets a new one, which also signs
-that person out. Staff cannot change their own password, and there is no
-forgotten-password flow in this release. The
+password, the Approver edits the account and sets a new one, which signs that
+person out of every session. When the Approver changes their own password, the
+session they used stays signed in and their other sessions end. Staff cannot
+change their own password, and there is no forgotten-password flow in this
+release. The
 [API contract](Agents/docs/api_contract.md#implemented-account-management-endpoints)
 describes the endpoints; their screens come with #22.
 

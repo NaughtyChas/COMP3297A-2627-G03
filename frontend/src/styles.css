@@ -1,63 +1,266 @@
+/* Layer order: Tailwind's, plus "screens" for the shell and screen CSS (see app-shell.css). */
+@layer theme, base, components, screens, utilities;
 @import 'tailwindcss';
 @import '@heroui/styles';
+@import './components/components.css';
 
+/*
+ * Design tokens. Raw values come from the design handoff. Two blocks hold the raw palette
+ * and the few mapping values that really differ per theme; one shared rule below maps the
+ * palette onto HeroUI v3 theme variables, so every HeroUI component picks up the palette.
+ * Theme contract: dark is [data-theme='dark'] plus class "dark" on <html>; light is
+ * [data-theme='light'] plus class "light". The mapping rule matches every themed element
+ * and resolves against that element's own palette, so a scoped wrapper with the same
+ * attribute and class previews the other theme.
+ * Unlayered on purpose: these must beat HeroUI's own theme layer.
+ *
+ * Text colours: --text for content, --muted for secondary text people need to read (4.5:1
+ * or better on --bg, --panel and --sunken in both themes). --faint is below that, so it is
+ * only for placeholders and decoration, never for text people need to read.
+ */
+:root,
+.light,
+[data-theme='light'] {
+  --bg: #f6f6f7;
+  --panel: #ffffff;
+  --sunken: #efeff1;
+  --hover: rgba(0, 0, 0, 0.035);
+  --line: rgba(0, 0, 0, 0.075);
+  --line-2: rgba(0, 0, 0, 0.14);
+  --text: #16161a;
+  --muted: #5f5f68;
+  --faint: #8e8e97;
+  --ink: #17603f;
+  --on-ink: #ffffff;
+  --brand-soft: #e4f2ea;
+  --toast: #1c1c21;
+  --on-toast: #f4f4f6;
+  /* Attention (urgency, today ring, "comment needed"). Not the brand colour. */
+  --attention: #ee6a1f;
+  --attention-soft: #fdeee4;
+  --attention-text: #b3470c;
+  --ok: #1d9a61;
+  --ok-soft: #e3f4ea;
+  --ok-text: #16794a;
+  --warn: #d9980b;
+  --warn-soft: #fbf1d9;
+  --warn-text: #8a5d00;
+  --bad: #df4549;
+  --bad-soft: #fdeaea;
+  --bad-text: #b9282c;
+  --off: #a6a6ae;
+  --off-soft: #efeff2;
+  --annual: #1f8a5c;
+  --sick: #3d6fd6;
+  --range: #ececef;
+  --pend-a: #e6e6ea;
+  --pend-b: #d3d3d9;
+  --avb0: #e4f2ea;
+  --avf0: #17603f;
+  --avb1: #e6eefc;
+  --avf1: #2f5bb7;
+  --avb2: #fdeee4;
+  --avf2: #a9450d;
+  --avb3: #f0e8fb;
+  --avf3: #6a3fae;
+  --avb4: #fde8ef;
+  --avf4: #ad2f58;
+  --avb5: #e2f3f5;
+  --avf5: #17707c;
+  --shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --pop: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 16px 48px rgba(0, 0, 0, 0.14);
+  --blur: rgba(246, 246, 247, 0.8);
+
+  /* Foregrounds for filled warning and danger surfaces */
+  --on-warn: #16161a;
+  --on-danger: #ffffff;
+  /* Where the light and dark mapping differ */
+  --overlay: var(--panel);
+  --segment: var(--panel);
+  --backdrop: rgba(0, 0, 0, 0.3);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'],
+.dark,
+[data-theme='dark'] {
+  --bg: #0d0d0f;
+  --panel: #161619;
+  --sunken: #1f1f23;
+  --hover: rgba(255, 255, 255, 0.045);
+  --line: rgba(255, 255, 255, 0.075);
+  --line-2: rgba(255, 255, 255, 0.16);
+  --text: #f1f1f3;
+  --muted: #a4a4ad;
+  --faint: #73737c;
+  --ink: #3ec488;
+  --on-ink: #06140d;
+  --brand-soft: rgba(62, 196, 136, 0.14);
+  --toast: #2a2a30;
+  --on-toast: #f4f4f6;
+  --attention: #ff7a2e;
+  --attention-soft: rgba(255, 122, 46, 0.15);
+  --attention-text: #ff9b5e;
+  --ok: #36c47f;
+  --ok-soft: rgba(54, 196, 127, 0.15);
+  --ok-text: #5fd69c;
+  --warn: #f0b429;
+  --warn-soft: rgba(240, 180, 41, 0.15);
+  --warn-text: #f0c35a;
+  --bad: #ff5c61;
+  --bad-soft: rgba(255, 92, 97, 0.15);
+  --bad-text: #ff8a8e;
+  --off: #6b6b74;
+  --off-soft: rgba(255, 255, 255, 0.07);
+  --annual: #3ec488;
+  --sick: #6d9bff;
+  --range: #26262b;
+  --pend-a: #2a2a30;
+  --pend-b: #3b3b43;
+  --avb0: rgba(62, 196, 136, 0.16);
+  --avf0: #6fdcaa;
+  --avb1: rgba(109, 155, 255, 0.16);
+  --avf1: #9dbcff;
+  --avb2: rgba(255, 122, 46, 0.16);
+  --avf2: #ffa56e;
+  --avb3: rgba(170, 130, 255, 0.16);
+  --avf3: #c7aaff;
+  --avb4: rgba(255, 100, 150, 0.16);
+  --avf4: #ff9cbd;
+  --avb5: rgba(60, 200, 215, 0.16);
+  --avf5: #7fdde8;
+  --shadow: 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --pop: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 18px 56px rgba(0, 0, 0, 0.55);
+  --blur: rgba(13, 13, 15, 0.75);
+
+  --on-warn: #16161a;
+  --on-danger: #16161a;
+  /* Floating layers sit one step lighter than cards so they separate from the page. */
+  --overlay: var(--sunken);
+  --segment: var(--range);
+  --backdrop: rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
+/* HeroUI mapping, shared by both themes. */
+:root,
+.light,
+.dark,
+[data-theme] {
+  --background: var(--bg);
+  --foreground: var(--text);
+  --surface: var(--panel);
+  --surface-foreground: var(--text);
+  --surface-secondary: var(--sunken);
+  --surface-secondary-foreground: var(--text);
+  --surface-tertiary: color-mix(in oklab, var(--sunken) 92%, var(--text) 8%);
+  --surface-tertiary-foreground: var(--text);
+  --overlay-foreground: var(--text);
+  --default: var(--sunken);
+  --default-foreground: var(--text);
+  --field-background: var(--panel);
+  --field-foreground: var(--text);
+  --field-placeholder: var(--faint);
+  --segment-foreground: var(--text);
+  --border: var(--line-2);
+  --separator: var(--line);
+  --focus: var(--accent);
+  --link: var(--text);
+  --accent: var(--ink);
+  --accent-foreground: var(--on-ink);
+  --accent-soft: var(--brand-soft);
+  --accent-soft-foreground: var(--ink);
+  --accent-soft-hover: color-mix(in oklab, var(--brand-soft) 85%, var(--ink) 15%);
+  --success: var(--ok);
+  --success-foreground: var(--on-ink);
+  --success-soft: var(--ok-soft);
+  --success-soft-foreground: var(--ok-text);
+  --success-soft-hover: color-mix(in oklab, var(--ok-soft) 85%, var(--ok) 15%);
+  --warning: var(--warn);
+  --warning-foreground: var(--on-warn);
+  --warning-soft: var(--warn-soft);
+  --warning-soft-foreground: var(--warn-text);
+  --warning-soft-hover: color-mix(in oklab, var(--warn-soft) 85%, var(--warn) 15%);
+  --danger: var(--bad);
+  --danger-foreground: var(--on-danger);
+  --danger-soft: var(--bad-soft);
+  --danger-soft-foreground: var(--bad-text);
+  --danger-soft-hover: color-mix(in oklab, var(--bad-soft) 85%, var(--bad) 15%);
+  --surface-shadow: var(--shadow);
+  --overlay-shadow: var(--pop);
+  --field-shadow: inset 0 0 0 1px var(--line-2);
+  --radius: 0.5rem;
+  --field-radius: 10px;
+}
+
+/* Tailwind utilities for the tokens HeroUI has no name for: bg-sunken, text-faint, border-line, ... */
+@theme inline {
+  --color-sunken: var(--sunken);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-hover: var(--hover);
+  --color-faint: var(--faint);
+  --color-brand-soft: var(--brand-soft);
+  --color-attention: var(--attention);
+  --color-attention-soft: var(--attention-soft);
+  --color-attention-text: var(--attention-text);
+  --color-ok-text: var(--ok-text);
+  --color-warn-text: var(--warn-text);
+  --color-bad-text: var(--bad-text);
+  --color-off: var(--off);
+  --color-off-soft: var(--off-soft);
+  --color-annual: var(--annual);
+  --color-sick: var(--sick);
+  --color-range: var(--range);
+  --color-toast: var(--toast);
+  --color-on-toast: var(--on-toast);
+  --shadow-card: var(--shadow);
+  --shadow-pop: var(--pop);
+  --font-sans:
+    'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Radii and easings are fixed values, so they are always emitted as variables. */
+@theme static {
+  --radius-chip: 6px;
+  --radius-seg: 8px;
+  --radius-btn: 10px;
+  --radius-day: 11px;
+  --radius-row: 12px;
+  --radius-toast: 14px;
+  --radius-card: 16px;
+  --radius-drawer: 18px;
+  --ease-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html {
+  scrollbar-gutter: stable;
+}
 :root {
-  font-family: Inter, 'Segoe UI', sans-serif;
-  color: #1d2b24;
-  background: #f6f8f5;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
 body {
   margin: 0;
   min-width: 320px;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  word-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
 * {
   box-sizing: border-box;
 }
-main {
-  min-height: 100dvh;
-  padding: 96px 28px;
-}
-.foundation {
-  max-width: 480px;
-  margin: 0 auto;
-}
-.eyebrow {
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 2px;
-  color: #54735f;
-  margin: 0 0 20px;
-}
-h1 {
-  font-size: clamp(32px, 5vw, 43px);
-  line-height: 1.13;
-  letter-spacing: -1.6px;
-  font-weight: 550;
-  margin: 0 0 18px;
-}
-.intro {
-  color: #617066;
-  font-size: 16px;
-  line-height: 1.6;
-  margin: 0 0 28px;
-}
-.connection-status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #526357;
-  font-size: 14px;
-  margin: 0 0 20px;
-}
-.status-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #a97537;
-}
-.status-dot.connected {
-  background: #3c805a;
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
