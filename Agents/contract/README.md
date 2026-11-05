@@ -201,13 +201,13 @@ There are 18 endpoint files and one shared error file, with 166 scenarios in tot
 | [auth.me.json](auth.me.json) | GET /auth/me/ | implemented | #7 | 3 |
 | [common.errors.json](common.errors.json) | * * | implemented | #2 / #7 | 7 |
 | [csrf.get.json](csrf.get.json) | GET /csrf/ | implemented | #2 | 1 |
-| [dashboard.get.json](dashboard.get.json) | GET /dashboard/ | planned | #17 / #18 | 5 |
+| [dashboard.get.json](dashboard.get.json) | GET /dashboard/ | implemented | #17 / #18 | 5 |
 | [health.get.json](health.get.json) | GET /health/ | implemented | #2 | 2 |
 | [leave-applications.cancel.json](leave-applications.cancel.json) | POST /leave-applications/{id}/cancel/ | planned | #13 / #14 | 11 |
 | [leave-applications.create.json](leave-applications.create.json) | POST /leave-applications/ | planned | #10 / #11 | 23 |
 | [leave-applications.decision.json](leave-applications.decision.json) | POST /leave-applications/{id}/decision/ | planned | #15 | 15 |
-| [leave-applications.get.json](leave-applications.get.json) | GET /leave-applications/{id}/ | planned | #17 / #13 | 10 |
-| [leave-applications.list.json](leave-applications.list.json) | GET /leave-applications/ | planned | #17 | 7 |
+| [leave-applications.get.json](leave-applications.get.json) | GET /leave-applications/{id}/ | implemented | #17 / #13 | 10 |
+| [leave-applications.list.json](leave-applications.list.json) | GET /leave-applications/ | implemented | #17 | 7 |
 | [leave-applications.update.json](leave-applications.update.json) | PATCH /leave-applications/{id}/ | planned | #10 / #13 | 25 |
 | [staff-leave.list.json](staff-leave.list.json) | GET /staff-leave/ | planned | #18 | 12 |
 
