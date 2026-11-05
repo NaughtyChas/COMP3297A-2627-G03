@@ -708,7 +708,7 @@ role-conditional count, and the numeric fields are nonnegative integers.
 | `year` | Integer, `business_date.year` |
 | `annual_leave_quota` | 12 for this year |
 | `annual_leave_balance` | 12 minus the sum of `days` over the viewer's `ANNUAL` `PENDING` or `APPROVED` records in `year`; full periods, future or elapsed; excludes `REJECTED`, `CANCELLED` and all other years |
-| `sick_days_taken` | Team default awaiting #17 confirmation: elapsed `APPROVED` `SICK` dates in `year`, from `max(start_date, Jan 1)` through `min(end_date, business_date, Dec 31)`, inclusive if nonempty; `PENDING`, `REJECTED`, `CANCELLED` and future days contribute zero |
+| `sick_days_taken` | elapsed `APPROVED` `SICK` dates in `year`, from `max(start_date, Jan 1)` through `min(end_date, business_date, Dec 31)`, inclusive if nonempty; `PENDING`, `REJECTED`, `CANCELLED` and future days contribute zero |
 | `pending_application_count` | Approver only: all `PENDING` records across applicants, types and years, including the Approver's own; equals the queue length in the same database snapshot. Omit it for Staff, not null or a zero placeholder |
 
 Sick days taken differs from quota reservation. Pending Sick leave reserves its
