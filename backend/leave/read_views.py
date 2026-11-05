@@ -14,6 +14,7 @@ from accounts.models import User
 from accounts.permissions import IsOwner
 
 from . import accounting
+from . import rules
 from .models import LeaveApplication
 from .output_serializers import LeaveSerializer
 
@@ -45,7 +46,9 @@ class DashboardView(NoStoreMixin, APIView):
             "business_date": today.isoformat(),
             "year": today.year,
             "annual_leave_quota": user.annual_leave_quota,
-            "annual_leave_balance": accounting.annual_balance(user, today.year),
+            "annual_leave_balance": rules.remaining_quota(
+                user, LeaveApplication.Type.ANNUAL, today.year
+            ),
             "sick_days_taken": accounting.sick_days_taken(user, today.year, today),
         }
         if user.role == User.Role.APPROVER:
