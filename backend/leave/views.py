@@ -6,6 +6,7 @@ POST   /api/leave-applications/{id}/cancel/  — cancel own Pending (#13) / Appr
 """
 
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -71,10 +72,19 @@ class LeaveApplicationCancelView(NoStoreMixin, APIView):
         with business_write():
             app = get_object_or_404(LeaveApplication, pk=pk)
             self.check_object_permissions(request, app)
-            if app.status != LeaveApplication.Status.PENDING:
+            if app.status == LeaveApplication.Status.PENDING:
+                pass
+            elif app.status == LeaveApplication.Status.APPROVED:
+                if app.start_date <= timezone.localdate():
+                    raise ApiProblem(
+                        "state_conflict",
+                        "Approved leave can only be cancelled before it starts.",
+                        status=409,
+                    )
+            else:
                 raise ApiProblem(
                     "state_conflict",
-                    "Only pending applications can be cancelled.",
+                    "This application cannot be cancelled.",
                     status=409,
                 )
             app.status = LeaveApplication.Status.CANCELLED
