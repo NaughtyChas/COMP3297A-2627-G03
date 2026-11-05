@@ -279,6 +279,71 @@ the request stays signed in and their other sessions end.
 The API has no role field and no delete. The model rejects demoting,
 deactivating or deleting the Approver and rejects a second one.
 
+### Personal leave views
+Implemented in `leave/read_views.py`. All three are `no-store`, including their
+errors. The balance is derived per calendar year from stored records by
+`leave/accounting.py` on top of `leave/rules.py`'s year-scoped reservations, so it matches what submission reserved; `can_edit` and `can_cancel` come from
+`leave/eligibility.py`, which the edit and cancel endpoints reuse.
+
+#### `GET /leave-applications/`
+
+List the signed-in user's own leave history.
+
+**Tickets:** #17. **Used by:** `/requests` (#25) and the dashboard history
+(#24, #25).
+
+**Access:** Any signed-in user. The list is filtered to `applicant` equal to the
+viewer, including for the Approver. Other people's records are omitted, and
+private data is never sent for the browser to filter.
+
+**Request:** No body. There are no fields or supported filters. Optional status,
+type, year and date filters and pagination are deferred team proposals. Unknown
+query parameters are ignored and cannot widen ownership.
+
+**Success:** 200 `{"data": {"items": [Leave]}}`. The team default is all stored
+statuses and years, including `CANCELLED`. Empty history returns `items: []`.
+Ordering is `created_at` descending, then `id` descending.
+
+**Errors:**
+
+| Status | Code | When | Field key |
+| --- | --- | --- | --- |
+| 403 | `not_authenticated` | No session | None |
+
+There is no ownership 403 and no missing-object 404. Common errors also apply.
+
+**Example file:** [leave-applications.list.json](../contract/leave-applications.list.json)
+
+#### `GET /leave-applications/{id}/`
+
+Read one of the signed-in user's own leave applications.
+
+**Tickets:** #17, with #13. **Used by:** the deep link `/requests/{id}/edit` (#28).
+
+**Access:** Signed in, and `IsOwner`. The record is looked up first, then
+ownership is checked. A record that exists but belongs to someone else returns
+403 `permission_denied`, including for the Approver. A missing record returns 404
+`not_found`. This preserves `IsOwner`.
+
+**Request:** Required positive integer path `id`. No body and no supported query
+fields.
+
+**Success:** 200 `{"data": Leave}` in any stored status. The edit page can explain
+that a final-state record is ineligible through the flags, instead of the API
+returning a false 404.
+
+**Errors:**
+
+| Status | Code | When | Field key |
+| --- | --- | --- | --- |
+| 403 | `not_authenticated` | No session | None |
+| 403 | `permission_denied` | The record belongs to another user, including when the viewer is the Approver | None |
+| 404 | `not_found` | The record does not exist | None |
+
+Common errors also apply.
+
+**Example file:** [leave-applications.get.json](../contract/leave-applications.get.json)
+
 ## Leave data shapes
 
 These are planned team technical agreements, aligned with the #10 leave model
@@ -446,64 +511,6 @@ approval queue and the staff leave records.
 
 **Example file:** [leave-applications.create.json](../contract/leave-applications.create.json)
 
-### `GET /leave-applications/`
-
-List the signed-in user's own leave history.
-
-**Tickets:** #17. **Used by:** `/requests` (#25) and the dashboard history
-(#24, #25).
-
-**Access:** Any signed-in user. The list is filtered to `applicant` equal to the
-viewer, including for the Approver. Other people's records are omitted, and
-private data is never sent for the browser to filter.
-
-**Request:** No body. There are no fields or supported filters. Optional status,
-type, year and date filters and pagination are deferred team proposals. Unknown
-query parameters are ignored and cannot widen ownership.
-
-**Success:** 200 `{"data": {"items": [Leave]}}`. The team default is all stored
-statuses and years, including `CANCELLED`. Empty history returns `items: []`.
-Ordering is `created_at` descending, then `id` descending.
-
-**Errors:**
-
-| Status | Code | When | Field key |
-| --- | --- | --- | --- |
-| 403 | `not_authenticated` | No session | None |
-
-There is no ownership 403 and no missing-object 404. Common errors also apply.
-
-**Example file:** [leave-applications.list.json](../contract/leave-applications.list.json)
-
-### `GET /leave-applications/{id}/`
-
-Read one of the signed-in user's own leave applications.
-
-**Tickets:** #17, with #13. **Used by:** the deep link `/requests/{id}/edit` (#28).
-
-**Access:** Signed in, and `IsOwner`. The record is looked up first, then
-ownership is checked. A record that exists but belongs to someone else returns
-403 `permission_denied`, including for the Approver. A missing record returns 404
-`not_found`. This preserves `IsOwner`.
-
-**Request:** Required positive integer path `id`. No body and no supported query
-fields.
-
-**Success:** 200 `{"data": Leave}` in any stored status. The edit page can explain
-that a final-state record is ineligible through the flags, instead of the API
-returning a false 404.
-
-**Errors:**
-
-| Status | Code | When | Field key |
-| --- | --- | --- | --- |
-| 403 | `not_authenticated` | No session | None |
-| 403 | `permission_denied` | The record belongs to another user, including when the viewer is the Approver | None |
-| 404 | `not_found` | The record does not exist | None |
-
-Common errors also apply.
-
-**Example file:** [leave-applications.get.json](../contract/leave-applications.get.json)
 
 ### `PATCH /leave-applications/{id}/`
 
@@ -791,8 +798,8 @@ clarifications and stay open until the named owners resolve them.
 | Question | Explicit working default | Affected tickets |
 | --- | --- | --- |
 | Allowed target year | Any single year passing the date rules; charge that year, with no current-year-only restriction | #10, #11, #13, #14, #17, #24, #27, #28 |
-| Sick days taken | Approved elapsed days through the business date in that year | #17, #24 |
-| Cancelled personal history | Include all stored statuses and years | #17, #25 |
+| Sick days taken | Team decision (#17), pending client confirmation: Approved Sick days in the year that have already happened, counted through the business date. Pending, Rejected, Cancelled and future days count zero. | #17, #24 |
+| Cancelled personal history | Team decision (#17), pending client confirmation: personal history returns every stored status and year, Cancelled included. | #17, #25 |
 | Date-record status scope | All stored statuses, including Rejected and Cancelled | #18, #31 |
 
 Other team technical proposals are the owner detail `GET`, `applicant_summary`,
@@ -876,3 +883,11 @@ protocol errors are documented once, and each write endpoint lists what the
 frontend must refresh. The implemented transport, auth and account behaviour is
 unchanged, with the documented name ordering, cache and seed guarantees
 corrected.
+
+### 2026-11-05
+
+Additive. `GET /dashboard/`, `GET /leave-applications/` and
+`GET /leave-applications/{id}/` are implemented as specified; no request or
+response shape changed. Recorded the working definitions of sick days taken and
+Cancelled history as team decisions pending client confirmation. Affects #24,
+#25 and #28.
