@@ -17,7 +17,11 @@ Type = LeaveApplication.Type
 
 
 def annual_balance(user, year):
-    """Annual days still available in `year`: quota minus Pending and Approved."""
+    """Compatibility wrapper for the shared annual-balance rule.
+
+    New dashboard code should call ``rules.remaining_quota`` directly so the
+    read path visibly shares the same calculation as leave submission/editing.
+    """
     return rules.remaining_quota(user, Type.ANNUAL, year)
 
 
