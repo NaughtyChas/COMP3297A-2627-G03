@@ -1,20 +1,47 @@
-import { Button, Card } from '@heroui/react'
+import { Button, Card, Skeleton } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 
-import { apiRequest } from '../../api/client'
+import { ApiError, apiRequest } from '../../api/client'
 import { queryKeys } from '../../api/query'
+import { PageHeader } from '../../components'
+import './dashboard.css'
 
-const summaryItems = [
-  { key: 'annual_leave_quota', label: 'Annual leave quota' },
-  { key: 'annual_leave_balance', label: 'Annual leave remaining' },
-  { key: 'sick_days_taken', label: 'Sick days taken' },
+const personalItems = [
+  { key: 'annual_leave_quota', label: 'Annual leave quota', detail: 'Days available this year', tone: 'annual' },
+  { key: 'annual_leave_balance', label: 'Annual leave remaining', detail: 'After pending and approved requests', tone: 'remaining' },
+  { key: 'sick_days_taken', label: 'Sick days taken', detail: 'Taken so far this year', tone: 'sick' },
 ]
 
-/** The backend owns every total and its business definition. */
+const pendingItem = {
+  key: 'pending_application_count',
+  label: 'Pending applications',
+  detail: 'Awaiting approval across all staff',
+  tone: 'pending',
+}
+
+/** Reject incomplete responses instead of presenting missing figures as real totals. */
+export function validateDashboard(data, role) {
+  const fields = [...personalItems, ...(role === 'APPROVER' ? [pendingItem] : [])]
+  const valid = data && typeof data === 'object' && !Array.isArray(data)
+    && typeof data.business_date === 'string'
+    && /^\d{4}-\d{2}-\d{2}$/.test(data.business_date)
+    && Number.isInteger(data.year)
+    && Number(data.business_date.slice(0, 4)) === data.year
+    && fields.every(({ key }) => Number.isSafeInteger(data[key]) && data[key] >= 0)
+
+  if (!valid) {
+    throw new ApiError(0, 'invalid_response', 'The service returned an unexpected leave summary.')
+  }
+  return data
+}
+
+/** The API owns the totals; the signed-in ID scopes the browser cache. */
 export function DashboardSummary({ user }) {
   const dashboard = useQuery({
     queryKey: queryKeys.dashboard(user?.id),
-    queryFn: ({ signal }) => apiRequest('/dashboard/', { signal }),
+    queryFn: async ({ signal }) => validateDashboard(
+      await apiRequest('/dashboard/', { signal }), user.role,
+    ),
     enabled: user?.id != null,
   })
 
@@ -24,46 +51,68 @@ export function DashboardSummary({ user }) {
 export function DashboardSummaryView({ user, dashboard }) {
   if (user?.id == null) return null
 
+  const items = user.role === 'APPROVER' ? [...personalItems, pendingItem] : personalItems
+  let content
+
   if (dashboard.isPending) {
-    return <p role="status">Loading leave summary...</p>
-  }
-
-  if (dashboard.isError) {
-    return (
-      <div role="alert">
-        <p>Leave summary unavailable: {dashboard.error.message}</p>
-        <Button variant="secondary" onPress={() => dashboard.refetch()}>
-          Try again
-        </Button>
-      </div>
-    )
-  }
-
-  const items =
-    user.role === 'APPROVER'
-      ? [
-          ...summaryItems,
-          { key: 'pending_application_count', label: 'Pending applications' },
-        ]
-      : summaryItems
-
-  return (
-    <section aria-labelledby="dashboard-summary-title">
-      <h2 id="dashboard-summary-title">Leave summary</h2>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {items.map(({ key, label }) => (
-          <Card key={key} variant="default">
-            <Card.Header>
-              <Card.Title>{label}</Card.Title>
-            </Card.Header>
-            <Card.Content>
-              <p className="text-3xl font-semibold">
-                {dashboard.data[key] ?? '—'}
-              </p>
+    content = (
+      <div className="dashboard-grid" role="status" aria-label="Loading leave summary">
+        {items.map(({ key }) => (
+          <Card className="dashboard-card" key={key} aria-hidden="true">
+            <Card.Content className="dashboard-card-content">
+              <Skeleton className="dashboard-skeleton-label" />
+              <Skeleton className="dashboard-skeleton-value" />
+              <Skeleton className="dashboard-skeleton-detail" />
             </Card.Content>
           </Card>
         ))}
       </div>
+    )
+  } else if (dashboard.isError) {
+    content = (
+      <Card className="dashboard-state">
+        <Card.Content>
+          <div role="alert">
+            <h3>Leave summary unavailable</h3>
+            <p>We could not load your current figures. Please try again.</p>
+          </div>
+          <Button variant="secondary" onPress={() => dashboard.refetch()}>Try again</Button>
+        </Card.Content>
+      </Card>
+    )
+  } else {
+    content = (
+      <>
+        <p className="dashboard-period">
+          <span>{dashboard.data.year} summary</span>
+          <span>As of <time dateTime={dashboard.data.business_date}>{dashboard.data.business_date}</time></span>
+          {dashboard.isFetching && <span role="status">Updating…</span>}
+        </p>
+        <div className="dashboard-grid">
+          {items.map(({ key, label, detail, tone }) => (
+            <Card className="dashboard-card" data-tone={tone} key={key}>
+              <Card.Content className="dashboard-card-content">
+                <h3>{label}</h3>
+                <p className="dashboard-value">
+                  <span>{dashboard.data[key]}</span>
+                  <span className="dashboard-unit">{key === 'pending_application_count' ? 'requests' : 'days'}</span>
+                </p>
+                <p className="dashboard-detail">{detail}</p>
+              </Card.Content>
+            </Card>
+          ))}
+        </div>
+      </>
+    )
+  }
+
+  return (
+    <section className="dashboard-page" aria-label="Overview" aria-busy={dashboard.isPending}>
+      <PageHeader title="Overview" description="Your leave at a glance." />
+      <section aria-labelledby="dashboard-summary-title">
+        <h2 className="dashboard-heading" id="dashboard-summary-title">Leave summary</h2>
+        {content}
+      </section>
     </section>
   )
 }

@@ -146,6 +146,16 @@ endpoint merges, but do not ship a mock as completed integration.
 - #20 owns the session provider, clearing cached data on sign-out or account
   change, and redirecting on `not_authenticated`.
 
+The dashboard reads `GET /dashboard/` under `queryKeys.dashboard(user.id)`.
+Submission, edit, cancellation and approval screens should call
+`invalidateDashboard(queryClient, user.id)` from
+`src/features/dashboard/dashboardQuery.js` after a confirmed successful write.
+If a write affects several private screens, invalidating the shared
+`['users', user.id]` prefix also includes the dashboard. Do not calculate or
+patch dashboard totals in the browser. During backend #17/#18 development,
+`npm run dev:mock` reads the dashboard examples from
+`Agents/contract/dashboard.get.json`; production always calls the API.
+
 ### Session, routes and screens
 
 `SessionProvider` (`src/features/auth/`) owns the only current-user query,

@@ -3,6 +3,7 @@ import { Navigate } from 'react-router'
 
 import AppShell from '../../app/AppShell'
 import { visibleScreens } from '../../app/navigation'
+import { DashboardSummary } from '../dashboard/DashboardSummary'
 import ProfilePage from '../profile/ProfilePage'
 import SignInPage from './SignInPage'
 import { useSession } from './SessionProvider'
@@ -28,7 +29,7 @@ function SessionStatus() {
 export function SessionSignIn() {
   const { user, isChecking, isSigningOut, error, signIn, notice, paths } = useSession()
   if (isChecking || isSigningOut || error) return <SessionStatus />
-  if (user) return <Navigate to={paths.profile} replace />
+  if (user) return <Navigate to={paths.dashboard || paths.profile} replace />
   return <SignInPage onSignIn={signIn} notice={notice} />
 }
 
@@ -55,4 +56,9 @@ export function AuthenticatedLayout({ children }) {
 export function SessionProfile() {
   const { user } = useSession()
   return <AuthenticatedLayout><ProfilePage user={user} /></AuthenticatedLayout>
+}
+
+export function SessionDashboard() {
+  const { user } = useSession()
+  return <AuthenticatedLayout><DashboardSummary user={user} /></AuthenticatedLayout>
 }
