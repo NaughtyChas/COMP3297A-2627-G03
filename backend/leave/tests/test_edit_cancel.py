@@ -181,8 +181,10 @@ class CancelPendingLeaveTests(TestCase):
         self.assertFalse(data["can_edit"])
         self.assertFalse(data["can_cancel"])
 
-    def test_cannot_cancel_approved_via_this_ticket(self):
+    def test_cannot_cancel_approved_leave_that_already_started(self):
         self.app.status = LeaveApplication.Status.APPROVED
+        self.app.start_date = self.today
+        self.app.end_date = self.today + timedelta(days=1)
         self.app.save()
         resp = self.client.post(self.url)
         self.assertEqual(resp.status_code, 409)
