@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "accounts",
     "core",
+    "leave",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
