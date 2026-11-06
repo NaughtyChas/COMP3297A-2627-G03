@@ -24,6 +24,7 @@ interfaces that the frontend and backend teams maintain together.
 | Server data | `frontend/src/api/query.js`: shared `QueryClient` and `queryKeys` | Every page registers its keys there |
 | App shell | Shared session, sign-in/profile routes and layout on the #20 branch; `/` retains the temporary status page | #20 verifies #7 integration and connects the dashboard entry |
 | Leave reads | `leave/accounting.py` (annual balance via `rules.remaining_quota`, sick days taken, pending count), `leave/eligibility.py` (`can_edit`, `can_cancel`), `leave/output_serializers.py` (`LeaveSerializer`), `leave/read_views.py` (dashboard, history, detail) | #11, #13, #14, #15 reuse the serializer, eligibility and accounting |
+| Leave queries | `leave/queries.py`: `pending_applications()` (the one definition of the approval queue and count) and `applications_covering(day)`; `leave/output_serializers.py`: `LeaveWithApplicantSerializer` | #15 reuses the queue query and the applicant summary serializer |
 
 The frontend session uses the implemented #7 interfaces. See
 [shared layout/session](app-shell.md) for real-route and development-preview
