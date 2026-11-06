@@ -209,7 +209,7 @@ There are 18 endpoint files and one shared error file, with 166 scenarios in tot
 | [leave-applications.get.json](leave-applications.get.json) | GET /leave-applications/{id}/ | implemented | #17 / #13 | 10 |
 | [leave-applications.list.json](leave-applications.list.json) | GET /leave-applications/ | implemented | #17 | 7 |
 | [leave-applications.update.json](leave-applications.update.json) | PATCH /leave-applications/{id}/ | planned | #10 / #13 | 25 |
-| [staff-leave.list.json](staff-leave.list.json) | GET /staff-leave/ | planned | #18 | 12 |
+| [staff-leave.list.json](staff-leave.list.json) | GET /staff-leave/ | implemented | #18 | 12 |
 
 The shared contract defines validation, permissions, ordering and what the
 frontend must refresh after a successful write. Update the contract, these
