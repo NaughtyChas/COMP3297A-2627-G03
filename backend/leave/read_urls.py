@@ -13,4 +13,5 @@ urlpatterns = [
         read_views.LeaveDetailView.as_view(),
         name="leave-detail",
     ),
+    path("staff-leave/", read_views.StaffLeaveView.as_view(), name="staff-leave"),
 ]
