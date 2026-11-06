@@ -42,3 +42,30 @@ test('a failed dashboard read can be retried without showing invented totals', a
   await expect(page.locator('.dashboard-card').filter({ hasText: 'Annual leave remaining' }).locator('.dashboard-value')).toContainText(/7\s*days/)
   expect(await page.pageErrors()).toEqual([])
 })
+
+test('refresh keeps totals visible, blocks duplicate clicks and reads updated server values', async ({ page }) => {
+  await useContract(page, { actor: 'alice' })
+  await page.goto('/')
+  const remaining = page.locator('.dashboard-card[data-tone="remaining"] .dashboard-value')
+  await expect(remaining).toContainText(/7\s*days/)
+  let release
+  const responseReady = new Promise(resolve => { release = resolve })
+  await page.route('**/api/dashboard/', async route => {
+    await responseReady
+    await route.fulfill({ json: { data: {
+      business_date: '2026-11-02', year: 2026,
+      annual_leave_quota: 12, annual_leave_balance: 10, sick_days_taken: 2,
+    } } })
+  })
+  const refresh = page.getByRole('button', { name: 'Refresh', exact: true })
+  try {
+    await refresh.click()
+    await expect(refresh).toBeDisabled()
+    await expect(page.getByRole('status')).toContainText('Updating')
+    await expect(remaining).toContainText(/7\s*days/)
+  } finally {
+    release()
+  }
+  await expect(remaining).toContainText(/10\s*days/)
+  await expect(refresh).toBeEnabled()
+})
