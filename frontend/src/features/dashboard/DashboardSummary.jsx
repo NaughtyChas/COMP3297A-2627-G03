@@ -9,13 +9,13 @@ import './dashboard.css'
 const personalItems = [
   { key: 'annual_leave_quota', label: 'Annual leave quota', detail: 'Days available this year', tone: 'annual' },
   { key: 'annual_leave_balance', label: 'Annual leave remaining', detail: 'After pending and approved requests', tone: 'remaining' },
-  { key: 'sick_days_taken', label: 'Sick days taken', detail: 'Taken so far this year', tone: 'sick' },
+  { key: 'sick_days_taken', label: 'Sick days taken', detail: 'Approved days through today; future days excluded', tone: 'sick' },
 ]
 
 const pendingItem = {
   key: 'pending_application_count',
   label: 'Pending applications',
-  detail: 'Awaiting approval across all staff',
+  detail: 'Across all staff, including your own requests',
   tone: 'pending',
 }
 
@@ -86,7 +86,6 @@ export function DashboardSummaryView({ user, dashboard }) {
         <p className="dashboard-period">
           <span>{dashboard.data.year} summary</span>
           <span>As of <time dateTime={dashboard.data.business_date}>{dashboard.data.business_date}</time></span>
-          {dashboard.isFetching && <span role="status">Updating…</span>}
         </p>
         <div className="dashboard-grid">
           {items.map(({ key, label, detail, tone }) => (
@@ -107,10 +106,22 @@ export function DashboardSummaryView({ user, dashboard }) {
   }
 
   return (
-    <section className="dashboard-page" aria-label="Overview" aria-busy={dashboard.isPending}>
+    <section className="dashboard-page" aria-label="Overview" aria-busy={dashboard.isFetching}>
       <PageHeader title="Overview" description="Your leave at a glance." />
       <section aria-labelledby="dashboard-summary-title">
-        <h2 className="dashboard-heading" id="dashboard-summary-title">Leave summary</h2>
+        <div className="dashboard-toolbar">
+          <h2 className="dashboard-heading" id="dashboard-summary-title">Leave summary</h2>
+          <div className="dashboard-refresh">
+            <span role="status" className="dashboard-refresh-status">
+              {dashboard.isFetching && !dashboard.isPending ? 'Updating…' : ''}
+            </span>
+            {!dashboard.isPending && !dashboard.isError && (
+              <Button size="sm" variant="secondary" isDisabled={dashboard.isFetching} onPress={() => dashboard.refetch()}>
+                Refresh
+              </Button>
+            )}
+          </div>
+        </div>
         {content}
       </section>
     </section>
