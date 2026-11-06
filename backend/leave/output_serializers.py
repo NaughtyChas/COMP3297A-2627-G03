@@ -9,6 +9,8 @@ context; `today` is optional and defaults to the Hong Kong business date.
 from django.utils import timezone
 from rest_framework import serializers
 
+from accounts.models import User
+
 from .eligibility import can_cancel, can_edit
 from .models import LeaveApplication
 
@@ -44,3 +46,22 @@ class LeaveSerializer(serializers.ModelSerializer):
     def get_can_cancel(self, leave):
         today = self.context.get("today") or timezone.localdate()
         return can_cancel(leave, self._viewer(), today)
+
+
+class ApplicantSummarySerializer(serializers.ModelSerializer):
+    """Just enough of the applicant to display a record. The values are the
+    applicant's current details, not a snapshot. No email, birthday or quotas."""
+
+    class Meta:
+        model = User
+        fields = ("id", "name", "staff_id", "department")
+
+
+class LeaveWithApplicantSerializer(LeaveSerializer):
+    """The Leave object plus `applicant_summary`, for Approver-facing lists
+    (staff records by date here, the approval queue and decisions in #15)."""
+
+    applicant_summary = ApplicantSummarySerializer(source="applicant", read_only=True)
+
+    class Meta(LeaveSerializer.Meta):
+        fields = LeaveSerializer.Meta.fields + ("applicant_summary",)
