@@ -1,4 +1,6 @@
-"""Read-only personal endpoints: dashboard, leave history and one leave record.
+"""Read-only leave endpoints: the personal dashboard, leave history and one
+leave record (#17), and the Approver's staff records by date (#18)
+(api_contract.md).
 
 Access: any signed-in user sees only their own figures and records, including
 the Approver. Other people's records are never sent for the browser to filter.
@@ -7,16 +9,17 @@ Every response from these planned endpoints, errors included, is `no-store`.
 
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.account_serializers import StrictDateField
 from accounts.models import User
-from accounts.permissions import IsOwner
+from accounts.permissions import IsApprover, IsOwner
 
-from . import accounting
-from . import rules
+from . import accounting, queries
 from .models import LeaveApplication
-from .output_serializers import LeaveSerializer
+from .output_serializers import LeaveSerializer, LeaveWithApplicantSerializer
 
 
 class NoStoreMixin:
@@ -46,9 +49,7 @@ class DashboardView(NoStoreMixin, APIView):
             "business_date": today.isoformat(),
             "year": today.year,
             "annual_leave_quota": user.annual_leave_quota,
-            "annual_leave_balance": rules.remaining_quota(
-                user, LeaveApplication.Type.ANNUAL, today.year
-            ),
+            "annual_leave_balance": accounting.annual_balance(user, today.year),
             "sick_days_taken": accounting.sick_days_taken(user, today.year, today),
         }
         if user.role == User.Role.APPROVER:
@@ -87,3 +88,40 @@ class LeaveDetailView(NoStoreMixin, APIView):
         self.check_object_permissions(request, leave)
         context = {"request": request, "today": timezone.localdate()}
         return Response({"data": LeaveSerializer(leave, context=context).data})
+
+
+class StaffLeaveQuerySerializer(serializers.Serializer):
+    date = StrictDateField()
+
+
+class StaffLeaveView(NoStoreMixin, APIView):
+    """GET /api/staff-leave/?date=YYYY-MM-DD: every application covering a date.
+
+    Approver only. The Approver's own applications are included, and every
+    stored status is returned (a team default, see the contract), so this is
+    not an Approved-only attendance list. Staff and anonymous requests are
+    refused before the date is looked at.
+    """
+
+    permission_classes = [IsApprover]
+
+    def get(self, request):
+        day = self.parse_date(request.query_params)
+        context = {"request": request, "today": timezone.localdate()}
+        items = LeaveWithApplicantSerializer(
+            queries.applications_covering(day), many=True, context=context
+        ).data
+        return Response({"data": {"date": day.isoformat(), "items": items}})
+
+    @staticmethod
+    def parse_date(params):
+        """Exactly one nonblank, real YYYY-MM-DD value; anything else is a 400
+        on `date`. Other query parameters are ignored."""
+        values = params.getlist("date")
+        if len(values) != 1:
+            raise serializers.ValidationError(
+                {"date": ["Provide exactly one date in YYYY-MM-DD format."]}
+            )
+        query = StaffLeaveQuerySerializer(data={"date": values[0]})
+        query.is_valid(raise_exception=True)
+        return query.validated_data["date"]
