@@ -152,9 +152,11 @@ Submission, edit, cancellation and approval screens should call
 `src/features/dashboard/dashboardQuery.js` after a confirmed successful write.
 If a write affects several private screens, invalidating the shared
 `['users', user.id]` prefix also includes the dashboard. Do not calculate or
-patch dashboard totals in the browser. During backend #17/#18 development,
-`npm run dev:mock` reads the dashboard examples from
-`Agents/contract/dashboard.get.json`; production always calls the API.
+patch dashboard totals in the browser. Backend #17/#18 are implemented on
+`main`; the dashboard must be verified against them. Mock mode still reads
+`Agents/contract/dashboard.get.json` for controlled states. The Refresh button
+re-reads the server for changes made in another session. See
+[dashboard verification](dashboard.md) for the real API check and merge notes.
 
 ### Session, routes and screens
 
