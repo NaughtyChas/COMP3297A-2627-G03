@@ -9,7 +9,7 @@ never crosses a year boundary.
 
 from datetime import date
 
-from . import rules
+from . import queries, rules
 from .models import LeaveApplication
 
 Status = LeaveApplication.Status
@@ -17,11 +17,7 @@ Type = LeaveApplication.Type
 
 
 def annual_balance(user, year):
-    """Compatibility wrapper for the shared annual-balance rule.
-
-    New dashboard code should call ``rules.remaining_quota`` directly so the
-    read path visibly shares the same calculation as leave submission/editing.
-    """
+    """Annual days still available in `year`: quota minus Pending and Approved."""
     return rules.remaining_quota(user, Type.ANNUAL, year)
 
 
@@ -50,5 +46,6 @@ def sick_days_taken(user, year, today):
 
 
 def pending_application_count():
-    """Every Pending application across all staff, types and years."""
-    return LeaveApplication.objects.filter(status=Status.PENDING).count()
+    """Every Pending application across all staff, types and years, counted
+    with the same definition the approval queue uses."""
+    return queries.pending_applications().count()
