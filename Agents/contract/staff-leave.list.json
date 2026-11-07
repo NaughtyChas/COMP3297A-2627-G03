@@ -1,7 +1,7 @@
 {
   "method": "GET",
   "path": "/staff-leave/",
-  "status": "planned",
+  "status": "implemented",
   "tickets": [
     "#18"
   ],
