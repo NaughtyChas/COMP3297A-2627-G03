@@ -88,6 +88,9 @@ export function LeaveHistoryView({ user, history, onEdit, onCancel }) {
           </Button>}
         </div>
       </div>
+      {canAct && (!onEdit || !onCancel) && (
+        <p className="leave-history-action-note">Editing and cancellation will be available when request actions are added.</p>
+      )}
       {history.isPending ? (
         <Card><Card.Content><SkeletonRows rows={4} className="leave-history-skeleton" /></Card.Content></Card>
       ) : history.isError ? (
@@ -107,9 +110,6 @@ export function LeaveHistoryView({ user, history, onEdit, onCancel }) {
           <ul className="leave-history-list">
             {items.map(item => <RequestRow key={item.id} item={item} onEdit={onEdit} onCancel={onCancel} />)}
           </ul>
-          {canAct && (!onEdit || !onCancel) && (
-            <p className="leave-history-action-note">Editing and cancellation will be available when request actions are added.</p>
-          )}
         </>
       )}
     </section>

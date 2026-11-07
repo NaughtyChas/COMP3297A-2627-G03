@@ -19,7 +19,7 @@
   .leave-history-note { margin: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
   .leave-history-note strong { color: var(--text); font-weight: 600; }
   .leave-history-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .leave-history-action-note { margin: 16px 0 0; color: var(--muted); font-size: 12px; }
+  .leave-history-action-note { margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunken); color: var(--muted); font-size: 12px; }
   .leave-history-state { max-width: 640px; }
   .leave-history-state .card__content { align-items: flex-start; gap: 16px; padding: 24px; }
   .leave-history-state h3 { margin: 0; font-size: 16px; font-weight: 600; }
