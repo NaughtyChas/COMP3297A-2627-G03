@@ -6,6 +6,7 @@ create()/update(); persistence must happen inside core.transactions.business_wri
 together with the balance effect, per #11/#13.
 """
 
+from django.utils import timezone
 from rest_framework import serializers
 
 from accounts.account_serializers import StrictDateField
@@ -17,6 +18,8 @@ from .models import LeaveApplication
 class LeaveApplicationSerializer(serializers.ModelSerializer):
     start_date = StrictDateField()
     end_date = StrictDateField()
+    can_edit = serializers.SerializerMethodField()
+    can_cancel = serializers.SerializerMethodField()
 
     class Meta:
         model = LeaveApplication
@@ -32,6 +35,8 @@ class LeaveApplicationSerializer(serializers.ModelSerializer):
             "approval_comment",
             "created_at",
             "updated_at",
+            "can_edit",
+            "can_cancel",
         ]
         read_only_fields = [
             "id",
@@ -42,6 +47,24 @@ class LeaveApplicationSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+    def get_can_edit(self, obj):
+        request = self.context.get("request")
+        if not request or not request.user:
+            return False
+        return obj.status == LeaveApplication.Status.PENDING and obj.applicant_id == request.user.pk
+
+    def get_can_cancel(self, obj):
+        request = self.context.get("request")
+        if not request or not request.user:
+            return False
+        if obj.applicant_id != request.user.pk:
+            return False
+        if obj.status == LeaveApplication.Status.PENDING:
+            return True
+        if obj.status == LeaveApplication.Status.APPROVED:
+            return obj.start_date > timezone.localdate()
+        return False
 
     def validate(self, attrs):
         request = self.context.get("request")
