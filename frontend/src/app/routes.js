@@ -13,7 +13,7 @@ export const appPaths = {
 // Page owners: set available to true when the screen and its route land.
 export const screens = [
   { key: 'dashboard', path: appPaths.dashboard, label: 'Overview', section: 'staff', icon: 'overview', title: 'Overview', available: true },
-  { key: 'requests', path: appPaths.requests, label: 'My leave', approverLabel: 'Requests', section: 'staff', icon: 'requests', title: 'My leave', available: false },
+  { key: 'requests', path: appPaths.requests, label: 'My leave', approverLabel: 'Requests', section: 'staff', icon: 'requests', title: 'My leave', available: true },
   { key: 'requestNew', path: appPaths.requestNew, title: 'New request', nav: false, available: false },
   { key: 'profile', path: appPaths.profile, label: 'Profile', section: 'staff', icon: 'profile', title: 'Profile', available: true },
   { key: 'approvals', path: appPaths.approvals, label: 'Approvals', roles: ['APPROVER'], section: 'approver', icon: 'approvals', title: 'Approvals', available: false },
