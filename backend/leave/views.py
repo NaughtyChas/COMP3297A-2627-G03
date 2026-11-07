@@ -1,11 +1,20 @@
-"""Leave application endpoints."""
+"""Leave application endpoints.
 
+POST   /api/leave-applications/              — submit (#11)
+PATCH  /api/leave-applications/{id}/         — edit own Pending (#13)
+POST   /api/leave-applications/{id}/cancel/  — cancel own Pending (#13) / Approved (#14)
+"""
+
+from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.permissions import IsOwner
+from core.errors import ApiProblem
 from core.transactions import business_write
 
+from .models import LeaveApplication
 from .serializers import LeaveApplicationSerializer
 from .read_views import LeaveDetailView, LeaveHistoryView
 
@@ -28,7 +37,44 @@ class LeaveApplicationListCreateView(NoStoreMixin, LeaveHistoryView):
             serializer.save(applicant=request.user)
         return Response({"data": serializer.data}, status=status.HTTP_201_CREATED)
 
-class LeaveApplicationDetailView(LeaveDetailView):
-    # get() inherited -> detail payload
-    # def patch(...) added when B03.1 lands
-    ...
+
+class LeaveApplicationDetailView(NoStoreMixin, LeaveDetailView):
+    permission_classes = [IsOwner]
+    owner_field = "applicant"
+
+    def patch(self, request, pk):
+        with business_write():
+            app = get_object_or_404(LeaveApplication, pk=pk)     # ← was self.get_object()
+            self.check_object_permissions(request, app)          # ← was implicit
+            if app.status != LeaveApplication.Status.PENDING:
+                raise ApiProblem(
+                    "state_conflict",
+                    "Only pending applications can be edited.",
+                    status=409,
+                )
+            serializer = LeaveApplicationSerializer(
+                app, data=request.data, partial=True, context={"request": request}
+            )
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+        return Response({"data": serializer.data})
+
+
+class LeaveApplicationCancelView(NoStoreMixin, APIView):
+    permission_classes = [IsOwner]
+    owner_field = "applicant"
+
+    def post(self, request, pk):
+        with business_write():
+            app = get_object_or_404(LeaveApplication, pk=pk)
+            self.check_object_permissions(request, app)
+            if app.status != LeaveApplication.Status.PENDING:
+                raise ApiProblem(
+                    "state_conflict",
+                    "Only pending applications can be cancelled.",
+                    status=409,
+                )
+            app.status = LeaveApplication.Status.CANCELLED
+            app.save()
+        serializer = LeaveApplicationSerializer(app, context={"request": request})
+        return Response({"data": serializer.data})

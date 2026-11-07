@@ -7,7 +7,20 @@ from . import read_views, views
 # view class that handles every method, because Django routes by path only.
 urlpatterns = [
     path("dashboard/", read_views.DashboardView.as_view(), name="dashboard"),
-    path("leave-applications/", views.LeaveApplicationListCreateView.as_view(), name="leave-history"),
-    path("leave-applications/<int:pk>/", read_views.LeaveDetailView.as_view(), name="leave-detail"),
+    path(
+        "leave-applications/",
+        views.LeaveApplicationListCreateView.as_view(),
+        name="leave-history",
+    ),
+    path(
+        "leave-applications/<int:pk>/",
+        views.LeaveApplicationDetailView.as_view(),
+        name="leave-detail",
+    ),
+    path(
+        "leave-applications/<int:pk>/cancel/",
+        views.LeaveApplicationCancelView.as_view(),
+        name="leave-application-cancel",
+    ),
     path("staff-leave/", read_views.StaffLeaveView.as_view(), name="staff-leave"),
 ]
