@@ -1,0 +1,76 @@
+{
+  "method": "GET",
+  "path": "/auth/me/",
+  "status": "implemented",
+  "tickets": [
+    "#7"
+  ],
+  "access": "signed-in",
+  "errors": [
+    {
+      "status": 403,
+      "code": "not_authenticated"
+    }
+  ],
+  "scenarios": {
+    "staff": {
+      "as": "alice",
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 2,
+            "email": "alice.chan@example.com",
+            "name": "Alice Chan",
+            "birthday": "1995-03-14",
+            "staff_id": "S101",
+            "department": "Engineering",
+            "year_joined": 2021,
+            "role": "STAFF",
+            "annual_leave_quota": 12,
+            "sick_leave_quota": 14
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "approver": {
+      "as": "kevin",
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 1,
+            "email": "kevin.lau@example.com",
+            "name": "Kevin Lau",
+            "birthday": "1987-04-12",
+            "staff_id": "A001",
+            "department": "Management",
+            "year_joined": 2015,
+            "role": "APPROVER",
+            "annual_leave_quota": 12,
+            "sick_leave_quota": 14
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "not_authenticated": {
+      "as": "anonymous",
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "not_authenticated",
+            "message": "Authentication credentials were not provided.",
+            "fields": {}
+          }
+        }
+      }
+    }
+  }
+}

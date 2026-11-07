@@ -13,10 +13,26 @@ export class ApiError extends Error {
 
 let csrfToken
 let csrfRequest
+let csrfVersion = 0
+let sessionVersion = 0
+const sessionListeners = new Set()
 
 /** Forget the cached token, e.g. after sign-in or sign-out rotates it. */
 export function resetCsrf() {
+  csrfVersion += 1
   csrfToken = undefined
+  csrfRequest = undefined
+}
+
+/** Invalidate responses started for a previous account or session. */
+export function resetSessionRequests() {
+  sessionVersion += 1
+  resetCsrf()
+}
+
+export function subscribeSessionExpired(listener) {
+  sessionListeners.add(listener)
+  return () => sessionListeners.delete(listener)
 }
 
 async function readResponse(response) {
@@ -44,6 +60,7 @@ async function readResponse(response) {
 async function getCsrfToken() {
   if (csrfToken) return csrfToken
   if (!csrfRequest) {
+    const version = csrfVersion
     csrfRequest = fetch(`${API_BASE}/csrf/`, {
       credentials: 'same-origin',
       cache: 'no-store',
@@ -56,11 +73,11 @@ async function getCsrfToken() {
             'csrf_failed',
             'Refresh the page and try again.',
           )
-        csrfToken = data.csrf_token
-        return csrfToken
+        if (version === csrfVersion) csrfToken = data.csrf_token
+        return data.csrf_token
       })
       .finally(() => {
-        csrfRequest = undefined
+        if (version === csrfVersion) csrfRequest = undefined
       })
   }
   return csrfRequest
@@ -71,11 +88,18 @@ export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
   if (!path.startsWith('/') || path.startsWith('//'))
     throw new Error('Use an API-relative path starting with one slash.')
   const headers = { Accept: 'application/json' }
+  const version = sessionVersion
+  const checkSession = () => {
+    if (version !== sessionVersion || signal?.aborted) {
+      throw new DOMException('The request belongs to an inactive session.', 'AbortError')
+    }
+  }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   const write = !['GET', 'HEAD', 'OPTIONS'].includes(method)
   if (write) headers['X-CSRFToken'] = await getCsrfToken()
   try {
-    return await readResponse(
+    checkSession()
+    const data = await readResponse(
       await fetch(`${API_BASE}${path}`, {
         method,
         headers,
@@ -85,9 +109,16 @@ export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
         signal,
       }),
     )
+    checkSession()
+    return data
   } catch (error) {
-    // Session handling (expired sign-in, account changes) is added by #20.
+    checkSession()
     if (error.code === 'csrf_failed') resetCsrf()
+    // Auth endpoints are handled by the session provider itself. A denied
+    // permission or bad credentials must not sign out an otherwise valid user.
+    if (error.code === 'not_authenticated' && !path.startsWith('/auth/')) {
+      for (const listener of sessionListeners) listener()
+    }
     throw error
   }
 }

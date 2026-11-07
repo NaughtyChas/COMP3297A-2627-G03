@@ -15,7 +15,7 @@ body {
 * {
   box-sizing: border-box;
 }
-main {
+.foundation-page {
   min-height: 100dvh;
   padding: 96px 28px;
 }
