@@ -1,7 +1,7 @@
 {
   "method": "POST",
   "path": "/leave-applications/{id}/cancel/",
-  "status": "planned",
+  "status": "implemented",
   "tickets": [
     "#13",
     "#14"

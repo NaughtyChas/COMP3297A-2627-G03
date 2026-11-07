@@ -25,6 +25,7 @@ interfaces that the frontend and backend teams maintain together.
 | App shell | Shared session, sign-in/profile routes and layout on the #20 branch; `/` retains the temporary status page | #20 verifies #7 integration and connects the dashboard entry |
 | Leave reads | `leave/accounting.py` (annual balance via `rules.remaining_quota`, sick days taken, pending count), `leave/eligibility.py` (`can_edit`, `can_cancel`), `leave/output_serializers.py` (`LeaveSerializer`), `leave/read_views.py` (dashboard, history, detail) | #11, #13, #14, #15 reuse the serializer, eligibility and accounting |
 | Leave queries | `leave/queries.py`: `pending_applications()` (the one definition of the approval queue and count) and `applications_covering(day)`; `leave/output_serializers.py`: `LeaveWithApplicantSerializer` | #15 reuses the queue query and the applicant summary serializer |
+| Approvals | `leave/decisions.py` (`decide()`: one conditional Pending transition inside `business_write()`), `leave/approval_views.py` (queue and decision endpoints) | #13 and #14 follow the same pattern for edit and cancel |
 
 The frontend session uses the implemented #7 interfaces. See
 [shared layout/session](app-shell.md) for real-route and development-preview
@@ -86,6 +87,8 @@ with a controlled `database_busy` (503) response.
 transitions and rollback using a probe table. Feature owners must test their
 real models the same way: a file-backed SQLite database and separate
 connections in a `TransactionTestCase`, not a mocked database.
+
+The decision tests use `TransactionTestCase` because `business_write()` is durable, with the shared `DemoWorldMixin` in `leave/tests/test_read_endpoints.py` providing the demo world to both `TestCase` and `TransactionTestCase` classes.
 
 ### Permissions and accounts
 
