@@ -1,5 +1,15 @@
-# AI agents
-/Agents/
+# AI agents. Agents/ is local except the shared guide, playbooks, contract
+# examples and the four reference documents.
+/Agents/*
+!/Agents/README.md
+!/Agents/playbooks/
+!/Agents/contract/
+!/Agents/docs/
+/Agents/docs/*
+!/Agents/docs/api_contract.md
+!/Agents/docs/full_spec.md
+!/Agents/docs/project_spec.md
+!/Agents/docs/PR_template.md
 AGENTS.md
 AGENTS.local.md
 CLAUDE.md

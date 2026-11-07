@@ -1,0 +1,721 @@
+{
+  "method": "PATCH",
+  "path": "/leave-applications/{id}/",
+  "status": "implemented",
+  "tickets": [
+    "#10",
+    "#13"
+  ],
+  "access": "signed-in",
+  "errors": [
+    {
+      "status": 403,
+      "code": "not_authenticated"
+    },
+    {
+      "status": 403,
+      "code": "permission_denied"
+    },
+    {
+      "status": 404,
+      "code": "not_found"
+    },
+    {
+      "status": 400,
+      "code": "validation_error"
+    },
+    {
+      "status": 409,
+      "code": "state_conflict"
+    }
+  ],
+  "scenarios": {
+    "extended": {
+      "as": "alice",
+      "request": {
+        "end_date": "2026-11-13"
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 101,
+            "applicant": 2,
+            "type": "ANNUAL",
+            "start_date": "2026-11-10",
+            "end_date": "2026-11-13",
+            "days": 4,
+            "reason": "",
+            "status": "PENDING",
+            "approval_comment": "",
+            "created_at": "2026-10-30T09:00:00+08:00",
+            "updated_at": "2026-11-02T10:00:00+08:00",
+            "can_edit": true,
+            "can_cancel": true
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "empty_patch_revalidated": {
+      "as": "alice",
+      "request": {},
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 101,
+            "applicant": 2,
+            "type": "ANNUAL",
+            "start_date": "2026-11-10",
+            "end_date": "2026-11-12",
+            "days": 3,
+            "reason": "",
+            "status": "PENDING",
+            "approval_comment": "",
+            "created_at": "2026-10-30T09:00:00+08:00",
+            "updated_at": "2026-11-02T10:00:00+08:00",
+            "can_edit": true,
+            "can_cancel": true
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "type_changed": {
+      "as": "alice",
+      "request": {
+        "type": "SICK"
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 101,
+            "applicant": 2,
+            "type": "SICK",
+            "start_date": "2026-11-10",
+            "end_date": "2026-11-12",
+            "days": 3,
+            "reason": "",
+            "status": "PENDING",
+            "approval_comment": "",
+            "created_at": "2026-10-30T09:00:00+08:00",
+            "updated_at": "2026-11-02T10:00:00+08:00",
+            "can_edit": true,
+            "can_cancel": true
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "year_changed": {
+      "as": "alice",
+      "request": {
+        "start_date": "2027-02-10",
+        "end_date": "2027-02-12"
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 101,
+            "applicant": 2,
+            "type": "ANNUAL",
+            "start_date": "2027-02-10",
+            "end_date": "2027-02-12",
+            "days": 3,
+            "reason": "",
+            "status": "PENDING",
+            "approval_comment": "",
+            "created_at": "2026-10-30T09:00:00+08:00",
+            "updated_at": "2026-11-02T10:00:00+08:00",
+            "can_edit": true,
+            "can_cancel": true
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "not_authenticated": {
+      "as": "anonymous",
+      "request": {
+        "end_date": "2026-11-13"
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "not_authenticated",
+            "message": "Authentication credentials were not provided.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "another_staff_record": {
+      "as": "brian",
+      "request": {
+        "end_date": "2026-11-13"
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "permission_denied",
+            "message": "You do not have permission to perform this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "approver_is_not_the_owner": {
+      "as": "kevin",
+      "request": {
+        "end_date": "2026-11-13"
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "permission_denied",
+            "message": "You do not have permission to perform this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "missing_record": {
+      "as": "alice",
+      "request": {
+        "end_date": "2026-11-13"
+      },
+      "params": {
+        "id": 999
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "error": {
+            "code": "not_found",
+            "message": "Not found.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "unknown_type": {
+      "as": "alice",
+      "request": {
+        "type": "HOLIDAY",
+        "start_date": "2026-11-06",
+        "end_date": "2026-11-07",
+        "reason": ""
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "type": [
+                "Unknown leave type."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "null_type": {
+      "as": "alice",
+      "request": {
+        "type": null,
+        "start_date": "2026-11-06",
+        "end_date": "2026-11-07",
+        "reason": ""
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "type": [
+                "This field may not be null."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "invalid_start_date": {
+      "as": "alice",
+      "request": {
+        "type": "ANNUAL",
+        "start_date": "2026-02-30",
+        "end_date": "2026-11-07",
+        "reason": ""
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "start_date": [
+                "Date has wrong format. Use YYYY-MM-DD."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "invalid_end_date": {
+      "as": "alice",
+      "request": {
+        "type": "ANNUAL",
+        "start_date": "2026-11-06",
+        "end_date": "2026-11-31",
+        "reason": ""
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "end_date": [
+                "Date has wrong format. Use YYYY-MM-DD."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "noncanonical_date": {
+      "as": "alice",
+      "request": {
+        "type": "ANNUAL",
+        "start_date": "20261106",
+        "end_date": "2026-11-07",
+        "reason": ""
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "start_date": [
+                "Date has wrong format. Use YYYY-MM-DD."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "end_before_start": {
+      "as": "alice",
+      "request": {
+        "type": "ANNUAL",
+        "start_date": "2026-11-07",
+        "end_date": "2026-11-06",
+        "reason": ""
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "end_date": [
+                "End date cannot be before the start date."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "cross_year": {
+      "as": "alice",
+      "request": {
+        "type": "ANNUAL",
+        "start_date": "2026-12-30",
+        "end_date": "2027-01-02",
+        "reason": ""
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "end_date": [
+                "Leave applications cannot span more than one calendar year."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "annual_start_today": {
+      "as": "alice",
+      "request": {
+        "type": "ANNUAL",
+        "start_date": "2026-11-02",
+        "end_date": "2026-11-02",
+        "reason": ""
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "start_date": [
+                "Annual leave must be applied at least 1 day in advance."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "sick_end_eight_days_ago": {
+      "as": "alice",
+      "request": {
+        "type": "SICK",
+        "start_date": "2026-10-24",
+        "end_date": "2026-10-25",
+        "reason": ""
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "end_date": [
+                "Sick leave cannot end more than 7 days in the past."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "reason_required": {
+      "as": "alice",
+      "request": {
+        "type": "ANNUAL",
+        "start_date": "2026-11-23",
+        "end_date": "2026-11-27",
+        "reason": "   "
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "reason": [
+                "A reason is required for leave longer than 4 days."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "reason_too_long": {
+      "as": "alice",
+      "request": {
+        "type": "ANNUAL",
+        "start_date": "2026-11-06",
+        "end_date": "2026-11-07",
+        "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "reason": [
+                "Ensure this field has no more than 1000 characters."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "reason_null": {
+      "as": "alice",
+      "request": {
+        "type": "ANNUAL",
+        "start_date": "2026-11-06",
+        "end_date": "2026-11-07",
+        "reason": null
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "reason": [
+                "This field may not be null."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "overlap": {
+      "as": "alice",
+      "request": {
+        "type": "ANNUAL",
+        "start_date": "2026-11-20",
+        "end_date": "2026-11-21",
+        "reason": ""
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "non_field_errors": [
+                "This period overlaps one of your existing Pending or Approved applications."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "quota_exceeded": {
+      "as": "alice",
+      "request": {
+        "type": "ANNUAL",
+        "start_date": "2026-11-22",
+        "end_date": "2026-12-02",
+        "reason": "Family visit."
+      },
+      "params": {
+        "id": 101
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "non_field_errors": [
+                "This application exceeds your remaining leave balance."
+              ]
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "state_changed_to_approved": {
+      "as": "alice",
+      "request": {
+        "end_date": "2026-11-13"
+      },
+      "params": {
+        "id": 102
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "state_conflict",
+            "message": "The application no longer permits this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "state_changed_to_rejected": {
+      "as": "alice",
+      "request": {
+        "end_date": "2026-11-13"
+      },
+      "params": {
+        "id": 104
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "state_conflict",
+            "message": "The application no longer permits this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "state_changed_to_cancelled": {
+      "as": "alice",
+      "request": {
+        "end_date": "2026-11-13"
+      },
+      "params": {
+        "id": 105
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "state_conflict",
+            "message": "The application no longer permits this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    }
+  }
+}

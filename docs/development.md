@@ -22,10 +22,13 @@ interfaces that the frontend and backend teams maintain together.
 | Readiness | `GET /api/health/` checks the real database | #3 and #4 reuse it for startup checks |
 | API access | `frontend/src/api/client.js`: `apiRequest()` and `ApiError` | #20 adds session handling on top |
 | Server data | `frontend/src/api/query.js`: shared `QueryClient` and `queryKeys` | Every page registers its keys there |
-| App shell | A temporary status page in `frontend/src/App.jsx` | #20 replaces it with the layout, routes and sign-in |
+| App shell | Shared session, sign-in/profile routes and layout on the #20 branch; `/` retains the temporary status page | #20 verifies #7 integration and connects the dashboard entry |
+| Leave reads | `leave/accounting.py` (annual balance via `rules.remaining_quota`, sick days taken, pending count), `leave/eligibility.py` (`can_edit`, `can_cancel`), `leave/output_serializers.py` (`LeaveSerializer`), `leave/read_views.py` (dashboard, history, detail) | #11, #13, #14, #15 reuse the serializer, eligibility and accounting |
+| Leave queries | `leave/queries.py`: `pending_applications()` (the one definition of the approval queue and count) and `applications_covering(day)`; `leave/output_serializers.py`: `LeaveWithApplicantSerializer` | #15 reuses the queue query and the applicant summary serializer |
 
-Nothing here implements leave, approval or records. Those
-belong to their tickets and must meet the contract when they are added.
+The frontend session uses the implemented #7 interfaces. See
+[shared layout/session](app-shell.md) for real-route and development-preview
+behavior. Leave, approval and records remain in their feature tickets.
 
 ## Backend conventions
 
@@ -41,6 +44,12 @@ converted automatically.
 
 Use a stable user ID for relationships. Reference the user model through
 `settings.AUTH_USER_MODEL` or `get_user_model()`, never `django.contrib.auth.models.User`.
+
+Every endpoint that returns a leave record uses `LeaveSerializer`, so pages see
+one shape and one meaning for `can_edit` and `can_cancel`. Reservations are
+counted per calendar year in `leave/accounting.py`; submission, editing and
+reads must share that one implementation so a read always matches what a write
+reserved.
 
 ### Writes that change balances or status
 
