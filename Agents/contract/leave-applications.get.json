@@ -1,7 +1,7 @@
 {
   "method": "GET",
   "path": "/leave-applications/{id}/",
-  "status": "planned",
+  "status": "implemented",
   "tickets": [
     "#17",
     "#13"

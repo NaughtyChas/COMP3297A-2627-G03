@@ -112,9 +112,9 @@ export function DashboardSummaryView({ user, dashboard }) {
         <div className="dashboard-toolbar">
           <h2 className="dashboard-heading" id="dashboard-summary-title">Leave summary</h2>
           <div className="dashboard-refresh">
-            <span role="status" className="dashboard-refresh-status">
-              {dashboard.isFetching && !dashboard.isPending ? 'Updating…' : ''}
-            </span>
+            {dashboard.isFetching && !dashboard.isPending && (
+              <span role="status" className="dashboard-refresh-status">Updating…</span>
+            )}
             {!dashboard.isPending && !dashboard.isError && (
               <Button size="sm" variant="secondary" isDisabled={dashboard.isFetching} onPress={() => dashboard.refetch()}>
                 Refresh

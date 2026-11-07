@@ -57,8 +57,9 @@ database contained the demo accounts and the 13 shared-contract records from
 `leave/tests/test_read_endpoints.py:DEMO_LEAVE`.
 
 - `npm run check`: lint, 99 unit tests and production build passed.
-- Production Vite preview, connected to that Django instance: all 17 Playwright
-  tests passed, including failure/retry and delayed refresh with updated values.
+- Production Vite preview, connected to Django: all 24 Playwright tests passed
+  after the #46 update, including session rechecks, failure/retry and delayed
+  refresh with updated values.
 - Real dashboard script: all 8 role/width/theme combinations passed. Alice had
   quota 12, balance 7, sick days 3; Kevin had quota 12, balance 11, sick days 0 and
   company Pending count 4. The real business date was 2026-11-07; fixed mock
@@ -79,10 +80,10 @@ cover those targets.
 
 PR #53 remains stacked on #46. Merge #46 into `main` first, then retarget #53 to
 `main`, resolve any integration conflicts, and rerun required CI before merging.
-The local trial merge encountered overlaps in `docs/development.md` and
-`SessionScreens.jsx`: retain the new backend documentation and `main`'s behavior
-that preserves mounted screens during routine session rechecks, together with
-#46's navigation and #24's dashboard redirect.
+The #46 update was merged into #24's branch. Its `SessionScreens.jsx` conflict
+was resolved by keeping the behavior that preserves mounted screens during
+routine session rechecks, together with #24's dashboard redirect. Recheck the
+PR after retargeting to `main` because its merge base will change.
 
 Do not close #24 manually before the completing PR reaches `main`. Keep
 `Closes #24` in the PR body. Future mutation screens should add their own real
