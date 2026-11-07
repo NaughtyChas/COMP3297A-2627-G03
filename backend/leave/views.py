@@ -16,6 +16,7 @@ from core.transactions import business_write
 
 from .models import LeaveApplication
 from .serializers import LeaveApplicationSerializer
+from .read_views import LeaveDetailView, LeaveHistoryView
 
 
 class NoStoreMixin:
@@ -25,7 +26,7 @@ class NoStoreMixin:
         return response
 
 
-class LeaveApplicationListCreateView(NoStoreMixin, APIView):
+class LeaveApplicationListCreateView(NoStoreMixin, LeaveHistoryView):
 
     def post(self, request):
         with business_write():
@@ -37,18 +38,14 @@ class LeaveApplicationListCreateView(NoStoreMixin, APIView):
         return Response({"data": serializer.data}, status=status.HTTP_201_CREATED)
 
 
-class LeaveApplicationDetailView(NoStoreMixin, APIView):
+class LeaveApplicationDetailView(NoStoreMixin, LeaveDetailView):
     permission_classes = [IsOwner]
     owner_field = "applicant"
 
-    def get_application(self, request, pk):
-        app = get_object_or_404(LeaveApplication, pk=pk)
-        self.check_object_permissions(request, app)
-        return app
-
     def patch(self, request, pk):
         with business_write():
-            app = self.get_application(request, pk)
+            app = get_object_or_404(LeaveApplication, pk=pk)     # ← was self.get_object()
+            self.check_object_permissions(request, app)          # ← was implicit
             if app.status != LeaveApplication.Status.PENDING:
                 raise ApiProblem(
                     "state_conflict",

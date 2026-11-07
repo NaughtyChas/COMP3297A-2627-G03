@@ -35,6 +35,8 @@ disabled. The [contributor guide](CONTRIBUTING.md) explains the remaining detail
 
 ## Requirements and shared references
 
+AI coding agents start with the [agent guide](Agents/README.md).
+
 - [G03 product requirements and client clarifications](Agents/docs/full_spec.md)
 - [Course deliverables, assessment and deployment requirements](Agents/docs/project_spec.md)
 - [Optional PR writing reference](Agents/docs/PR_template.md)
@@ -118,9 +120,11 @@ for the project layout, shared helpers and checks, and the
 `seed_approver` creates the single Approver. Every other account is created by
 the Approver inside the application, with an initial password the Approver
 chooses and passes on themselves; the application sends no email. To reset a
-password, the Approver edits the account and sets a new one, which also signs
-that person out. Staff cannot change their own password, and there is no
-forgotten-password flow in this release. The
+password, the Approver edits the account and sets a new one, which signs that
+person out of every session. When the Approver changes their own password, the
+session they used stays signed in and their other sessions end. Staff cannot
+change their own password, and there is no forgotten-password flow in this
+release. The
 [API contract](Agents/docs/api_contract.md#implemented-account-management-endpoints)
 describes the endpoints; their screens come with #22.
 

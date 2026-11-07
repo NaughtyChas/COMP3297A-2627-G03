@@ -1,0 +1,141 @@
+{
+  "method": "*",
+  "path": "*",
+  "status": "implemented",
+  "tickets": [
+    "#2",
+    "#7"
+  ],
+  "access": "public",
+  "note": "These shared error examples apply across every endpoint when the stated condition is relevant. The wildcards are catalogue markers, not literal HTTP requests. Protocol checks apply where the endpoint processes the method, response type or request body; CSRF applies to writes. The common handlers are implemented. Planned endpoints must also return Cache-Control: no-store on these errors; implemented error responses do not currently guarantee that header. Endpoint errors lists contain only endpoint-specific errors, plus the retained login/logout CSRF cases. The access value here does not override the permissions of the chosen endpoint.",
+  "errors": [
+    {
+      "status": 405,
+      "code": "method_not_allowed"
+    },
+    {
+      "status": 406,
+      "code": "not_acceptable"
+    },
+    {
+      "status": 400,
+      "code": "parse_error"
+    },
+    {
+      "status": 415,
+      "code": "unsupported_media_type"
+    },
+    {
+      "status": 503,
+      "code": "database_busy"
+    },
+    {
+      "status": 404,
+      "code": "not_found"
+    },
+    {
+      "status": 403,
+      "code": "csrf_failed"
+    }
+  ],
+  "scenarios": {
+    "method_not_allowed": {
+      "as": "alice",
+      "note": "Use an unsupported method on a matched endpoint, for example DELETE /api/health/.",
+      "response": {
+        "status": 405,
+        "body": {
+          "error": {
+            "code": "method_not_allowed",
+            "message": "Method not allowed.",
+            "fields": {}
+          }
+        }
+      }
+    },
+    "not_acceptable": {
+      "as": "alice",
+      "note": "Send Accept: text/plain to an endpoint that returns JSON.",
+      "response": {
+        "status": 406,
+        "body": {
+          "error": {
+            "code": "not_acceptable",
+            "message": "Could not satisfy the request Accept header.",
+            "fields": {}
+          }
+        }
+      }
+    },
+    "parse_error": {
+      "as": "alice",
+      "note": "Send a malformed JSON body, such as a single opening brace, to an endpoint that parses JSON, with Content-Type: application/json and valid session/CSRF credentials where required.",
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "parse_error",
+            "message": "Malformed JSON.",
+            "fields": {}
+          }
+        }
+      }
+    },
+    "unsupported_media_type": {
+      "as": "alice",
+      "note": "Send a plain-text body with Content-Type: text/plain to an endpoint that parses JSON, with valid session/CSRF credentials where required.",
+      "response": {
+        "status": 415,
+        "body": {
+          "error": {
+            "code": "unsupported_media_type",
+            "message": "Unsupported media type.",
+            "fields": {}
+          }
+        }
+      }
+    },
+    "database_busy": {
+      "as": "alice",
+      "note": "Arrange a database lock inside a DRF request. This is an explicit test fault, not a normal baseline request.",
+      "response": {
+        "status": 503,
+        "body": {
+          "error": {
+            "code": "database_busy",
+            "message": "The service is busy. Please try again.",
+            "fields": {}
+          }
+        }
+      }
+    },
+    "not_found": {
+      "as": "anonymous",
+      "note": "Request an unmatched /api path, for example GET /api/missing/. Missing records on matched routes remain in the endpoint files.",
+      "response": {
+        "status": 404,
+        "body": {
+          "error": {
+            "code": "not_found",
+            "message": "Not found.",
+            "fields": {}
+          }
+        }
+      }
+    },
+    "csrf_failed": {
+      "as": "alice",
+      "note": "Send a write request without a valid CSRF token/cookie. Login and logout retain their own CSRF examples because CSRF is part of their session lifecycle.",
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "csrf_failed",
+            "message": "Refresh the page and try again.",
+            "fields": {}
+          }
+        }
+      }
+    }
+  }
+}

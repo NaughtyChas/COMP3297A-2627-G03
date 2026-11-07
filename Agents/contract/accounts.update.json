@@ -1,0 +1,356 @@
+{
+  "method": "PATCH",
+  "path": "/accounts/{id}/",
+  "status": "implemented",
+  "tickets": [
+    "#8"
+  ],
+  "access": "approver",
+  "errors": [
+    {
+      "status": 403,
+      "code": "not_authenticated"
+    },
+    {
+      "status": 403,
+      "code": "permission_denied"
+    },
+    {
+      "status": 404,
+      "code": "not_found"
+    },
+    {
+      "status": 400,
+      "code": "validation_error"
+    }
+  ],
+  "scenarios": {
+    "updated": {
+      "as": "kevin",
+      "request": {
+        "department": "Research"
+      },
+      "params": {
+        "id": 2
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 2,
+            "email": "alice.chan@example.com",
+            "name": "Alice Chan",
+            "birthday": "1995-03-14",
+            "staff_id": "S101",
+            "department": "Research",
+            "year_joined": 2021,
+            "role": "STAFF",
+            "annual_leave_quota": 12,
+            "sick_leave_quota": 14
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "empty_patch": {
+      "as": "kevin",
+      "request": {},
+      "params": {
+        "id": 2
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 2,
+            "email": "alice.chan@example.com",
+            "name": "Alice Chan",
+            "birthday": "1995-03-14",
+            "staff_id": "S101",
+            "department": "Engineering",
+            "year_joined": 2021,
+            "role": "STAFF",
+            "annual_leave_quota": 12,
+            "sick_leave_quota": 14
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "password_reset": {
+      "as": "kevin",
+      "request": {
+        "password": "Another!Cedar8-River"
+      },
+      "params": {
+        "id": 2
+      },
+      "cookie_effects": {
+        "invalidate_sessions_for": 2
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 2,
+            "email": "alice.chan@example.com",
+            "name": "Alice Chan",
+            "birthday": "1995-03-14",
+            "staff_id": "S101",
+            "department": "Engineering",
+            "year_joined": 2021,
+            "role": "STAFF",
+            "annual_leave_quota": 12,
+            "sick_leave_quota": 14
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "own_password_reset": {
+      "as": "kevin",
+      "request": {
+        "password": "Another!Cedar8-River"
+      },
+      "params": {
+        "id": 1
+      },
+      "cookie_effects": {
+        "invalidate_other_sessions_for": 1,
+        "retain_current_session": true
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 1,
+            "email": "kevin.lau@example.com",
+            "name": "Kevin Lau",
+            "birthday": "1987-04-12",
+            "staff_id": "A001",
+            "department": "Management",
+            "year_joined": 2015,
+            "role": "APPROVER",
+            "annual_leave_quota": 12,
+            "sick_leave_quota": 14
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "not_authenticated": {
+      "as": "anonymous",
+      "request": {
+        "department": "Research"
+      },
+      "params": {
+        "id": 2
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "not_authenticated",
+            "message": "Authentication credentials were not provided.",
+            "fields": {}
+          }
+        }
+      }
+    },
+    "staff_forbidden": {
+      "as": "alice",
+      "request": {
+        "department": "Research"
+      },
+      "params": {
+        "id": 2
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "permission_denied",
+            "message": "You do not have permission to perform this action.",
+            "fields": {}
+          }
+        }
+      }
+    },
+    "missing_record": {
+      "as": "kevin",
+      "request": {
+        "department": "Research"
+      },
+      "params": {
+        "id": 999
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "error": {
+            "code": "not_found",
+            "message": "Not found.",
+            "fields": {}
+          }
+        }
+      }
+    },
+    "blank_name": {
+      "as": "kevin",
+      "request": {
+        "name": ""
+      },
+      "params": {
+        "id": 2
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "name": [
+                "This field may not be blank."
+              ]
+            }
+          }
+        }
+      }
+    },
+    "duplicate_email": {
+      "as": "kevin",
+      "request": {
+        "email": "brian.wong@example.com"
+      },
+      "params": {
+        "id": 2
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "email": [
+                "An account with this email already exists."
+              ]
+            }
+          }
+        }
+      }
+    },
+    "weak_password": {
+      "as": "kevin",
+      "request": {
+        "password": "12345678"
+      },
+      "params": {
+        "id": 2
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "password": [
+                "This password is too common."
+              ]
+            }
+          }
+        }
+      }
+    },
+    "null_birthday": {
+      "as": "kevin",
+      "request": {
+        "birthday": null
+      },
+      "params": {
+        "id": 2
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "birthday": [
+                "This field may not be null."
+              ]
+            }
+          }
+        }
+      }
+    },
+    "save_conflict": {
+      "as": "kevin",
+      "request": {
+        "department": "Research"
+      },
+      "params": {
+        "id": 2
+      },
+      "setup": {
+        "fault": "account_save_integrity_race"
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "non_field_errors": [
+                "This change conflicts with another account."
+              ]
+            }
+          }
+        }
+      }
+    },
+    "protected_fields_ignored": {
+      "as": "kevin",
+      "request": {
+        "role": "APPROVER",
+        "annual_leave_quota": 99,
+        "is_superuser": true
+      },
+      "params": {
+        "id": 2
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 2,
+            "email": "alice.chan@example.com",
+            "name": "Alice Chan",
+            "birthday": "1995-03-14",
+            "staff_id": "S101",
+            "department": "Engineering",
+            "year_joined": 2021,
+            "role": "STAFF",
+            "annual_leave_quota": 12,
+            "sick_leave_quota": 14
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    }
+  }
+}
