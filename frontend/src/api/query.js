@@ -23,6 +23,7 @@ export const queryKeys = {
   leaveHistory: (userId) => ['users', userId, 'leave-history'],
   leaveDetail: (userId, leaveId) => ['users', userId, 'leave-detail', leaveId],
   accounts: userId => ['users', userId, 'accounts'],
+  approvals: userId => ['users', userId, 'approvals'],
   staffLeave: (userId, date) => ['users', userId, 'staff-leave', date],
   // The single identity bootstrap is the exception to user-scoped private keys.
   currentUser: ['session', 'current-user'],

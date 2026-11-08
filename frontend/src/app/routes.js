@@ -18,7 +18,7 @@ export const screens = [
   { key: 'requestNew', path: appPaths.requestNew, title: 'New request', nav: false, available: true },
   { key: 'requestEdit', path: appPaths.requestEditRoute, title: 'Edit request', nav: false, available: true },
   { key: 'profile', path: appPaths.profile, label: 'Profile', section: 'staff', icon: 'profile', title: 'Profile', available: true },
-  { key: 'approvals', path: appPaths.approvals, label: 'Approvals', roles: ['APPROVER'], section: 'approver', icon: 'approvals', title: 'Approvals', available: false },
+  { key: 'approvals', path: appPaths.approvals, label: 'Approvals', roles: ['APPROVER'], section: 'approver', icon: 'approvals', title: 'Approvals', available: true },
   { key: 'records', path: appPaths.records, label: 'Leave records', roles: ['APPROVER'], section: 'approver', icon: 'records', title: 'Leave records', available: true },
   { key: 'accounts', path: appPaths.accounts, label: 'Accounts', roles: ['APPROVER'], section: 'approver', icon: 'accounts', title: 'Accounts', available: true },
 ]
@@ -35,4 +35,5 @@ export const previewPaths = {
   profile: '/_dev/profile',
   signIn: '/_dev/sign-in',
   accounts: '/_dev/accounts',
+  approvals: '/_dev/approvals',
 }
