@@ -85,7 +85,7 @@ export default function LeaveApplicationForm({ initialValues, onSubmit, onCancel
       const found = await onCheckStatus(values)
       if (!found) {
         setUncertain(false)
-        setMessage('No matching request was found. You can submit again.')
+        setMessage('No matching active request was found. You can submit again.')
       }
     } catch {
       setMessage('Status could not be checked. Please try again before submitting.')

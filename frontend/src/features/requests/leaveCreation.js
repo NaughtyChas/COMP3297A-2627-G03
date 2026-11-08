@@ -1,0 +1,35 @@
+import { ApiError, apiRequest } from '../../api/client'
+
+function validRecord(record, userId) {
+  return Number.isSafeInteger(record?.id) && record.id > 0
+    && record.applicant === userId
+    && ['ANNUAL', 'SICK'].includes(record.type)
+    && typeof record.start_date === 'string'
+    && typeof record.end_date === 'string'
+    && Number.isSafeInteger(record.days) && record.days > 0
+    && record.status === 'PENDING'
+    && record.can_edit === true && record.can_cancel === true
+}
+
+/** A malformed success is uncertain: the write may already have committed. */
+export async function createLeaveApplication(values, userId) {
+  const record = await apiRequest('/leave-applications/', { method: 'POST', body: values })
+  if (!validRecord(record, userId)) {
+    throw new ApiError(0, 'invalid_response', 'The submitted request could not be confirmed.')
+  }
+  return record
+}
+
+/** Recheck after an uncertain write before the form permits another submission. */
+export async function findSubmittedLeave(values, userId) {
+  const history = await apiRequest('/leave-applications/')
+  if (!Array.isArray(history?.items)) {
+    throw new ApiError(0, 'invalid_response', 'The request history could not be checked.')
+  }
+  return history.items.find(item => item.applicant === userId
+    && item.type === values.type
+    && item.start_date === values.start_date
+    && item.end_date === values.end_date
+    && item.reason === values.reason.trim()
+    && ['PENDING', 'APPROVED'].includes(item.status)) || null
+}

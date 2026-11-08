@@ -5,6 +5,7 @@ import AppShell from '../../app/AppShell'
 import { visibleScreens } from '../../app/navigation'
 import { DashboardSummary } from '../dashboard/DashboardSummary'
 import ProfilePage from '../profile/ProfilePage'
+import NewRequestPage from '../requests/NewRequestPage'
 import SignInPage from './SignInPage'
 import { useSession } from './SessionProvider'
 
@@ -69,4 +70,9 @@ export function SessionProfile() {
 export function SessionDashboard() {
   const { user } = useSession()
   return <AuthenticatedLayout><DashboardSummary user={user} /></AuthenticatedLayout>
+}
+
+export function SessionNewRequest() {
+  const { user } = useSession()
+  return <AuthenticatedLayout><NewRequestPage user={user} /></AuthenticatedLayout>
 }
