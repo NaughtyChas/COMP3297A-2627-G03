@@ -6,6 +6,7 @@ export default [
   {
     ignores: [
       'dist/**',
+      'mock-public/mockServiceWorker.js',
       'node_modules/**',
       'playwright-report/**',
       'test-results/**',

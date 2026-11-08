@@ -1,4 +1,5 @@
-import { defineConfig, loadEnv } from 'vite'
+import { fileURLToPath } from 'node:url'
+import { defineConfig, loadEnv, searchForWorkspaceRoot } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
@@ -14,8 +15,15 @@ export default defineConfig(({ mode }) => {
   return {
     // Production assets are served by WhiteNoise; development keeps Vite's root.
     base: mode === 'production' ? '/static/' : '/',
+    publicDir: mode === 'mock' ? 'mock-public' : 'public',
     plugins: [react(), tailwindcss()],
-    server: { host: '127.0.0.1', port: 5173, strictPort: true, proxy },
+    server: {
+      host: '127.0.0.1', port: 5173, strictPort: true, proxy,
+      ...(mode === 'mock' ? { fs: { allow: [
+        searchForWorkspaceRoot(process.cwd()),
+        fileURLToPath(new URL('../Agents/contract', import.meta.url)),
+      ] } } : {}),
+    },
     preview: { host: '127.0.0.1', port: 4173, strictPort: true, proxy },
     test: {
       include: ['src/**/*.test.{js,jsx}'],

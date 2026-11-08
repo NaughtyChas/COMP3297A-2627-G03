@@ -60,19 +60,19 @@ Done when your teammate agrees.
 ## 5. Build
 
 - Frontend: follow the frontend conventions in `docs/development.md`. Take
-  request and response shapes from the contract examples, not from memory.
-- Backend: return exactly the shapes and error codes in the contract. Add a
-  test for each scenario in the endpoint's JSON file.
+  request and response shapes from the contract examples, not from memory. If
+  the endpoint has not merged yet, build against mock mode with
+  [use-mocks](use-mocks.md).
+- Backend: return exactly the shapes and error codes in the contract. Test each
+  scenario in the endpoint's JSON file with the contract helper in
+  `backend/core/testing/contract.py`.
 
 Done when every scenario the ticket covers works and no shape differs from
 the contract.
 
 ## 6. Verify and hand off
 
-Run the applicable [local verification](../../docs/development.md#local-verification)
-checks. For frontend work, open the changed screens in a browser, at desktop
-width and at 390 px, in light and dark themes.
+Follow [verify-ticket](verify-ticket.md).
 
-Done when you have shown your teammate the check output and the screens, and
-listed anything that failed or was skipped. Commit, push or open a PR only when
+Done when your teammate has its report. Commit, push or open a PR only when
 they ask.

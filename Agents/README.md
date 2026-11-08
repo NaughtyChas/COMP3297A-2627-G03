@@ -39,9 +39,9 @@ rather than choosing silently.
    change through that playbook only.
 3. **Cite evidence.** Back requirement claims with the Full Spec item, and
    behaviour claims with a test, a command's output or `file:line`.
-4. **Show the result.** Before calling work done, run the
-   [local verification](../docs/development.md#local-verification) checks that
-   apply and show your teammate what changed in the running app.
+4. **Show the result.** Before calling work done, follow
+   [verify-ticket](playbooks/verify-ticket.md) and give your teammate its
+   plain-words report with screenshots.
 5. **Report what is true.** Keep "done locally", "pushed", "PR open" and "CI
    passed" as separate facts. Report a failed or skipped check with its output.
 6. **Publish only when asked.** Push, open or edit PRs, comment on GitHub or
@@ -64,6 +64,9 @@ rather than choosing silently.
 - Starting or resuming a ticket: [start-a-ticket](playbooks/start-a-ticket.md).
 - The contract seems wrong or missing, or your change alters a request or
   response: [change-the-contract](playbooks/change-the-contract.md).
+- Building a screen before its backend endpoint has merged, or showing an error
+  case: [use-mocks](playbooks/use-mocks.md).
+- Checking that a ticket is done: [verify-ticket](playbooks/verify-ticket.md).
 
 ## Files under `Agents/`
 

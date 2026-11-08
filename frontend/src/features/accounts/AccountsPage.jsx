@@ -1,5 +1,6 @@
 import { Button, Card } from '@heroui/react'
 
+import { PageHeader } from '../../components'
 import './accounts.css'
 
 const fields = [
@@ -91,12 +92,9 @@ export default function AccountsPage({
     </div>
   }
 
-  return <section className="accounts-page" aria-labelledby="accounts-title" aria-busy={isPending}>
-    <header className="accounts-heading">
-      <p className="eyebrow">PEOPLE</p>
-      <h1 id="accounts-title">Account management</h1>
-      <p>View the staff accounts in your workspace.</p>
-    </header>
+  return <section className="accounts-page" aria-label="Account management" aria-busy={isPending}>
+    <p className="lf-caption accounts-eyebrow">PEOPLE</p>
+    <PageHeader title="Account management" description="View the staff accounts in your workspace." />
     {content}
   </section>
 }
