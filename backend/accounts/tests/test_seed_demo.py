@@ -1,6 +1,6 @@
 """Verify local demo provisioning without touching existing identities."""
 
-from datetime import date
+from datetime import date, datetime
 from io import StringIO
 
 from django.contrib.auth import get_user_model
@@ -9,6 +9,7 @@ from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 
 from core.testing.contract import load_contract
+from leave.models import LeaveApplication
 
 User = get_user_model()
 PASSWORD = "Cedar!River9-Lantern"
@@ -51,6 +52,46 @@ class SeedDemoCommandTests(TestCase):
         self.assertEqual(output.count("Already exists; left untouched"), 4)
         self.assertNotIn("Created:", output)
 
+    def test_creates_the_contract_leave_records(self):
+        output = self.run_command()
+        accounts = load_contract("accounts.list.json")["scenarios"]["all_accounts"]
+        emails = {
+            account["id"]: account["email"]
+            for account in accounts["response"]["body"]["data"]["items"]
+        }
+        scenarios = load_contract("leave-applications.list.json")["scenarios"]
+        expected = [
+            record
+            for name in ("alice_history", "brian_history", "chloe_history", "kevin_history")
+            for record in scenarios[name]["response"]["body"]["data"]["items"]
+        ]
+        self.assertEqual(sorted(record["id"] for record in expected), list(range(101, 114)))
+        self.assertEqual(LeaveApplication.objects.count(), 13)
+        for record in expected:
+            leave = LeaveApplication.objects.get(
+                applicant__email=emails[record["applicant"]],
+                start_date=record["start_date"],
+                status=record["status"],
+            )
+            for field in ("type", "end_date", "days", "reason", "approval_comment"):
+                actual = getattr(leave, field)
+                self.assertEqual(
+                    actual.isoformat() if isinstance(actual, date) else actual,
+                    record[field],
+                )
+            for field in ("created_at", "updated_at"):
+                self.assertEqual(
+                    getattr(leave, field), datetime.fromisoformat(record[field])
+                )
+        self.assertIn("Created 13 demo leave records for 4 accounts.", output)
+
+    def test_second_run_adds_no_leave(self):
+        self.run_command()
+        before = list(LeaveApplication.objects.order_by("pk").values())
+        output = self.run_command()
+        self.assertEqual(list(LeaveApplication.objects.order_by("pk").values()), before)
+        self.assertIn("Created 0 demo leave records for 0 accounts.", output)
+
     def test_existing_approver_is_untouched(self):
         approver = User.objects.create_user(
             "existing@example.com",
@@ -69,6 +110,8 @@ class SeedDemoCommandTests(TestCase):
         self.assertFalse(User.objects.filter(email="kevin.lau@example.com").exists())
         self.assertEqual(User.objects.filter(role=User.Role.STAFF).count(), 3)
         self.assertIn("Already exists; left untouched: Existing Approver", output)
+        self.assertFalse(approver.leave_applications.exists())
+        self.assertEqual(LeaveApplication.objects.count(), 12)
 
     def test_existing_staff_profile_and_password_are_untouched(self):
         self.run_command()
