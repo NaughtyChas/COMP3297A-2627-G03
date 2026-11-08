@@ -36,11 +36,15 @@ def state_conflict():
 def decide(leave_id, decision, comment):
     """Apply `decision` ("APPROVED" or "REJECTED") with an already-trimmed
     `comment`, and return the updated record.
-
+ 
     Raises Http404 for a missing record, a 409 `state_conflict` when the record
     is no longer Pending, and a 400 on `comment` when leave longer than the
     long-leave threshold has no comment. Any exception rolls the transaction
     back, so a refused decision changes nothing.
+ 
+    The returned record is read inside the transaction. Read after the commit, a
+    valid cancellation landing in between would turn an approval's response
+    into 200 CANCELLED, which the contract does not allow.
     """
     with business_write():
         leave = LeaveApplication.objects.filter(pk=leave_id).first()
@@ -48,13 +52,13 @@ def decide(leave_id, decision, comment):
             raise Http404
         if leave.status != Status.PENDING:
             raise state_conflict()
-
+ 
         threshold = rules.LONG_LEAVE_REASON_THRESHOLD_DAYS
         if leave.days > threshold and not comment:
             raise serializers.ValidationError(
                 {"comment": [f"A comment is required for leave longer than {threshold} days."]}
             )
-
+ 
         # Conditional transition: only a record that is still Pending changes.
         # update() skips save(), so updated_at is set explicitly.
         changed = LeaveApplication.objects.filter(
@@ -62,5 +66,7 @@ def decide(leave_id, decision, comment):
         ).update(status=decision, approval_comment=comment, updated_at=timezone.now())
         if changed != 1:
             raise state_conflict()
-
-    return LeaveApplication.objects.select_related("applicant").get(pk=leave_id)
+ 
+        decided = LeaveApplication.objects.select_related("applicant").get(pk=leave_id)
+ 
+    return decided

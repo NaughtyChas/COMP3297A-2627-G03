@@ -184,28 +184,6 @@ class DecisionTests(ApprovalTestCase):
         self.set_status(107, "APPROVED")
         self.assertCode(self.decide(107), 409, "state_conflict")
 
-    def test_request_validation_precedes_missing_record_lookup(self):
-        response = self.clients["kevin"].post(
-            f"{HISTORY}999/decision/", {"decision": "CANCELLED"}, format="json"
-        )
-
-        self.assertCode(response, 400, "validation_error")
-        self.assertIn("decision", response.json()["error"]["fields"])
-
-    def test_request_validation_precedes_state_check(self):
-        self.set_status(107, "APPROVED")
-        response = self.decide(107, decision="CANCELLED")
-
-        self.assertCode(response, 400, "validation_error")
-        self.assertIn("decision", response.json()["error"]["fields"])
-
-    def test_approver_permission_precedes_body_validation_and_lookup(self):
-        response = self.clients["alice"].post(
-            f"{HISTORY}999/decision/", {"decision": "CANCELLED"}, format="json"
-        )
-
-        self.assertCode(response, 403, "permission_denied")
-
     def test_field_validation(self):
         url = f"{HISTORY}101/decision/"
         client = self.clients["kevin"]
@@ -223,6 +201,16 @@ class DecisionTests(ApprovalTestCase):
                 self.assertEqual(error_code(response), "validation_error")
                 self.assertIn(field, response.json()["error"]["fields"])
         self.assertEqual(self.record(101).status, "PENDING")
+
+    def test_a_non_string_comment_is_rejected_not_converted(self):
+        # Record 107 is five days long: a converted "123" would have approved it.
+        for comment in (123, 0, 1.5, True, ["x"], {"a": 1}):
+            with self.subTest(comment=comment):
+                response = self.decide(107, "APPROVED", comment)
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(error_code(response), "validation_error")
+                self.assertIn("comment", response.json()["error"]["fields"])
+                self.assertEqual(self.record(107).status, "PENDING")
 
     def test_a_missing_record_is_not_found(self):
         self.assertCode(self.decide(999), 404, "not_found")

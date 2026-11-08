@@ -17,11 +17,24 @@ from .output_serializers import LeaveWithApplicantSerializer
 from .read_views import NoStoreMixin
 
 
+class StrictCharField(serializers.CharField):
+    """Accept only JSON strings.
+
+    DRF's CharField quietly turns a number into text (123 becomes "123"), which
+    would let a malformed request through as a valid comment.
+    """
+
+    def to_internal_value(self, data):
+        if not isinstance(data, str):
+            self.fail("invalid")
+        return super().to_internal_value(data)
+
+
 class DecisionSerializer(serializers.Serializer):
     """The only writable fields. Anything else in the body is ignored."""
 
     decision = serializers.ChoiceField(choices=("APPROVED", "REJECTED"))
-    comment = serializers.CharField(default="", allow_blank=True, max_length=1000)
+    comment = StrictCharField(default="", allow_blank=True, max_length=1000)
 
 
 class ApprovalQueueView(NoStoreMixin, APIView):

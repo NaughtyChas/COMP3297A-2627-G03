@@ -7,11 +7,13 @@ business_write() is really contended.
 
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from unittest import mock
 
 from django.db import close_old_connections, connection, connections
 from django.test import TransactionTestCase
 from rest_framework.exceptions import APIException
 
+from core.transactions import business_write
 from leave import decisions, rules
 from leave.models import LeaveApplication
 
@@ -68,3 +70,44 @@ class ConcurrentDecisionTests(DemoWorldMixin, TransactionTestCase):
         # Approval keeps the reservation; rejection releases it, exactly once.
         expected = 10 if status == "REJECTED" else 5
         self.assertEqual(rules.remaining_quota(brian, "ANNUAL", 2026), expected)
+
+    def test_the_decision_response_is_read_inside_the_transaction(self):
+        """A valid cancellation that commits right after the decision must not
+        change what the decision returns.
+
+        The competing cancel starts when the decision reads its result. Read
+        inside the transaction, the cancel waits for the write lock and the
+        response says APPROVED; read after the commit, the cancel has already
+        finished and the response would say CANCELLED.
+        """
+        started = []
+
+        def cancel():
+            close_old_connections()
+            try:
+                with business_write():
+                    LeaveApplication.objects.filter(pk=101, status="APPROVED").update(
+                        status="CANCELLED"
+                    )
+            finally:
+                connections.close_all()
+
+        real_select_related = LeaveApplication.objects.select_related
+
+        def compete_then_read(*args, **kwargs):
+            thread = threading.Thread(target=cancel)
+            thread.start()
+            thread.join(timeout=1)  # still blocked on the lock if the read is inside
+            started.append(thread)
+            return real_select_related(*args, **kwargs)
+
+        with mock.patch.object(
+            LeaveApplication.objects, "select_related", side_effect=compete_then_read
+        ):
+            decided = decisions.decide(101, "APPROVED", "")
+        started[0].join(timeout=15)
+
+        self.assertEqual(decided.status, "APPROVED")
+        self.assertEqual(decided.approval_comment, "")
+        # The cancellation was valid and applies afterwards.
+        self.assertEqual(LeaveApplication.objects.get(pk=101).status, "CANCELLED")
