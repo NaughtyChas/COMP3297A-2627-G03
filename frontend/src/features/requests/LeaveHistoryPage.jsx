@@ -19,7 +19,8 @@ function readableDate(value) {
 function RequestRow({ item, onEdit, onCancel, action, onCheckCancel }) {
   const active = action?.id === item.id ? action : null
   const busy = action?.phase === 'pending' || action?.phase === 'checking'
-  const hasActions = item.can_edit || item.can_cancel || active?.phase === 'uncertain'
+  const checkingStatus = active?.phase === 'uncertain' || active?.phase === 'checking'
+  const hasActions = item.can_edit || item.can_cancel || checkingStatus
   return (
     <li>
       <Card className="leave-history-card">
@@ -45,7 +46,7 @@ function RequestRow({ item, onEdit, onCancel, action, onCheckCancel }) {
               {item.can_edit && <Button size="sm" variant="secondary" isDisabled={!onEdit || busy} onPress={() => onEdit?.(item)}>
                 Edit
               </Button>}
-              {active?.phase === 'uncertain' ? <Button size="sm" variant="secondary" isDisabled={!onCheckCancel} onPress={() => onCheckCancel?.(item)}>
+              {checkingStatus ? <Button size="sm" variant="secondary" isPending={active.phase === 'checking'} isDisabled={!onCheckCancel || busy} onPress={() => onCheckCancel?.(item)}>
                 Check request status
               </Button> : item.can_cancel && <Button size="sm" variant="ghost" isPending={active?.phase === 'pending'} isDisabled={!onCancel || busy} onPress={() => onCancel?.(item)}>
                 Cancel request

@@ -94,3 +94,31 @@ test('other history actions stay disabled while a cancellation is pending', asyn
   }
   await expect(rows.nth(2).getByRole('status')).toContainText('Request cancelled')
 })
+
+test('an uncertain cancellation keeps its status-check action visible until the check completes', async ({ page }) => {
+  await useContract(page, { actor: 'alice' })
+  await page.route('**/api/leave-applications/101/cancel/', route => route.fulfill({
+    status: 503,
+    json: { error: { code: 'unavailable', message: 'Try later.', fields: {} } },
+  }))
+  let release
+  const hold = new Promise(resolve => { release = resolve })
+  await page.route('**/api/leave-applications/101/', async route => {
+    await hold
+    return route.fallback()
+  })
+  await page.goto(requestsPath)
+  const row = page.locator('.leave-history-list > li').nth(2)
+  page.once('dialog', dialog => dialog.accept())
+  await row.getByRole('button', { name: 'Cancel request' }).click()
+  await expect(row.getByRole('button', { name: 'Check request status' })).toBeVisible()
+  try {
+    await row.getByRole('button', { name: 'Check request status' }).click()
+    await expect(row.getByRole('button', { name: 'Check request status' })).toBeVisible()
+    await expect(row.getByRole('button', { name: 'Check request status' })).toBeDisabled()
+  } finally {
+    release()
+  }
+  await expect(row.getByRole('alert')).toContainText('The request is still active.')
+  await expect(row.getByRole('button', { name: 'Cancel request' })).toBeEnabled()
+})
