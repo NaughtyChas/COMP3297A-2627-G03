@@ -1,0 +1,131 @@
+/* Staff leave record screen. Tokens come from styles.css. */
+@layer theme, base, components, screens, utilities;
+@layer screens {
+  .records-page {
+    max-width: 1120px;
+  }
+  .records-eyebrow {
+    margin: 0 0 6px;
+  }
+  .records-filter-card,
+  .records-state {
+    margin-bottom: 18px;
+    padding: 20px;
+  }
+  .records-filter {
+    display: flex;
+    align-items: end;
+    gap: 12px;
+    max-width: 520px;
+  }
+  .records-filter > [data-slot='base'] {
+    flex: 1;
+  }
+  .records-state h2 {
+    margin: 0;
+    font-size: 16px;
+  }
+  .records-state p {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .records-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    margin: 22px 0 10px;
+  }
+  .records-summary h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .records-summary span {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .records-list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    /* Rows respond to their own width, so the sidebar cannot squeeze them. */
+    container-type: inline-size;
+  }
+  .records-row {
+    padding: 16px 18px;
+  }
+  .records-row .card__content {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.6fr) 100px;
+    align-items: center;
+    gap: 16px;
+  }
+  .records-row .lf-pill {
+    justify-self: end;
+  }
+  .records-person {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .records-person h2,
+  .records-person p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .records-person h2 {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .records-person p {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .records-details {
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.6fr) 44px;
+    gap: 14px;
+    margin: 0;
+  }
+  .records-details dt {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  .records-details dd {
+    margin: 3px 0 0;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  @container (max-width: 800px) {
+    .records-row .card__content {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+    .records-details {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+  @container (max-width: 420px) {
+    .records-details {
+      grid-template-columns: minmax(0, 1fr) 44px;
+    }
+    .records-details > div:nth-child(2) {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+  @media (max-width: 580px) {
+    .records-filter {
+      align-items: stretch;
+      flex-direction: column;
+    }
+  }
+}
