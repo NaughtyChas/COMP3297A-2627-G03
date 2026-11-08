@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest'
+
+import { validateStaffLeave } from './recordsApi'
+
+const record = status => ({
+  id: 101,
+  applicant: 2,
+  type: 'ANNUAL',
+  start_date: '2026-11-10',
+  end_date: '2026-11-12',
+  days: 3,
+  status,
+  applicant_summary: { id: 2, name: 'Alice Chan', staff_id: 'S101', department: 'Engineering' },
+})
+
+describe('validateStaffLeave', () => {
+  it('keeps every status in the date result', () => {
+    const items = ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'].map(record)
+    const data = { date: '2026-11-10', items }
+    expect(validateStaffLeave(data, '2026-11-10').items).toEqual(items)
+  })
+
+  it('rejects a response for a different date', () => {
+    expect(() => validateStaffLeave({ date: '2026-11-11', items: [] }, '2026-11-10'))
+      .toThrow('Invalid staff leave response.')
+  })
+
+  it('rejects an applicant summary that does not match the record', () => {
+    const item = record('PENDING')
+    item.applicant_summary.id = 3
+    expect(() => validateStaffLeave({ date: '2026-11-10', items: [item] }, '2026-11-10'))
+      .toThrow('Invalid staff leave response.')
+  })
+})

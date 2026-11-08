@@ -28,6 +28,7 @@ interfaces that the frontend and backend teams maintain together.
 | Contract tests | `core.testing.contract.assert_scenario()` replays a contract example against the backend; `frontend/e2e/contract.js` serves examples to Playwright tests | Backend tickets test their examples with it |
 | Leave reads | `leave/accounting.py` (annual balance via `rules.remaining_quota`, sick days taken, pending count), `leave/eligibility.py` (`can_edit`, `can_cancel`), `leave/output_serializers.py` (`LeaveSerializer`), `leave/read_views.py` (dashboard, history, detail) | #11, #13, #14, #15 reuse the serializer, eligibility and accounting |
 | Leave queries | `leave/queries.py`: `pending_applications()` (the one definition of the approval queue and count) and `applications_covering(day)`; `leave/output_serializers.py`: `LeaveWithApplicantSerializer` | #15 reuses the queue query and the applicant summary serializer |
+| Approvals | `leave/decisions.py` (`decide()`: one conditional Pending transition inside `business_write()`), `leave/approval_views.py` (queue and decision endpoints) | #13 and #14 follow the same pattern for edit and cancel |
 
 The frontend session uses the #7 interfaces. See
 [Session, routes and screens](#session-routes-and-screens) for how screens
@@ -90,6 +91,8 @@ with a controlled `database_busy` (503) response.
 transitions and rollback using a probe table. Feature owners must test their
 real models the same way: a file-backed SQLite database and separate
 connections in a `TransactionTestCase`, not a mocked database.
+
+The decision tests use `TransactionTestCase` because `business_write()` is durable, with the shared `DemoWorldMixin` in `leave/tests/test_read_endpoints.py` providing the demo world to both `TestCase` and `TransactionTestCase` classes.
 
 ### Permissions and accounts
 
@@ -154,17 +157,11 @@ endpoint merges, but do not ship a mock as completed integration.
 - #20 owns the session provider, clearing cached data on sign-out or account
   change, and redirecting on `not_authenticated`.
 
-The dashboard reads `GET /dashboard/` under `queryKeys.dashboard(user.id)`.
-Submission, edit, cancellation and approval screens should call
+After a confirmed leave or approval write, call
 `invalidateDashboard(queryClient, user.id)` from
-`src/features/dashboard/dashboardQuery.js` after a confirmed successful write.
-If a write affects several private screens, invalidating the shared
-`['users', user.id]` prefix also includes the dashboard. Do not calculate or
-patch dashboard totals in the browser. Backend #17/#18 are implemented on
-`main`; the dashboard must be verified against them. Mock mode still reads
-`Agents/contract/dashboard.get.json` for controlled states. The Refresh button
-re-reads the server for changes made in another session. See
-[dashboard verification](dashboard.md) for the real API check and merge notes.
+`src/features/dashboard/dashboardQuery.js`, or invalidate the shared
+`['users', user.id]` prefix when several private views changed. Never compute
+or patch dashboard totals in the browser.
 
 ### Session, routes and screens
 

@@ -52,7 +52,14 @@ DEMO_LEAVE = [
 ]
 
 
-class ReadEndpointTestCase(TestCase):
+class DemoWorldMixin:
+    """The demo world: users, sessions and the 13 stored leave records.
+
+    A mixin so it works with TestCase (read tests) and with TransactionTestCase
+    (write tests, because business_write() is a durable outer transaction and
+    cannot run inside TestCase's wrapping transaction).
+    """
+
     def setUp(self):
         # Freeze the business date so the demo figures stay valid on any day.
         patcher = mock.patch("django.utils.timezone.localdate", return_value=TODAY)
@@ -103,6 +110,10 @@ class ReadEndpointTestCase(TestCase):
 
     def ids(self, response):
         return [item["id"] for item in response.json()["data"]["items"]]
+
+
+class ReadEndpointTestCase(DemoWorldMixin, TestCase):
+    pass
 
 
 class DashboardTests(ReadEndpointTestCase):

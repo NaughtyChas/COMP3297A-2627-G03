@@ -1,4 +1,4 @@
-"""Create the fictional accounts for local, real-backend walkthroughs."""
+"""Create the fictional accounts and leave records for local walkthroughs."""
 
 from datetime import date
 
@@ -7,6 +7,8 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import IntegrityError, transaction
+
+from leave.demo import create_demo_leave
 
 DEMO_PASSWORD = "Cedar!River9-Lantern"
 DEMO_ACCOUNTS = (
@@ -47,8 +49,8 @@ DEMO_ACCOUNTS = (
 
 class Command(BaseCommand):
     help = (
-        "Create local demo accounts only when DEBUG is True.\n"
-        "Leave tickets will extend this command to create leave records."
+        "Create local demo accounts and their leave records only when DEBUG is True.\n"
+        "An account that already has leave records keeps them unchanged."
     )
 
     def handle(self, *args, **options):
@@ -71,13 +73,26 @@ class Command(BaseCommand):
                             password=DEMO_PASSWORD, role=User.Role.STAFF, **profile
                         )
                     summary.append((user, created))
+
+                # Contract account IDs follow DEMO_ACCOUNTS order. A different
+                # existing Approver, or anyone with leave already, gets none.
+                applicants = {
+                    contract_id: user
+                    for contract_id, (user, _) in enumerate(summary, start=1)
+                    if user.email.lower() == DEMO_ACCOUNTS[contract_id - 1]["email"]
+                    and not user.leave_applications.exists()
+                }
+                leave = create_demo_leave(applicants)
         except (ValidationError, IntegrityError) as exc:
-            raise CommandError(f"Could not seed demo accounts: {exc}") from exc
+            raise CommandError(f"Could not seed demo data: {exc}") from exc
 
         for user, created in summary:
             outcome = "Created" if created else "Already exists; left untouched"
             self.stdout.write(
                 f"{outcome}: {user.name} <{user.email}> ({user.role}, id {user.pk})."
             )
+        self.stdout.write(
+            f"Created {len(leave)} demo leave records for {len(applicants)} accounts."
+        )
         self.stdout.write(f"Demo password for newly created accounts: {DEMO_PASSWORD}")
         self.stdout.write("Existing accounts and passwords were left unchanged.")

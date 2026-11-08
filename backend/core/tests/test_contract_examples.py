@@ -14,6 +14,7 @@ from rest_framework.test import APIClient
 
 from accounts.throttles import LoginRateThrottle
 from core.testing.contract import assert_scenario, load_contract
+from leave.demo import create_demo_leave
 
 User = get_user_model()
 PASSWORD = "Cedar!River9-Lantern"
@@ -28,10 +29,12 @@ class ContractExampleTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         accounts = load_contract("accounts.list.json")["scenarios"]["all_accounts"]
+        users = {}
         for account in sorted(
             accounts["response"]["body"]["data"]["items"], key=lambda item: item["id"]
         ):
-            User.objects.create_user(password=PASSWORD, **account)
+            users[account["id"]] = User.objects.create_user(password=PASSWORD, **account)
+        create_demo_leave(users, keep_ids=True)
 
     def setUp(self):
         cache.clear()
@@ -51,7 +54,7 @@ class ContractExampleTests(TestCase):
             "created_account",
         }
         if unknown:
-            self.skipTest(f"Needs a fixture for setup keys: {sorted(unknown)}")
+            self.fail(f"No fixture for setup keys: {sorted(unknown)}")
         if "inactive_account" in setup:
             user = User.objects.get(pk=setup["inactive_account"])
             user.is_active = False
@@ -93,7 +96,7 @@ class ContractExampleTests(TestCase):
                 )
             )
         elif fault is not None:
-            self.skipTest(f"Needs fault injection for {fault}")
+            self.fail(f"No fault injection for {fault}")
 
 
 def _scenario_test(filename, name):
@@ -111,9 +114,8 @@ for _path in sorted(
     (Path(settings.BASE_DIR).parent / "Agents" / "contract").glob("*.json")
 ):
     _endpoint = load_contract(_path.name)
-    if _endpoint["status"] != "implemented" or not _path.name.startswith(
-        ("health.", "csrf.", "auth.", "accounts.")
-    ):
+    # common.errors.json uses "*" as a catalogue of shared errors, not a request.
+    if _endpoint["status"] != "implemented" or _endpoint["method"] == "*":
         continue
     for _name in _endpoint["scenarios"]:
         _method = _scenario_test(_path.name, _name)

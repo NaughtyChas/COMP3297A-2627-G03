@@ -7,7 +7,7 @@ import { PageHeader } from '../../components'
 import './dashboard.css'
 
 const personalItems = [
-  { key: 'annual_leave_quota', label: 'Annual leave quota', detail: 'Days available this year', tone: 'annual' },
+  { key: 'annual_leave_quota', label: 'Annual leave quota', detail: 'Your yearly allowance', tone: 'annual' },
   { key: 'annual_leave_balance', label: 'Annual leave remaining', detail: 'After pending and approved requests', tone: 'remaining' },
   { key: 'sick_days_taken', label: 'Sick days taken', detail: 'Approved days through today; future days excluded', tone: 'sick' },
 ]
