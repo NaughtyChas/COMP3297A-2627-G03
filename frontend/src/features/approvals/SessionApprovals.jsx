@@ -1,7 +1,10 @@
+import { Card } from '@heroui/react'
 import { apiRequest } from '../../api/client'
+import { PageHeader } from '../../components'
 import { useSession } from '../auth/SessionProvider'
 import { AuthenticatedLayout } from '../auth/SessionScreens'
 import PendingQueue from './PendingQueue'
+import './approvals.css'
 
 async function loadQueue(signal) {
   const data = await apiRequest('/approvals/', { signal })
@@ -14,6 +17,12 @@ export default function SessionApprovals() {
   return <AuthenticatedLayout>
     {user?.role === 'APPROVER'
       ? <PendingQueue viewerId={user.id} loadQueue={loadQueue} request={apiRequest} />
-      : <main><h1>Approval queue</h1><p role="alert">Approval decisions are available to the Approver.</p></main>}
+      : <section className="approvals-page">
+        <p className="lf-caption approvals-eyebrow">APPROVER</p>
+        <PageHeader title="Approval queue" description="Review applications and record your decision." />
+        <Card className="approvals-state"><Card.Content>
+          <p role="alert">Approval decisions are available to the Approver.</p>
+        </Card.Content></Card>
+      </section>}
   </AuthenticatedLayout>
 }

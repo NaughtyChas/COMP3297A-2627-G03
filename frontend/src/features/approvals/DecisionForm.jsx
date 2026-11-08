@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react'
+import { Button, Label, TextArea, TextField } from '@heroui/react'
 import { submitDecision } from './submitDecision'
 
 export function decisionErrorMessage(failure) {
@@ -16,6 +17,8 @@ export default function DecisionForm({ application, request, onSaved, onFailure 
   const busy = useRef(false)
   const commentId = useId()
   const errorId = `${commentId}-error`
+  const hintId = `${commentId}-hint`
+  const commentNeeded = application.days > 4
 
   async function decide(decision) {
     if (busy.current) return
@@ -33,15 +36,29 @@ export default function DecisionForm({ application, request, onSaved, onFailure 
     }
   }
 
-  return <fieldset disabled={saving}>
-    <legend>Review decision</legend>
-    <label htmlFor={commentId}>Comment</label>
-    <textarea id={commentId} maxLength={1000} value={comment}
-      aria-describedby={error ? errorId : undefined}
-      onChange={event => { setComment(event.target.value); setError('') }} />
-    <button type="button" onClick={() => decide('APPROVED')}>Approve</button>
-    <button type="button" onClick={() => decide('REJECTED')}>Reject</button>
-    {saving && <p role="status">Saving…</p>}
-    {error && <p id={errorId} role="alert">{error}</p>}
+  return <fieldset className="approvals-decision" disabled={saving}>
+    <legend className="sr-only">Review decision</legend>
+    <TextField
+      className="approvals-comment"
+      isDisabled={saving}
+      isInvalid={Boolean(error)}
+      value={comment}
+      onChange={value => { setComment(value); setError('') }}
+      aria-describedby={error ? errorId : commentNeeded ? hintId : undefined}
+    >
+      <Label>Comment</Label>
+      <TextArea rows={2} maxLength={1000} />
+    </TextField>
+    <div className="approvals-decision-footer">
+      <div className="approvals-decision-message">
+        {error ? <p id={errorId} className="approvals-error" role="alert">{error}</p>
+          : commentNeeded ? <p id={hintId}>A comment is required for leave longer than 4 days.</p> : null}
+        {saving && <p role="status">Saving…</p>}
+      </div>
+      <div className="approvals-decision-actions">
+        <Button size="sm" variant="secondary" isDisabled={saving} onPress={() => decide('REJECTED')}>Reject</Button>
+        <Button size="sm" isDisabled={saving} onPress={() => decide('APPROVED')}>Approve</Button>
+      </div>
+    </div>
   </fieldset>
 }
