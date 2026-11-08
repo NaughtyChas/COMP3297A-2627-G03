@@ -27,28 +27,36 @@ function SessionStatus() {
 
 export function SessionSignIn() {
   const { user, isChecking, isSigningOut, error, signIn, notice, paths } = useSession()
-  if (isChecking || isSigningOut || error) return <SessionStatus />
+  // Only the first check blocks; a routine recheck keeps the form and its input.
+  if ((isChecking && user === undefined) || isSigningOut || error) return <SessionStatus />
   if (user) return <Navigate to={paths.profile} replace />
   return <SignInPage onSignIn={signIn} notice={notice} />
 }
 
 export function AuthenticatedLayout({ children }) {
-  const { user, isChecking, isSigningOut, error, signOut, notice, paths } = useSession()
-  if (isChecking || isSigningOut || error) return <SessionStatus />
-  if (!user) return <Navigate to={paths.signIn} replace />
+  const { user, isSigningOut, error, signOut, notice, paths } = useSession()
+  if (isSigningOut || user === undefined) return <SessionStatus />
+  if (!user) return error ? <SessionStatus /> : <Navigate to={paths.signIn} replace />
   const navigation = visibleScreens(user).map(screen => ({
     ...screen,
     to: screen.key === 'profile' ? paths.profile : screen.path,
   }))
   return (
-    <AppShell
-      user={user}
-      navigation={navigation}
-      onSignOut={signOut}
-    >
-      {notice && <p className="session-notice" role="status">{notice}</p>}
-      {children}
-    </AppShell>
+    <>
+      {/* Routine rechecks keep this mounted. A failed one hides it, with its
+          state intact, until a retry succeeds. A new id or role remounts it. */}
+      <div key={`${user.id}:${user.role}`} hidden={!!error} inert={!!error}>
+        <AppShell
+          user={user}
+          navigation={navigation}
+          onSignOut={signOut}
+        >
+          {notice && <p className="session-notice" role="status">{notice}</p>}
+          {children}
+        </AppShell>
+      </div>
+      {error && <SessionStatus />}
+    </>
   )
 }
 
