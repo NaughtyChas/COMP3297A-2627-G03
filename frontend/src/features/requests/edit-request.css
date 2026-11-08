@@ -1,0 +1,10 @@
+@layer theme, base, components, screens, utilities;
+
+@layer screens {
+  .leave-edit-page { max-width: 860px; }
+  .leave-edit-state { margin-top: 22px; }
+  .leave-edit-state .card__content { display: grid; justify-items: start; gap: 12px; padding: 24px; }
+  .leave-edit-state h2 { margin: 0; font-size: 20px; }
+  .leave-edit-state p { margin: 0; color: var(--muted); }
+  .leave-edit-state a { color: var(--ink); font-weight: 600; }
+}
