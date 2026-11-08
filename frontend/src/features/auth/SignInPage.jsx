@@ -46,12 +46,12 @@ export default function SignInPage({ onSignIn, notice }) {
     <main className="sign-in-page">
       <div className="sign-in-container">
         <header className="sign-in-brand">
-          <span aria-hidden="true">LF</span>
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="36" height="36" />
           <div><p>LeaveFlowSE</p><p>WorkSmartSE</p></div>
         </header>
         <Card className="sign-in-card">
           <Card.Header>
-            <h1 id="sign-in-title">Sign in</h1>
+            <h1 className="lf-title" id="sign-in-title">Sign in to LeaveFlowSE</h1>
             <Card.Description>Use your company email and password.</Card.Description>
           </Card.Header>
           <Card.Content>
@@ -65,11 +65,6 @@ export default function SignInPage({ onSignIn, notice }) {
               validationErrors={error?.fields}
               onSubmit={handleSubmit}
             >
-              {error && (
-                <p className="sign-in-error" ref={errorRef} tabIndex={-1} role="alert">
-                  {error.message}
-                </p>
-              )}
               <TextField
                 name="email"
                 type="email"
@@ -79,14 +74,12 @@ export default function SignInPage({ onSignIn, notice }) {
                 onChange={value => { setEmail(value); setError(null) }}
               >
                 <Label>Company email</Label>
-                <Input autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} variant="secondary" />
-                <div className="sign-in-field-feedback">
-                  <FieldError>{({ validationDetails, validationErrors }) => {
-                    if (validationDetails.valueMissing) return 'Enter your company email.'
-                    if (validationDetails.typeMismatch) return 'Enter a valid email address.'
-                    return validationErrors.join(' ')
-                  }}</FieldError>
-                </div>
+                <Input autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} placeholder="name@company.com" />
+                <FieldError>{({ validationDetails, validationErrors }) => {
+                  if (validationDetails.valueMissing) return 'Enter your company email.'
+                  if (validationDetails.typeMismatch) return 'Enter a valid email address.'
+                  return validationErrors.join(' ')
+                }}</FieldError>
               </TextField>
               <TextField
                 name="password"
@@ -98,7 +91,7 @@ export default function SignInPage({ onSignIn, notice }) {
               >
                 <Label>Password</Label>
                 <div className="sign-in-password">
-                  <Input autoComplete="current-password" variant="secondary" />
+                  <Input autoComplete="current-password" placeholder="Your password" />
                   <Button
                     type="button"
                     variant="ghost"
@@ -111,22 +104,25 @@ export default function SignInPage({ onSignIn, notice }) {
                     {showPassword ? 'Hide' : 'Show'}
                   </Button>
                 </div>
-                <div className="sign-in-field-feedback">
-                  <FieldError>{({ validationDetails, validationErrors }) =>
-                    validationDetails.valueMissing ? 'Enter your password.' : validationErrors.join(' ')
-                  }</FieldError>
-                </div>
+                <FieldError>{({ validationDetails, validationErrors }) =>
+                  validationDetails.valueMissing ? 'Enter your password.' : validationErrors.join(' ')
+                }</FieldError>
               </TextField>
+              {error && (
+                <p className="sign-in-error" ref={errorRef} tabIndex={-1} role="alert">
+                  {error.message}
+                </p>
+              )}
               <Button className="sign-in-submit" type="submit" fullWidth isDisabled={isPending} isPending={isPending}>
                 {isPending ? 'Signing in…' : 'Sign in'}
               </Button>
               {isPending && <p className="sign-in-progress" role="status">Signing in…</p>}
             </Form>
           </Card.Content>
-          <Card.Footer>
-            <p className="sign-in-help">For account access, contact your approver.</p>
-          </Card.Footer>
         </Card>
+        <p className="sign-in-help">
+          Accounts are created by your Approver. Forgot your password? Ask them to set a new one.
+        </p>
       </div>
     </main>
   )

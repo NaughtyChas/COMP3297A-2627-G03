@@ -70,5 +70,6 @@ staticfiles/
 .ruff_cache/
 test-results/
 playwright-report/
+frontend/verify-output/
 .playwright-cli/
 output/playwright/

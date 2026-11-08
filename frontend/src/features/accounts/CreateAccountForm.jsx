@@ -1,4 +1,4 @@
-import { Button, Card, FieldError, Form, Input, Label, TextField } from '@heroui/react'
+import { Button, Card, Checkbox, FieldError, Form, Input, Label, TextField } from '@heroui/react'
 import { useEffect, useRef, useState } from 'react'
 import { accountDateLimits } from './dateLimits'
 
@@ -65,7 +65,7 @@ export default function CreateAccountForm({ onCreate, onCancel, account }) {
         <div className="accounts-fields">
           {visibleFields.map(([key, label, type]) => <TextField key={key} name={key} type={type} isRequired isDisabled={pending} value={values[key] || ''} onChange={value => { setValues(previous => ({ ...previous, [key]: value })); setError(null) }}>
             <Label>{editing && key === 'password' ? 'New password' : label}</Label>
-            <Input variant="secondary" autoComplete={key === 'password' ? 'new-password' : 'off'} min={key === 'year_joined' ? minYear : undefined} max={key === 'year_joined' ? maxYear : key === 'birthday' ? maxBirthday : undefined} step={type === 'number' ? 1 : undefined} />
+            <Input autoComplete={key === 'password' ? 'new-password' : 'off'} min={key === 'year_joined' ? minYear : undefined} max={key === 'year_joined' ? maxYear : key === 'birthday' ? maxBirthday : undefined} step={type === 'number' ? 1 : undefined} />
             <div className="accounts-field-feedback"><FieldError>{({ validationDetails, validationErrors }) =>
               key === 'year_joined' && (validationDetails.rangeUnderflow || validationDetails.rangeOverflow || validationDetails.stepMismatch)
                 ? `Enter a whole year between ${minYear} and ${maxYear}.`
@@ -75,11 +75,16 @@ export default function CreateAccountForm({ onCreate, onCancel, account }) {
             }</FieldError></div>
           </TextField>)}
         </div>
-        {editing && <label><input type="checkbox" checked={changePassword} disabled={pending} onChange={event => {
-          setChangePassword(event.target.checked)
+        {editing && <Checkbox isSelected={changePassword} isDisabled={pending} onChange={checked => {
+          setChangePassword(checked)
           setValues(previous => ({ ...previous, password: '' }))
           setError(null)
-        }} /> Change password</label>}
+        }}>
+          <Checkbox.Content>
+            <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+            <Label>Change password</Label>
+          </Checkbox.Content>
+        </Checkbox>}
         <div className="accounts-create-actions">
           <Button type="submit" isDisabled={pending} isPending={pending}>{pending ? 'Saving…' : editing ? 'Save changes' : 'Create account'}</Button>
           <Button type="button" variant="secondary" isDisabled={pending} onPress={() => {

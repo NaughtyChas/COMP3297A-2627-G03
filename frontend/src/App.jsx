@@ -1,12 +1,10 @@
-import { Button } from '@heroui/react'
+import { lazy, Suspense, useEffect } from 'react'
+import { buttonVariants } from '@heroui/react'
+import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import SessionAccounts from './features/accounts/SessionAccounts'
-import { useQuery } from '@tanstack/react-query'
-import { lazy, Suspense } from 'react'
-import { Outlet, Route, Routes } from 'react-router'
 
-import { apiRequest } from './api/client'
-import { queryKeys } from './api/query'
-import { appPaths, previewPaths } from './app/routes'
+import { appPaths, homePath, previewPaths } from './app/routes'
+import { EmptyState, icons } from './components'
 import SessionProvider from './features/auth/SessionProvider'
 import { SessionProfile, SessionSignIn } from './features/auth/SessionScreens'
 
@@ -27,46 +25,52 @@ const AccountsPreview = import.meta.env.DEV
   ? lazy(() => import('./features/accounts/AccountsPreview'))
   : null
 
-/**
- * Temporary landing page proving that the browser reaches Django and SQLite
- * through the same-origin /api proxy. #20 replaces it with the real shell and
- * sign-in flow.
- */
-function FoundationStatus() {
-  const health = useQuery({
-    queryKey: queryKeys.health,
-    queryFn: ({ signal }) => apiRequest('/health/', { signal }),
-  })
-  const state = health.isPending
-    ? 'Checking the backend and database...'
-    : health.isSuccess
-      ? 'Backend and database connected.'
-      : `Connection unavailable: ${health.error.message}`
+const ComponentsPreview = import.meta.env.DEV
+  ? lazy(() => import('./components/ComponentsPreview'))
+  : null
+
+function ScrollToTop() {
+  const { pathname, search } = useLocation()
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [pathname, search])
+  return null
+}
+
+// Vite preview serves SPA deep links beneath the production asset base.
+function BuildBaseRedirect() {
+  const { pathname, search, hash } = useLocation()
+  const path = pathname.slice(import.meta.env.BASE_URL.length - 1) || '/'
+  return <Navigate to={`${path}${search}${hash}`} replace />
+}
+
+function NotFound() {
   return (
-    <section className="foundation" aria-labelledby="foundation-title">
-      <p className="eyebrow">WORKSMARTSE</p>
-      <h1 id="foundation-title">LeaveFlowSE</h1>
-      <p className="intro">
-        The development foundation is running. Feature pages are added by their
-        own tickets.
-      </p>
-      <p className="connection-status" role="status">
-        <span
-          className={`status-dot ${health.isSuccess ? 'connected' : ''}`}
-        />
-        {state}
-      </p>
-      {health.isError && (
-        <Button onPress={() => health.refetch()}>Try again</Button>
-      )}
-    </section>
+    <main className="lf-not-found">
+      <EmptyState
+        icon={icons.search}
+        title="Page not found"
+        titleAs="h1"
+        description="The page you are looking for does not exist or has moved."
+        action={
+          <Link className={buttonVariants({ variant: 'secondary', size: 'sm' })} to={homePath()}>
+            Go home
+          </Link>
+        }
+      />
+    </main>
   )
 }
 
 export default function App() {
   return (
     <div data-app-ready>
+      <ScrollToTop />
       <Routes>
+        <Route path="/" element={<Navigate to={homePath()} replace />} />
+        {import.meta.env.BASE_URL !== '/' && (
+          <Route path={`${import.meta.env.BASE_URL}*`} element={<BuildBaseRedirect />} />
+        )}
         {import.meta.env.DEV && (
           <Route path={previewPaths.accounts} element={
             <Suspense fallback={<p role="status">Loading preview…</p>}>
@@ -100,7 +104,14 @@ export default function App() {
             </Suspense>
           } />
         )}
-        <Route path="*" element={<main className="foundation-page"><FoundationStatus /></main>} />
+        {import.meta.env.DEV && (
+          <Route path="/_dev/components" element={
+            <Suspense fallback={<p role="status">Loading preview…</p>}>
+              <ComponentsPreview />
+            </Suspense>
+          } />
+        )}
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </div>
   )

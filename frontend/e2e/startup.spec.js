@@ -17,13 +17,22 @@ test('the built app and a deep link reach Django and SQLite', async ({ page, bas
     }
   })
 
-  // Vite preview redirects / to its build base; source and Docker serve /.
-  for (const path of ['/', './smoke/deep-link']) {
-    const url = path === '/' ? path : new URL(path, page.url()).href
-    const response = await page.goto(url)
+  // Keep the server's entry base for direct deep links in preview and deployment.
+  let entryURL
+  for (const path of ['/', './profile']) {
+    const sessionResponse = page.waitForResponse(response =>
+      new URL(response.url()).pathname === '/api/auth/me/',
+    )
+    const response = await page.goto(path === '/' ? path : new URL(path, entryURL).href)
+    entryURL = response.url()
     expect(response.status()).toBe(200)
     await expect(page.locator('[data-app-ready]')).toBeVisible()
-    await expect(page.getByRole('status')).toHaveText('Backend and database connected.')
+    const session = await sessionResponse
+    expect(session.status()).toBe(403)
+    expect((await session.json()).error.code).toBe('not_authenticated')
+    await expect(page.getByRole('heading', { name: 'Sign in to LeaveFlowSE', exact: true })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Company email' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Unable to check your session' })).toHaveCount(0)
     const health = await page.evaluate(async () => {
       const response = await fetch('/api/health/')
       return { status: response.status, type: response.headers.get('content-type'), body: await response.json() }
@@ -31,6 +40,7 @@ test('the built app and a deep link reach Django and SQLite', async ({ page, bas
     expect(health.status).toBe(200)
     expect(health.type).toContain('application/json')
     expect(health.body).toEqual({ data: { status: 'ok' } })
+    expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0])
   }
   expect(pageErrors).toEqual([])
   expect(failedAssets).toEqual([])

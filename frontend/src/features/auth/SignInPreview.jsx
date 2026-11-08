@@ -31,7 +31,7 @@ export default function SignInPreview() {
   const scenario = params.get('scenario') || 'ready'
   return (
     <div className="sign-in-preview">
-      <aside className="sign-in-preview-tools">
+      <aside className="lf-preview-tools">
         <p>Development preview · Simulated responses</p>
         <nav aria-label="Sign-in preview scenarios">
           <Link to="?scenario=ready">Success</Link>

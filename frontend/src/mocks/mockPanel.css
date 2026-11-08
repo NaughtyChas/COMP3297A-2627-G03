@@ -1,0 +1,177 @@
+/* Mock data panel (dev:mock only). Tokens come from styles.css. */
+/* Layer order: Tailwind's, plus "screens" for shell and screen CSS. It sits above HeroUI's
+   components (so these rules win ties with .button, .card) and below utilities (so className
+   utilities still win). Repeated in every file because this one can load before styles.css. */
+@layer theme, base, components, screens, utilities;
+@layer screens {
+  .mock-panel {
+    position: fixed;
+    left: 12px;
+    bottom: 12px;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    max-width: calc(100vw - 24px);
+  }
+  .mock-panel__pill {
+    box-shadow: var(--pop);
+    gap: 8px;
+  }
+  /* The shadow above replaces HeroUI's box-shadow focus ring, so draw the ring as an outline. */
+  .mock-panel__pill:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .mock-panel__count {
+    min-width: 20px;
+    justify-content: center;
+  }
+  .mock-panel__body {
+    display: flex;
+    flex-direction: column;
+    width: min(100vw - 24px, 400px);
+    max-height: min(72dvh, 620px);
+    border-radius: var(--radius-drawer);
+    background: var(--overlay);
+    color: var(--text);
+    box-shadow: var(--pop);
+    overflow: hidden;
+    animation: lf-fade 150ms ease-out both;
+  }
+  .mock-panel__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 10px 8px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .mock-panel__header h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .mock-panel__scroll {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 14px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .mock-panel__field {
+    gap: 6px;
+  }
+  .mock-panel__section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .mock-panel__section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .mock-panel__section-head h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .mock-panel__groups,
+  .mock-panel__rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mock-panel__groups {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .mock-panel__path {
+    margin: 0 0 6px;
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .mock-panel__rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .mock-panel__row {
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
+  .mock-panel__row-label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .mock-panel__method {
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .mock-panel__planned {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .mock-panel__option {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+  }
+  .mock-panel__option-name {
+    overflow-wrap: anywhere;
+  }
+  .mock-panel__option-status {
+    flex: none;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .mock-panel__empty {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .mock-panel__note {
+    margin: 0;
+    padding: 10px 16px 12px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  /* Select popovers portal to <body>; keep them above the panel. */
+  .mock-panel__popover {
+    z-index: 60;
+    min-width: 220px;
+  }
+  @media (max-width: 440px) {
+    .mock-panel__row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+    .mock-panel__row-label {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 8px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mock-panel__body {
+      animation: none;
+    }
+  }
+}
