@@ -1,5 +1,4 @@
 import { ApiError, apiRequest } from '../../api/client'
-import { queryKeys } from '../../api/query'
 
 const types = new Set(['ANNUAL', 'SICK'])
 const statuses = new Set(['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'])
@@ -30,12 +29,4 @@ export function validateLeaveHistory(data) {
 
 export async function fetchLeaveHistory({ signal }) {
   return validateLeaveHistory(await apiRequest('/leave-applications/', { signal }))
-}
-
-/** Call after a confirmed create, edit, cancel or approval mutation. */
-export function invalidateLeaveHistory(queryClient, userId) {
-  return queryClient.invalidateQueries({
-    queryKey: queryKeys.leaveHistory(userId),
-    exact: true,
-  })
 }
