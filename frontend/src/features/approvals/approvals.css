@@ -1,0 +1,181 @@
+/* Approval queue screen. Tokens come from styles.css. */
+@layer theme, base, components, screens, utilities;
+@layer screens {
+  .approvals-page {
+    max-width: 1120px;
+  }
+  .approvals-eyebrow {
+    margin: 0 0 6px;
+  }
+  .approvals-refreshing {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .approvals-notice {
+    margin: 0 0 14px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--sunken);
+    color: var(--text);
+    font-size: 13px;
+  }
+  .approvals-state {
+    padding: 20px;
+  }
+  .approvals-state .card__content {
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .approvals-state p {
+    margin: 0;
+  }
+  /* Rows respond to their own width, so the sidebar cannot squeeze them. */
+  .approvals-list {
+    display: grid;
+    gap: 12px;
+    container-type: inline-size;
+  }
+  .approvals-row {
+    padding: 18px 20px;
+  }
+  .approvals-row .card__content {
+    display: grid;
+    gap: 14px;
+  }
+  .approvals-summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.5fr);
+    align-items: center;
+    gap: 16px;
+  }
+  .approvals-person {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .approvals-person h2,
+  .approvals-person p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .approvals-person h2 {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .approvals-person p {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .approvals-you {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--brand-soft);
+    color: var(--ink);
+    font-size: 11px;
+    font-weight: 600;
+    vertical-align: 1px;
+  }
+  .approvals-details {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr) 44px;
+    gap: 14px;
+    margin: 0;
+  }
+  .approvals-details dt {
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .approvals-details dd {
+    margin: 3px 0 0;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .approvals-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .approvals-type::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--annual);
+  }
+  .approvals-type[data-type='SICK']::before {
+    background: var(--sick);
+  }
+  .approvals-reason {
+    margin: 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .approvals-reason strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .approvals-decision {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .approvals-comment {
+    width: 100%;
+  }
+  .approvals-comment textarea {
+    width: 100%;
+  }
+  .approvals-decision-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px 16px;
+  }
+  .approvals-decision-message {
+    flex: 1 1 220px;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .approvals-decision-message p {
+    margin: 0;
+  }
+  .approvals-error {
+    color: var(--bad-text);
+  }
+  .approvals-decision-actions {
+    display: flex;
+    gap: 8px;
+  }
+  @container (max-width: 720px) {
+    .approvals-summary {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .approvals-details {
+      grid-column: 1 / -1;
+    }
+  }
+  @container (max-width: 420px) {
+    .approvals-details {
+      grid-template-columns: minmax(0, 1fr) 44px;
+    }
+    .approvals-details > div:nth-child(2) {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+}
