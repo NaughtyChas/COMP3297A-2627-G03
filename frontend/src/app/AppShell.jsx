@@ -202,7 +202,7 @@ export default function AppShell({
   const groups = groupBySection(visibleNavigation)
   const title = user ? currentTitle(pathname, navigation) : null
   const profileTo = navigation.find(item => item.key === 'profile')?.to
-  const canCreateRequest = Boolean(user) && isScreenAvailable('requestNew')
+  const canCreateRequest = Boolean(user) && isScreenAvailable('requestNew') && pathname !== appPaths.requestNew
 
   useEffect(() => {
     closeDrawer()

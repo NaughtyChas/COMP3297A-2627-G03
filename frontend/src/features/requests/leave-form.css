@@ -1,0 +1,31 @@
+@layer theme, base, components, screens, utilities;
+
+@layer screens {
+  .leave-form-card { min-width: 0; }
+  .leave-form-card .card__header { padding: 24px 24px 0; }
+  .leave-form-card .card__content { padding: 20px 24px 24px; }
+  .leave-form-card h2 { margin: 0; font-size: 18px; font-weight: 650; }
+  .leave-form { display: grid; gap: 22px; }
+  .leave-form-feedback { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--bad-soft); color: var(--bad-text); }
+  .leave-form-types { display: grid; gap: 10px; }
+  .leave-form-types > [data-slot='label'] { font-weight: 600; }
+  .leave-form-type-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .leave-form-type { border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel); }
+  .leave-form-type[data-selected] { border-color: var(--ink); background: var(--brand-soft); }
+  .leave-form-type [data-slot='radio-content'] { display: flex; align-items: flex-start; gap: 10px; min-height: 82px; padding: 14px; cursor: pointer; }
+  .leave-form-type strong { display: block; color: var(--text); font-size: 14px; }
+  .leave-form-type small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+  .leave-form-error { margin: 0; color: var(--bad-text); font-size: 12px; }
+  .leave-form-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .leave-form-count { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 12px; margin-top: -10px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunken); }
+  .leave-form-count strong { color: var(--text); font-weight: 650; white-space: nowrap; }
+  .leave-form-count span { color: var(--muted); font-size: 12px; }
+  .leave-form-reason-help { margin: -16px 0 0; color: var(--muted); font-size: 12px; }
+  .leave-form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px; }
+  .leave-form-actions > button:first-child { min-width: 170px; }
+  @media (max-width: 620px) {
+    .leave-form-card .card__header { padding: 20px 18px 0; }
+    .leave-form-card .card__content { padding: 18px; }
+    .leave-form-type-options, .leave-form-dates { grid-template-columns: minmax(0, 1fr); }
+  }
+}
