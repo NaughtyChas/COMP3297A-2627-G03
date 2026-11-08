@@ -1,0 +1,29 @@
+@layer theme, base, components, screens, utilities;
+
+@layer screens {
+  .dashboard-page { max-width: 1180px; }
+  .dashboard-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .dashboard-heading { margin: 0; font-size: 17px; font-weight: 600; }
+  .dashboard-refresh { display: flex; align-items: center; gap: 12px; }
+  .dashboard-refresh-status { color: var(--muted); font-size: 13px; }
+  .dashboard-period { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+  .dashboard-period span:first-child { color: var(--text); font-weight: 600; }
+  .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
+  .dashboard-card { min-width: 0; border-top: 3px solid var(--annual); }
+  .dashboard-card[data-tone='remaining'] { border-top-color: var(--ink); background: var(--brand-soft); }
+  .dashboard-card[data-tone='sick'] { border-top-color: var(--sick); }
+  .dashboard-card[data-tone='pending'] { border-top-color: var(--attention); }
+  .dashboard-card-content { display: flex; flex-direction: column; align-items: flex-start; min-height: 170px; padding: 20px; }
+  .dashboard-card h3 { margin: 0; color: var(--muted); font-size: 13px; font-weight: 550; }
+  .dashboard-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 14px 0 0; color: var(--text); }
+  .dashboard-value > span:first-child { font-size: 38px; font-weight: 650; letter-spacing: -0.04em; line-height: 1.1; }
+  .dashboard-unit { color: var(--muted); font-size: 13px; }
+  .dashboard-detail { margin: auto 0 0; padding-top: 14px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+  .dashboard-state { max-width: 520px; }
+  .dashboard-state .card__content { align-items: flex-start; gap: 16px; padding: 24px; }
+  .dashboard-state h3 { margin: 0; font-size: 16px; font-weight: 600; }
+  .dashboard-state p { margin: 6px 0 0; color: var(--muted); line-height: 1.5; }
+  .dashboard-skeleton-label { width: 55%; height: 13px; }
+  .dashboard-skeleton-value { width: 45%; height: 38px; margin-top: 18px; }
+  .dashboard-skeleton-detail { width: 85%; height: 12px; margin-top: auto; }
+}

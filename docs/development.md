@@ -157,6 +157,12 @@ endpoint merges, but do not ship a mock as completed integration.
 - #20 owns the session provider, clearing cached data on sign-out or account
   change, and redirecting on `not_authenticated`.
 
+After a confirmed leave or approval write, call
+`invalidateDashboard(queryClient, user.id)` from
+`src/features/dashboard/dashboardQuery.js`, or invalidate the shared
+`['users', user.id]` prefix when several private views changed. Never compute
+or patch dashboard totals in the browser.
+
 ### Session, routes and screens
 
 `SessionProvider` (`src/features/auth/`) owns the only current-user query,

@@ -12,12 +12,12 @@ export const appPaths = {
 
 // Page owners: set available to true when the screen and its route land.
 export const screens = [
-  { key: 'dashboard', path: appPaths.dashboard, label: 'Overview', section: 'staff', icon: 'overview', title: 'Overview', available: false },
+  { key: 'dashboard', path: appPaths.dashboard, label: 'Overview', section: 'staff', icon: 'overview', title: 'Overview', available: true },
   { key: 'requests', path: appPaths.requests, label: 'My leave', approverLabel: 'Requests', section: 'staff', icon: 'requests', title: 'My leave', available: false },
   { key: 'requestNew', path: appPaths.requestNew, title: 'New request', nav: false, available: false },
   { key: 'profile', path: appPaths.profile, label: 'Profile', section: 'staff', icon: 'profile', title: 'Profile', available: true },
   { key: 'approvals', path: appPaths.approvals, label: 'Approvals', roles: ['APPROVER'], section: 'approver', icon: 'approvals', title: 'Approvals', available: true },
-  { key: 'records', path: appPaths.records, label: 'Leave records', roles: ['APPROVER'], section: 'approver', icon: 'records', title: 'Leave records', available: false },
+  { key: 'records', path: appPaths.records, label: 'Leave records', roles: ['APPROVER'], section: 'approver', icon: 'records', title: 'Leave records', available: true },
   { key: 'accounts', path: appPaths.accounts, label: 'Accounts', roles: ['APPROVER'], section: 'approver', icon: 'accounts', title: 'Accounts', available: true },
 ]
 
