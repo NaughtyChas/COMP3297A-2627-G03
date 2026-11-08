@@ -1,9 +1,8 @@
-"""Leave application serializer skeleton (#10).
+"""Leave application serializer.
 
 validate() hooks the reusable rules from leave.rules so creation (#11) and
-pending-item editing (#13) share one check. This ticket does not implement
-create()/update(); persistence must happen inside core.transactions.business_write()
-together with the balance effect, per #11/#13.
+pending-item editing (#13) share one validation path. Persistence happens
+inside core.transactions.business_write() in each view.
 """
 
 from django.utils import timezone

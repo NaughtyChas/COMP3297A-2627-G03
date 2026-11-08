@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { buttonVariants } from '@heroui/react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import SessionAccounts from './features/accounts/SessionAccounts'
+import SessionStaffLeave from './features/records/SessionStaffLeave'
 
 import { appPaths, homePath, previewPaths } from './app/routes'
 import { EmptyState, icons } from './components'
@@ -84,6 +85,7 @@ export default function App() {
           <Route path={appPaths.requestNew} element={<SessionNewRequest />} />
           <Route path={appPaths.profile} element={<SessionProfile />} />
           <Route path={appPaths.accounts} element={<SessionAccounts />} />
+          <Route path={appPaths.records} element={<SessionStaffLeave />} />
         </Route>
         {import.meta.env.DEV && (
           <Route path="/_dev/session/*" element={
