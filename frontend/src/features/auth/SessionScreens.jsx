@@ -6,7 +6,7 @@ import { visibleScreens } from '../../app/navigation'
 import { DashboardSummary } from '../dashboard/DashboardSummary'
 import ProfilePage from '../profile/ProfilePage'
 import EditRequestPage from '../requests/EditRequestPage'
-import LeaveHistoryPage from '../requests/LeaveHistoryPage'
+import LeaveHistoryActions from '../requests/LeaveHistoryActions'
 import NewRequestPage from '../requests/NewRequestPage'
 import SignInPage from './SignInPage'
 import { useSession } from './SessionProvider'
@@ -76,7 +76,7 @@ export function SessionDashboard() {
 
 export function SessionRequests() {
   const { user } = useSession()
-  return <AuthenticatedLayout><LeaveHistoryPage user={user} /></AuthenticatedLayout>
+  return <AuthenticatedLayout><LeaveHistoryActions user={user} /></AuthenticatedLayout>
 }
 
 export function SessionNewRequest() {
