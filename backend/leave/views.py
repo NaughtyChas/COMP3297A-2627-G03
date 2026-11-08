@@ -15,19 +15,13 @@ from accounts.permissions import IsOwner
 from core.errors import ApiProblem
 from core.transactions import business_write
 
+from .eligibility import can_cancel
 from .models import LeaveApplication
 from .serializers import LeaveApplicationSerializer
-from .read_views import LeaveDetailView, LeaveHistoryView
+from .read_views import LeaveDetailView, LeaveHistoryView, NoStoreMixin
 
 
-class NoStoreMixin:
-    def finalize_response(self, request, response, *args, **kwargs):
-        response = super().finalize_response(request, response, *args, **kwargs)
-        response["Cache-Control"] = "no-store"
-        return response
-
-
-class LeaveApplicationListCreateView(NoStoreMixin, LeaveHistoryView):
+class LeaveApplicationListCreateView(LeaveHistoryView):
 
     def post(self, request):
         with business_write():
@@ -39,7 +33,7 @@ class LeaveApplicationListCreateView(NoStoreMixin, LeaveHistoryView):
         return Response({"data": serializer.data}, status=status.HTTP_201_CREATED)
 
 
-class LeaveApplicationDetailView(NoStoreMixin, LeaveDetailView):
+class LeaveApplicationDetailView(LeaveDetailView):
     permission_classes = [IsOwner]
     owner_field = "applicant"
 
@@ -69,16 +63,7 @@ class LeaveApplicationCancelView(NoStoreMixin, APIView):
         with business_write():
             app = get_object_or_404(LeaveApplication, pk=pk)
             self.check_object_permissions(request, app)
-            if app.status == LeaveApplication.Status.PENDING:
-                pass
-            elif app.status == LeaveApplication.Status.APPROVED:
-                if app.start_date <= timezone.localdate():
-                    raise ApiProblem(
-                        "state_conflict",
-                        "Approved leave can only be cancelled before it starts.",
-                        status=409,
-                    )
-            else:
+            if not can_cancel(app, request.user, timezone.localdate()):
                 raise ApiProblem(
                     "state_conflict",
                     "This application cannot be cancelled.",

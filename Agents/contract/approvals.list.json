@@ -1,7 +1,7 @@
 {
   "method": "GET",
   "path": "/approvals/",
-  "status": "planned",
+  "status": "implemented",
   "tickets": [
     "#15"
   ],
