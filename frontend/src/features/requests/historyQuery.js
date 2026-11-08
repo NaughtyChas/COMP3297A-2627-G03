@@ -6,9 +6,8 @@ const statuses = new Set(['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'])
 const datePattern = /^\d{4}-\d{2}-\d{2}$/
 
 /** Keep an incomplete response out of the list instead of silently dropping records. */
-export function validateLeaveHistory(data) {
-  const items = data?.items
-  if (!Array.isArray(items) || !items.every(item =>
+export function isLeaveRecord(item) {
+  return (
     Number.isSafeInteger(item?.id)
     && Number.isSafeInteger(item.applicant)
     && types.has(item.type)
@@ -22,7 +21,12 @@ export function validateLeaveHistory(data) {
     && typeof item.updated_at === 'string'
     && typeof item.can_edit === 'boolean'
     && typeof item.can_cancel === 'boolean'
-  )) {
+  )
+}
+
+export function validateLeaveHistory(data) {
+  const items = data?.items
+  if (!Array.isArray(items) || !items.every(isLeaveRecord)) {
     throw new ApiError(0, 'invalid_response', 'The service returned an unexpected leave history.')
   }
   return items
