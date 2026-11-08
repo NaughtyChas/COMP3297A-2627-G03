@@ -26,6 +26,7 @@ export default function LeaveApplicationForm({
   submitLabel = 'Submit request', pendingLabel = 'Submitting your request…',
   formDescription = 'Choose full calendar days. Your Approver will see the request after submission.',
   discardMessage = 'Discard this request?',
+  notConfirmedMessage = 'No matching active request was found. You can submit again.',
 }) {
   const [values, setValues] = useState(() => ({ ...emptyDraft, ...initialValues }))
   const [errors, setErrors] = useState({})
@@ -92,7 +93,7 @@ export default function LeaveApplicationForm({
       const found = await onCheckStatus(values)
       if (!found) {
         setUncertain(false)
-        setMessage('No matching active request was found. You can submit again.')
+        setMessage(notConfirmedMessage)
       }
     } catch {
       setMessage('Status could not be checked. Please try again before submitting.')

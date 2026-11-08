@@ -18,7 +18,7 @@ function readableDate(value) {
 
 function RequestRow({ item, onEdit, onCancel, action, onCheckCancel }) {
   const active = action?.id === item.id ? action : null
-  const busy = active?.phase === 'pending' || active?.phase === 'checking'
+  const busy = action?.phase === 'pending' || action?.phase === 'checking'
   const hasActions = item.can_edit || item.can_cancel || active?.phase === 'uncertain'
   return (
     <li>

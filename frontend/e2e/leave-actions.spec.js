@@ -1,6 +1,6 @@
 import process from 'node:process'
 import { expect, test } from '@playwright/test'
-import { useContract } from './contract.js'
+import { contract, useContract } from './contract.js'
 
 const requestsPath = (process.env.E2E_TARGET || 'preview') === 'preview'
   ? '/static/requests' : '/requests'
@@ -43,4 +43,54 @@ test('eligible cancellation confirms intent and reports backend refusal inline',
   await approvedFuture.getByRole('button', { name: 'Cancel request' }).click()
   await expect(approvedFuture.getByRole('alert')).toContainText('This leave can no longer be cancelled.')
   expect(await page.pageErrors()).toEqual([])
+})
+
+test('an uncertain edit does not overwrite a different revision found on recheck', async ({ page }) => {
+  await useContract(page, { actor: 'alice' })
+  const original = contract.endpoints.find(endpoint => endpoint.key === 'GET /leave-applications/{id}/')
+    .scenarios.editable_pending.response.body.data
+  let changed = false
+  let writes = 0
+  await page.route('**/api/leave-applications/101/', route => {
+    if (route.request().method() === 'PATCH') {
+      writes += 1
+      changed = true
+      return route.fulfill({ status: 503, json: { error: { code: 'unavailable', message: 'Try later.', fields: {} } } })
+    }
+    if (changed) return route.fulfill({ json: { data: {
+      ...original, reason: 'Changed in another tab', updated_at: '2026-11-08T10:00:00+08:00',
+    } } })
+    return route.fallback()
+  })
+  await page.goto(`${requestsPath}/101/edit`)
+  await page.locator('textarea[name="reason"]').fill('My edit')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await page.getByRole('button', { name: 'Check request status' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Request changed' })).toBeVisible()
+  await expect(page.getByText('Open it from your history to see the latest values.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0)
+  expect(writes).toBe(1)
+  expect(await page.pageErrors()).toEqual([])
+})
+
+test('other history actions stay disabled while a cancellation is pending', async ({ page }) => {
+  await useContract(page, { actor: 'alice' })
+  let release
+  const hold = new Promise(resolve => { release = resolve })
+  await page.route('**/api/leave-applications/101/cancel/', async route => {
+    await hold
+    return route.fallback()
+  })
+  await page.goto(requestsPath)
+  const rows = page.locator('.leave-history-list > li')
+  page.once('dialog', dialog => dialog.accept())
+  try {
+    await rows.nth(2).getByRole('button', { name: 'Cancel request' }).click()
+    await expect(rows.nth(0).getByRole('button', { name: 'Edit' })).toBeDisabled()
+    await expect(rows.nth(6).getByRole('button', { name: 'Cancel request' })).toBeDisabled()
+  } finally {
+    release()
+  }
+  await expect(rows.nth(2).getByRole('status')).toContainText('Request cancelled')
 })

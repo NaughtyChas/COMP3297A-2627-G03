@@ -72,6 +72,11 @@ export default function EditRequestPage({ user }) {
       showSaved(current)
       return current
     }
+    if (current.updated_at !== baseline.current) {
+      setConflict('This request changed while your edit was being checked. Open it from your history to see the latest values.')
+      void client.invalidateQueries({ queryKey: ['users', user.id] })
+      return current
+    }
     return null
   }
 
@@ -87,6 +92,7 @@ export default function EditRequestPage({ user }) {
         : detail.isPending ? <Card className="leave-edit-state"><Card.Content><SkeletonRows rows={4} /></Card.Content></Card>
           : detail.isError ? <StateCard title="Request unavailable" message={detail.error.message} onRetry={() => detail.refetch()} />
             : !detail.data.can_edit ? <StateCard title="This request cannot be edited" message={conflict || `Its current status is ${detail.data.status}. Only Pending requests can be edited.`} />
+              : conflict ? <StateCard title="Request changed" message={conflict} />
               : <LeaveApplicationForm
                 key={detail.data.id}
                 initialValues={{ type: detail.data.type, start_date: detail.data.start_date, end_date: detail.data.end_date, reason: detail.data.reason }}
@@ -94,6 +100,7 @@ export default function EditRequestPage({ user }) {
                 pendingLabel="Saving your changes…"
                 formDescription="Update full calendar days. Your Approver will see the revised Pending request."
                 discardMessage="Discard your changes?"
+                notConfirmedMessage="The changes were not saved. You can try again."
                 onSubmit={submit}
                 onCheckStatus={checkStatus}
                 onCancel={() => navigate(appPaths.requests)}
