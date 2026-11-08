@@ -67,10 +67,12 @@ export default function LeaveApplicationForm({ initialValues, onSubmit, onCancel
         const fields = cleanFieldErrors(error.fields)
         setErrors(fields)
         setMessage(fields.non_field_errors?.join(' ') || 'Check the highlighted fields before submitting.')
-      } else {
+      } else if (error.status === undefined || error.status >= 500) {
         // The write may have reached the server. Verify history before another attempt.
         setUncertain(true)
         setMessage('We could not confirm this request. Check its status before trying again.')
+      } else {
+        setMessage(error.message || 'The request could not be completed. Please try again.')
       }
     } finally {
       lock.current = false

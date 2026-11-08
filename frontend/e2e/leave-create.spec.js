@@ -50,6 +50,36 @@ test('server business-rule errors appear without losing the draft', async ({ pag
   await expect(page.getByRole('button', { name: 'Submit request' })).toBeEnabled()
 })
 
+for (const [status, code, message] of [
+  [403, 'permission_denied', 'You cannot submit this request.'],
+  [429, 'throttled', 'Please wait before trying again.'],
+]) {
+  test(`${status} is a definite refusal and keeps the form usable`, async ({ page }) => {
+    await useContract(page, { actor: 'alice' })
+    await page.route('**/api/leave-applications/', route => route.request().method() === 'POST'
+      ? route.fulfill({ status, json: { error: { code, message, fields: {} } } })
+      : route.fallback())
+    await page.goto(newPath)
+    await fillPeriod(page, '2027-02-01', '2027-02-03')
+    await page.getByRole('button', { name: 'Submit request' }).click()
+    await expect(page.getByRole('alert')).toContainText(message)
+    await expect(page.getByRole('button', { name: 'Submit request' })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Check request status' })).toHaveCount(0)
+  })
+}
+
+test('malformed success remains uncertain until the saved request is checked', async ({ page }) => {
+  await useContract(page, { actor: 'alice' })
+  await page.route('**/api/leave-applications/', route => route.request().method() === 'POST'
+    ? route.fulfill({ status: 201, json: { data: {} } })
+    : route.fallback())
+  await page.goto(newPath)
+  await fillPeriod(page, '2027-02-01', '2027-02-03')
+  await page.getByRole('button', { name: 'Submit request' }).click()
+  await expect(page.getByRole('alert')).toContainText('could not confirm')
+  await expect(page.getByRole('button', { name: 'Check request status' })).toBeVisible()
+})
+
 test('uncertain write requires a history recheck before retry', async ({ page }) => {
   await useContract(page, { actor: 'alice' })
   let posts = 0
