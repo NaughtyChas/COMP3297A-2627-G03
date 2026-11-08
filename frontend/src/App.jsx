@@ -6,7 +6,7 @@ import SessionAccounts from './features/accounts/SessionAccounts'
 import { appPaths, homePath, previewPaths } from './app/routes'
 import { EmptyState, icons } from './components'
 import SessionProvider from './features/auth/SessionProvider'
-import { SessionProfile, SessionSignIn } from './features/auth/SessionScreens'
+import { SessionDashboard, SessionProfile, SessionSignIn } from './features/auth/SessionScreens'
 
 // Keep fixture data and the preview screen out of production builds.
 const ProfilePreview = import.meta.env.DEV
@@ -80,6 +80,7 @@ export default function App() {
         )}
         <Route element={<SessionProvider><Outlet /></SessionProvider>}>
           <Route path={appPaths.signIn} element={<SessionSignIn />} />
+          <Route path={appPaths.dashboard} element={<SessionDashboard />} />
           <Route path={appPaths.profile} element={<SessionProfile />} />
           <Route path={appPaths.accounts} element={<SessionAccounts />} />
         </Route>

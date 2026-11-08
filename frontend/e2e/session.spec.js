@@ -19,6 +19,13 @@ async function mockAuth(page) {
       state.csrf += 1
       return route.fulfill({ json: { data: { csrf_token: `test-token-${state.csrf}` } } })
     }
+    if (path === '/api/dashboard/') {
+      return route.fulfill({ json: { data: {
+        business_date: '2026-11-02', year: 2026,
+        annual_leave_quota: 12, annual_leave_balance: 7, sick_days_taken: 0,
+        ...(state.user?.role === 'APPROVER' ? { pending_application_count: 3 } : {}),
+      } } })
+    }
     if (!path.startsWith('/api/auth/')) return route.continue()
     state.calls.push({ path, method: request.method(), csrf: request.headers()['x-csrftoken'] })
     if (path === '/api/auth/me/') {
@@ -86,9 +93,10 @@ test('shared identity, credentials feedback, sign-out and a different account', 
   await signIn(page, staff.email, 'wrong')
   await expect(page.getByRole('alert')).toHaveText('The email or password is incorrect.')
   await signIn(page)
-  await expect(page).toHaveURL(/\/profile$/)
-  await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible()
+  await expect(page).toHaveURL(/\/dashboard$/)
+  await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
   await expect(page.locator('.app-account-name')).toHaveText(staff.name)
+  await navigate(page, '/profile')
   await expect(page.locator('.profile-fields')).toContainText(staff.email)
   await expect(page.getByRole('main')).toHaveCount(1)
   await signOut(page)
@@ -99,6 +107,7 @@ test('shared identity, credentials feedback, sign-out and a different account', 
   await signIn(page, approver.email)
   await expect(page.locator('.app-account-name')).toHaveText(approver.name)
   await expect(page.locator('.app-role')).toHaveText('Approver')
+  await navigate(page, '/profile')
   await expect(page.locator('.profile-fields')).not.toContainText(staff.email)
   const writes = state.calls.filter(call => call.method === 'POST')
   expect(writes.map(call => call.path)).toEqual(['/api/auth/login/', '/api/auth/login/', '/api/auth/logout/', '/api/auth/login/'])
@@ -206,7 +215,7 @@ test('staff can open and dismiss the navigation drawer at 390px', async ({ page 
   await page.getByRole('button', { name: 'Open navigation menu', exact: true }).click()
   await expect(drawer).toBeVisible()
   await navigate(page, '/sign-in')
-  await expect(page).toHaveURL(/\/profile$/)
+  await expect(page).toHaveURL(/\/dashboard$/)
   await expect(drawer).toHaveCount(0)
   await page.getByRole('button', { name: 'Open navigation menu', exact: true }).click()
   await expect(drawer).toBeVisible()
@@ -270,7 +279,7 @@ test('an explicit dark theme choice survives reload', async ({ page }) => {
   await expectDarkTheme()
   // Reload the preview entry so Vite resolves assets beneath its build base.
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
   await expectDarkTheme()
   await expect(page.getByRole('button', { name: 'Switch to light theme', exact: true })).toBeVisible()
 })
