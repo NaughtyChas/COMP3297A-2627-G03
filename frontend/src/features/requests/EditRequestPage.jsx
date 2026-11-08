@@ -91,6 +91,9 @@ export default function EditRequestPage({ user }) {
                 key={detail.data.id}
                 initialValues={{ type: detail.data.type, start_date: detail.data.start_date, end_date: detail.data.end_date, reason: detail.data.reason }}
                 submitLabel="Save changes"
+                pendingLabel="Saving your changes…"
+                formDescription="Update full calendar days. Your Approver will see the revised Pending request."
+                discardMessage="Discard your changes?"
                 onSubmit={submit}
                 onCheckStatus={checkStatus}
                 onCancel={() => navigate(appPaths.requests)}
