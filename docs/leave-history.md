@@ -26,13 +26,13 @@ calculation belongs to this page.
   personal history, Cancelled, empty and failure states, retry, refresh, and
   mobile overflow.
 - The real backend check uses a disposable SQLite database migrated with
-  `manage.py migrate`, accounts from `manage.py seed_demo`, and leave records
-  from `DEMO_LEAVE` in `backend/leave/tests/test_read_endpoints.py`. Run
+  `manage.py migrate`, and accounts and leave records from `manage.py seed_demo`.
+  Run
   `npm run verify -- --path requests --email alice.chan@example.com --password
   <seed_demo password>` while the backend and Vite are running. It saves four
   desktop/mobile, light/dark screenshots in the ignored `verify-output/` folder.
 
-Remaining before #25 can close: wire the edit and cancel actions from #28, and
-confirm that #27, #28, and #30 invalidate the history query after successful
-writes. The contract's all-status/all-year behaviour is a team default pending
-client confirmation.
+The client confirmed that personal history includes all application records
+across all periods. Remaining before #25 can close: integrate #28's edit and
+cancel actions, and confirm that the approval flow invalidates history after
+decisions. #27 already invalidates the signed-in user's queries after creation.
