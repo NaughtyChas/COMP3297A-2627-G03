@@ -26,11 +26,14 @@ interfaces that the frontend and backend teams maintain together.
 | Mock mode | `npm run dev:mock` answers `/api` from `Agents/contract/` examples, with a panel to choose who is signed in and which example each endpoint returns | Every contract change adds its examples |
 | Demo data | `manage.py seed_demo` creates the contract's demo accounts in a local database; `npm run verify` screenshots a path and checks it for errors | Leave tickets add their records to `seed_demo` |
 | Contract tests | `core.testing.contract.assert_scenario()` replays a contract example against the backend; `frontend/e2e/contract.js` serves examples to Playwright tests | Backend tickets test their examples with it |
+| Leave reads | `leave/accounting.py` (annual balance via `rules.remaining_quota`, sick days taken, pending count), `leave/eligibility.py` (`can_edit`, `can_cancel`), `leave/output_serializers.py` (`LeaveSerializer`), `leave/read_views.py` (dashboard, history, detail) | #11, #13, #14, #15 reuse the serializer, eligibility and accounting |
+| Leave queries | `leave/queries.py`: `pending_applications()` (the one definition of the approval queue and count) and `applications_covering(day)`; `leave/output_serializers.py`: `LeaveWithApplicantSerializer` | #15 reuses the queue query and the applicant summary serializer |
+| Approvals | `leave/decisions.py` (`decide()`: one conditional Pending transition inside `business_write()`), `leave/approval_views.py` (queue and decision endpoints) | #13 and #14 follow the same pattern for edit and cancel |
 
 The frontend session uses the #7 interfaces. See
 [Session, routes and screens](#session-routes-and-screens) for how screens
-connect to it. Nothing here implements leave, approval or records. Those belong
-to their tickets and must meet the contract when they are added.
+connect to it. The leave, approval and records screens belong to their tickets
+and must meet the contract when they are added.
 
 ## Backend conventions
 
@@ -46,6 +49,12 @@ converted automatically.
 
 Use a stable user ID for relationships. Reference the user model through
 `settings.AUTH_USER_MODEL` or `get_user_model()`, never `django.contrib.auth.models.User`.
+
+Every endpoint that returns a leave record uses `LeaveSerializer`, so pages see
+one shape and one meaning for `can_edit` and `can_cancel`. Reservations are
+counted per calendar year in `leave/accounting.py`; submission, editing and
+reads must share that one implementation so a read always matches what a write
+reserved.
 
 ### Writes that change balances or status
 
@@ -82,6 +91,8 @@ with a controlled `database_busy` (503) response.
 transitions and rollback using a probe table. Feature owners must test their
 real models the same way: a file-backed SQLite database and separate
 connections in a `TransactionTestCase`, not a mocked database.
+
+The decision tests use `TransactionTestCase` because `business_write()` is durable, with the shared `DemoWorldMixin` in `leave/tests/test_read_endpoints.py` providing the demo world to both `TestCase` and `TransactionTestCase` classes.
 
 ### Permissions and accounts
 
@@ -154,9 +165,10 @@ that cannot include a user ID, because the ID is not known yet. Screens read the
 session with `useSession()`, which returns `user`, `isChecking`, `error`,
 `retry`, `signIn`, `signOut` and `paths`. Never fetch `/auth/me/` a second time.
 
-- Wrap every private screen in `AuthenticatedLayout`. It hides content while
-  the session is checked or has failed and redirects to sign-in when there is
-  no user. `not_authenticated` signs the user out and clears private cached
+- Wrap every private screen in `AuthenticatedLayout`. It shows a status
+  screen during the first session check. Routine rechecks keep the screen
+  mounted; a failed one hides it, with its state intact, until a retry
+  succeeds. It redirects to sign-in when there is no user. `not_authenticated` signs the user out and clears private cached
   data; `permission_denied` does not.
 - `/` redirects to the home screen: the dashboard once it is available,
   otherwise the profile. Unmatched paths show a "Page not found" screen.

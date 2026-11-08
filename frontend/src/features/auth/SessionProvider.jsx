@@ -113,7 +113,9 @@ export default function SessionProvider({ children, api = sessionApi, paths = ap
 
   return (
     <SessionContext.Provider value={{
-      user: session.isError ? null : session.data,
+      // After a failed recheck this is still the last confirmed user, so pages
+      // keep their state. AuthenticatedLayout hides them until a retry succeeds.
+      user: session.data,
       isChecking: session.isFetching || (session.isPending && !action),
       error: session.error,
       notice,

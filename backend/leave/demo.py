@@ -1,0 +1,70 @@
+"""The contract's demo leave records (Agents/contract/README.md, "Stored leave records").
+
+`seed_demo` loads them into a local database and the contract replay tests load
+them into the test database, so both see the same world as the examples.
+`applicant` is the contract's account ID: 1 Kevin, 2 Alice, 3 Brian, 4 Chloe.
+"""
+
+from datetime import date, datetime
+
+from .models import LeaveApplication
+
+
+def _record(id, applicant, type, start, end, status, created, updated, reason="", comment=""):
+    return dict(
+        id=id,
+        applicant=applicant,
+        type=type,
+        start_date=date.fromisoformat(start),
+        end_date=date.fromisoformat(end),
+        reason=reason,
+        status=status,
+        approval_comment=comment,
+        created_at=datetime.fromisoformat(f"{created}T09:00:00+08:00"),
+        updated_at=datetime.fromisoformat(f"{updated}T09:00:00+08:00"),
+    )
+
+
+DEMO_LEAVE_RECORDS = (
+    _record(101, 2, "ANNUAL", "2026-11-10", "2026-11-12", "PENDING", "2026-10-30", "2026-10-30"),
+    _record(102, 2, "ANNUAL", "2026-11-20", "2026-11-21", "APPROVED", "2026-10-20", "2026-10-21", comment="Approved."),
+    _record(103, 2, "SICK", "2026-11-01", "2026-11-03", "APPROVED", "2026-10-29", "2026-10-30", reason="Recovery.", comment="Approved."),
+    _record(104, 2, "ANNUAL", "2026-11-15", "2026-11-19", "REJECTED", "2026-10-25", "2026-10-26", reason="Family visit.", comment="Coverage is unavailable."),
+    _record(105, 2, "ANNUAL", "2026-11-10", "2026-11-11", "CANCELLED", "2026-10-27", "2026-10-29"),
+    _record(106, 2, "SICK", "2026-10-24", "2026-10-26", "PENDING", "2026-11-02", "2026-11-02"),
+    _record(107, 3, "ANNUAL", "2026-11-16", "2026-11-20", "PENDING", "2026-10-30", "2026-10-30", reason="Family trip."),
+    _record(108, 3, "ANNUAL", "2026-11-02", "2026-11-03", "APPROVED", "2026-10-21", "2026-10-22", comment="Approved."),
+    _record(109, 3, "SICK", "2026-10-26", "2026-10-27", "APPROVED", "2026-10-28", "2026-10-29", reason="Recovered.", comment="Approved."),
+    _record(110, 1, "ANNUAL", "2026-11-05", "2026-11-05", "PENDING", "2026-11-01", "2026-11-01"),
+    _record(111, 4, "SICK", "2026-11-10", "2026-11-11", "APPROVED", "2026-10-30", "2026-10-31", reason="Medical procedure.", comment="Approved."),
+    _record(112, 4, "ANNUAL", "2026-12-30", "2026-12-31", "APPROVED", "2026-11-01", "2026-11-01", comment="Approved."),
+    _record(113, 2, "ANNUAL", "2027-01-05", "2027-01-06", "APPROVED", "2026-11-01", "2026-11-01", comment="Approved."),
+)
+
+
+def create_demo_leave(applicants, keep_ids=False):
+    """Create the records whose applicant is in `applicants` (contract ID -> user).
+
+    Saves through the model, so day counts and date checks apply, then sets the
+    contract's timestamps, which auto_now/auto_now_add would otherwise replace.
+    `keep_ids` also keeps the contract's record IDs (tests use an empty table).
+    """
+    created = []
+    for record in DEMO_LEAVE_RECORDS:
+        applicant = applicants.get(record["applicant"])
+        if applicant is None:
+            continue
+        fields = {
+            key: value
+            for key, value in record.items()
+            if key not in {"id", "applicant", "created_at", "updated_at"}
+        }
+        leave = LeaveApplication(applicant=applicant, **fields)
+        if keep_ids:
+            leave.pk = record["id"]
+        leave.save(force_insert=True)
+        LeaveApplication.objects.filter(pk=leave.pk).update(
+            created_at=record["created_at"], updated_at=record["updated_at"]
+        )
+        created.append(leave)
+    return created

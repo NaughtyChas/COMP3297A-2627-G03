@@ -279,6 +279,247 @@ the request stays signed in and their other sessions end.
 The API has no role field and no delete. The model rejects demoting,
 deactivating or deleting the Approver and rejects a second one.
 
+### Leave views and approvals
+Implemented in `leave/read_views.py`. All three are `no-store`, including their
+errors. The balance is derived per calendar year from stored records by
+`leave/accounting.py` on top of `leave/rules.py`'s year-scoped reservations, so it matches what submission reserved; `can_edit` and `can_cancel` come from
+`leave/eligibility.py`, which the edit and cancel endpoints reuse.
+
+Staff records by date are implemented in `leave/read_views.py`
+(`StaffLeaveView`) on top of `leave/queries.py`. `applications_covering(day)`
+selects by inclusive leave dates, never by submission date. `pending_applications()`
+is the single definition of "awaiting approval", shared by the dashboard's
+`pending_application_count` and the approval queue (#15), so the count always
+equals the queue length in the same database snapshot.
+
+Approvals are implemented in `leave/approval_views.py`, with the transition in `leave/decisions.py`. The queue reads `leave/queries.py`'s `pending_applications()`, the same definition as the dashboard's `pending_application_count`. A decision runs inside `business_write()` and makes one conditional transition from Pending, so approval keeps the submitted reservation, rejection releases it once, and a repeated or stale decision is a
+409 that changes nothing. Balances are derived from records, so no ledger entry is added or removed.
+
+#### `GET /leave-applications/`
+
+List the signed-in user's own leave history.
+
+**Tickets:** #17. **Used by:** `/requests` (#25) and the dashboard history
+(#24, #25).
+
+**Access:** Any signed-in user. The list is filtered to `applicant` equal to the
+viewer, including for the Approver. Other people's records are omitted, and
+private data is never sent for the browser to filter.
+
+**Request:** No body. There are no fields or supported filters. Optional status,
+type, year and date filters and pagination are deferred team proposals. Unknown
+query parameters are ignored and cannot widen ownership.
+
+**Success:** 200 `{"data": {"items": [Leave]}}`. The team default is all stored
+statuses and years, including `CANCELLED`. Empty history returns `items: []`.
+Ordering is `created_at` descending, then `id` descending.
+
+**Errors:**
+
+| Status | Code | When | Field key |
+| --- | --- | --- | --- |
+| 403 | `not_authenticated` | No session | None |
+
+There is no ownership 403 and no missing-object 404. Common errors also apply.
+
+**Example file:** [leave-applications.list.json](../contract/leave-applications.list.json)
+
+#### `GET /leave-applications/{id}/`
+
+Read one of the signed-in user's own leave applications.
+
+**Tickets:** #17, with #13. **Used by:** the deep link `/requests/{id}/edit` (#28).
+
+**Access:** Signed in, and `IsOwner`. The record is looked up first, then
+ownership is checked. A record that exists but belongs to someone else returns
+403 `permission_denied`, including for the Approver. A missing record returns 404
+`not_found`. This preserves `IsOwner`.
+
+**Request:** Required positive integer path `id`. No body and no supported query
+fields.
+
+**Success:** 200 `{"data": Leave}` in any stored status. The edit page can explain
+that a final-state record is ineligible through the flags, instead of the API
+returning a false 404.
+
+**Errors:**
+
+| Status | Code | When | Field key |
+| --- | --- | --- | --- |
+| 403 | `not_authenticated` | No session | None |
+| 403 | `permission_denied` | The record belongs to another user, including when the viewer is the Approver | None |
+| 404 | `not_found` | The record does not exist | None |
+
+Common errors also apply.
+
+**Example file:** [leave-applications.get.json](../contract/leave-applications.get.json)
+
+#### `GET /dashboard/`
+
+Show the signed-in user's own leave figures, plus the company's pending count for the Approver.
+
+The Approver's count of applications awaiting approval is
+`pending_application_count` on this endpoint (#18). There is no separate count endpoint.
+
+**Tickets:** #17, #18. **Used by:** `/dashboard` (#24). The history list is
+fetched separately from `GET /leave-applications/` for #25, not embedded in a
+second shape.
+
+**Access:** Any signed-in user. The personal figures describe the viewer, even for
+the Approver. The company pending count is Approver-only. There is no selector
+for another person.
+
+**Request:** No body. There are no fields and no supported year parameter, and
+unknown query parameters are ignored.
+
+**Success:** 200 `{"data": Dashboard}`. Every field below is required except the
+role-conditional count, and the numeric fields are nonnegative integers.
+
+| Dashboard field | Exact definition |
+| --- | --- |
+| `business_date` | Current `YYYY-MM-DD` in `Asia/Hong_Kong`; team technical context for date-sensitive flags |
+| `year` | Integer, `business_date.year` |
+| `annual_leave_quota` | 12 for this year |
+| `annual_leave_balance` | 12 minus the sum of `days` over the viewer's `ANNUAL` `PENDING` or `APPROVED` records in `year`; full periods, future or elapsed; excludes `REJECTED`, `CANCELLED` and all other years |
+| `sick_days_taken` | elapsed `APPROVED` `SICK` dates in `year`, from `max(start_date, Jan 1)` through `min(end_date, business_date, Dec 31)`, inclusive if nonempty; `PENDING`, `REJECTED`, `CANCELLED` and future days contribute zero |
+| `pending_application_count` | Approver only: all `PENDING` records across applicants, types and years, including the Approver's own; equals the queue length in the same database snapshot. Omit it for Staff, not null or a zero placeholder |
+
+Sick days taken differs from quota reservation. Pending Sick leave reserves its
+full period but contributes zero taken days. The profile gets the 14-day Sick
+quota from the account, so no extra Sick-balance dashboard field is required. The
+dashboard and the queue can differ when read at different times around a write.
+`QuerySet.update()` and raw SQL skip the model guards. The database constraints still stop a second Approver, but cannot stop the only Approver being demoted or deactivated this way.
+
+**Errors:**
+
+| Status | Code | When | Field key |
+| --- | --- | --- | --- |
+| 403 | `not_authenticated` | No session | None |
+
+There is no validation error and no missing-object 404. Common errors also apply.
+
+**Example file:** [dashboard.get.json](../contract/dashboard.get.json)
+
+#### `GET /staff-leave/?date=YYYY-MM-DD`
+
+List every leave record that covers one date, for the Approver.
+
+**Tickets:** #18. **Used by:** `/records` (#31).
+
+**Access:** Approver only. No session returns 403 `not_authenticated`, and Staff
+get 403 `permission_denied` before the query is validated. All applicants,
+including the Approver, are in scope, with no ownership restriction.
+
+**Request:** No body. The query `date` is required and must be exactly one
+nonblank, real `YYYY-MM-DD` string. A missing, empty, repeated, malformed or
+impossible date returns 400 `validation_error` on `date`. Past, today, future
+and other-year dates are allowed. There are no other supported filters, and
+unknown query parameters are ignored.
+
+**Success:** 200 `{"data": {"date": date, "items": [LeaveWithApplicant]}}`,
+matching `start_date <= date <= end_date`. Records are selected by leave date, not
+submission date. The team default, awaiting #18 and #31 confirmation, is all
+stored statuses, including `REJECTED` and `CANCELLED`, so this query is not an
+Approved-only attendance list. No matches returns `items: []`. Ordering is
+`start_date` ascending, then `id` ascending.
+
+**Errors:**
+
+| Status | Code | When | Field key |
+| --- | --- | --- | --- |
+| 403 | `not_authenticated` | No session | None |
+| 403 | `permission_denied` | The user is Staff | None |
+| 400 | `validation_error` | `date` is missing, empty, repeated, malformed or impossible | `date` |
+
+A valid date with no matches is not a 404. Common errors also apply.
+
+**Example file:** [staff-leave.list.json](../contract/staff-leave.list.json)
+
+#### `GET /approvals/`
+
+List every pending application for the Approver to decide.
+
+**Tickets:** #15. **Used by:** `/approvals` (#30).
+
+**Access:** Approver only. No session returns 403 `not_authenticated`, and Staff
+get 403 `permission_denied`. Other people's records are included on purpose.
+
+**Request:** No body. There are no fields or supported filters, and unknown
+query parameters are ignored.
+
+**Success:** 200 `{"data": {"items": [LeaveWithApplicant]}}` with all `PENDING`
+applications, of both types and all years, including the Approver's own. Empty
+returns `items: []`. `applicant_summary` always contains `id`, `name`,
+`staff_id` and `department`. Ordering is `start_date` ascending, then `id`
+ascending, matching the #10 leave model.
+
+**Errors:**
+
+| Status | Code | When | Field key |
+| --- | --- | --- | --- |
+| 403 | `not_authenticated` | No session | None |
+| 403 | `permission_denied` | The user is Staff | None |
+
+There is no missing-object 404. Common errors also apply.
+
+**Example file:** [approvals.list.json](../contract/approvals.list.json)
+
+#### `POST /leave-applications/{id}/decision/`
+
+Approve or reject a pending leave application.
+
+**Tickets:** #15. **Used by:** `/approvals` (#30) and the dashboard refresh (#24);
+the change also shows in `/requests` (#25), the edit detail (#28) and `/records`
+(#31).
+
+**Access:** Approver only, for their own and others' records, including
+self-approval. No session returns 403 `not_authenticated`. Staff get 403
+`permission_denied` before any record lookup. For an authorized Approver, a
+missing record returns 404 `not_found`.
+
+**Request:** Required positive integer `id`, and:
+
+| Field | Rules |
+| --- | --- |
+| `decision` | Required string, `APPROVED` or `REJECTED`; no null |
+| `comment` | Optional string, trimmed, max 1000, default `""`; no null |
+
+Only these fields are writable. `approval_comment` is response-only. A leave
+longer than 4 days requires a nonempty trimmed `comment` for both approval and
+rejection, and an absent or blank one fails on `comment`. Up to 4 days may use
+`""`. No date, reason or quota changes are accepted.
+
+Order of checks: access (403), then request fields (400 on `decision` or `comment`), then the record's existence (404), then its state (409), and only then the long-leave comment rule (400 on `comment`).
+
+**State guard:** The record must still be `PENDING`. Any other status, or a
+repeated decision, returns 409 `state_conflict`. After the body is parsed and
+access is checked, the state is checked before the conditional comment rule.
+Submission date rules are not reapplied at decision time.
+
+**Success:** 200 `{"data": LeaveWithApplicant}` with the chosen status, the
+normalized `approval_comment`, a new `updated_at` and flags specific to the
+viewer. Approval keeps the reservation; rejection releases it once.
+
+**Errors:**
+
+| Status | Code | When | Field key |
+| --- | --- | --- | --- |
+| 403 | `not_authenticated` | No session | None |
+| 403 | `permission_denied` | The user is Staff | None |
+| 404 | `not_found` | The record does not exist | None |
+| 409 | `state_conflict` | The record is no longer `PENDING`, including a repeated decision | None |
+| 400 | `validation_error` | `decision` is missing or invalid | `decision` |
+| 400 | `validation_error` | `comment` is null or oversized | `comment` |
+| 400 | `validation_error` | The leave is longer than 4 days and the comment is absent or blank | `comment` |
+
+Common errors also apply.
+
+**After success, refresh:** dashboard, leave history, this application, the
+approval queue and the staff leave records.
+
+**Example file:** [leave-applications.decision.json](../contract/leave-applications.decision.json)
+
+
 ## Leave data shapes
 
 These are planned team technical agreements, aligned with the #10 leave model
@@ -397,11 +638,7 @@ restriction.
 - Elapsed Approved days stay reserved in their leave year.
 - A 2027 record must not reduce the 2026 balance.
 
-The #10 leave model (B02.1 branch) currently sums all years. Request a small year
-argument or filter in its reservation helpers, passed in from the candidate
-period, and keep its other sound rules. Accepting the target year stays open with
-this explicit default, while per-calendar-year quota is already a client
-requirement.
+`leave.rules.reserved_days()` and `remaining_quota()` take the calendar year of the period's `start_date`, and the dashboard reads through them, so reads and writes share one implementation. Accepting the target year stays open with this explicit default, while per-calendar-year quota is already a client requirement.
 
 ## Planned endpoints
 
@@ -446,64 +683,6 @@ approval queue and the staff leave records.
 
 **Example file:** [leave-applications.create.json](../contract/leave-applications.create.json)
 
-### `GET /leave-applications/`
-
-List the signed-in user's own leave history.
-
-**Tickets:** #17. **Used by:** `/requests` (#25) and the dashboard history
-(#24, #25).
-
-**Access:** Any signed-in user. The list is filtered to `applicant` equal to the
-viewer, including for the Approver. Other people's records are omitted, and
-private data is never sent for the browser to filter.
-
-**Request:** No body. There are no fields or supported filters. Optional status,
-type, year and date filters and pagination are deferred team proposals. Unknown
-query parameters are ignored and cannot widen ownership.
-
-**Success:** 200 `{"data": {"items": [Leave]}}`. The team default is all stored
-statuses and years, including `CANCELLED`. Empty history returns `items: []`.
-Ordering is `created_at` descending, then `id` descending.
-
-**Errors:**
-
-| Status | Code | When | Field key |
-| --- | --- | --- | --- |
-| 403 | `not_authenticated` | No session | None |
-
-There is no ownership 403 and no missing-object 404. Common errors also apply.
-
-**Example file:** [leave-applications.list.json](../contract/leave-applications.list.json)
-
-### `GET /leave-applications/{id}/`
-
-Read one of the signed-in user's own leave applications.
-
-**Tickets:** #17, with #13. **Used by:** the deep link `/requests/{id}/edit` (#28).
-
-**Access:** Signed in, and `IsOwner`. The record is looked up first, then
-ownership is checked. A record that exists but belongs to someone else returns
-403 `permission_denied`, including for the Approver. A missing record returns 404
-`not_found`. This preserves `IsOwner`.
-
-**Request:** Required positive integer path `id`. No body and no supported query
-fields.
-
-**Success:** 200 `{"data": Leave}` in any stored status. The edit page can explain
-that a final-state record is ineligible through the flags, instead of the API
-returning a false 404.
-
-**Errors:**
-
-| Status | Code | When | Field key |
-| --- | --- | --- | --- |
-| 403 | `not_authenticated` | No session | None |
-| 403 | `permission_denied` | The record belongs to another user, including when the viewer is the Approver | None |
-| 404 | `not_found` | The record does not exist | None |
-
-Common errors also apply.
-
-**Example file:** [leave-applications.get.json](../contract/leave-applications.get.json)
 
 ### `PATCH /leave-applications/{id}/`
 
@@ -594,167 +773,6 @@ approval queue and the staff leave records.
 
 **Example file:** [leave-applications.cancel.json](../contract/leave-applications.cancel.json)
 
-### `GET /approvals/`
-
-List every pending application for the Approver to decide.
-
-**Tickets:** #15. **Used by:** `/approvals` (#30).
-
-**Access:** Approver only. No session returns 403 `not_authenticated`, and Staff
-get 403 `permission_denied`. Other people's records are included on purpose.
-
-**Request:** No body. There are no fields or supported filters, and unknown
-query parameters are ignored.
-
-**Success:** 200 `{"data": {"items": [LeaveWithApplicant]}}` with all `PENDING`
-applications, of both types and all years, including the Approver's own. Empty
-returns `items: []`. `applicant_summary` always contains `id`, `name`,
-`staff_id` and `department`. Ordering is `start_date` ascending, then `id`
-ascending, matching the #10 leave model.
-
-**Errors:**
-
-| Status | Code | When | Field key |
-| --- | --- | --- | --- |
-| 403 | `not_authenticated` | No session | None |
-| 403 | `permission_denied` | The user is Staff | None |
-
-There is no missing-object 404. Common errors also apply.
-
-**Example file:** [approvals.list.json](../contract/approvals.list.json)
-
-### `POST /leave-applications/{id}/decision/`
-
-Approve or reject a pending leave application.
-
-**Tickets:** #15. **Used by:** `/approvals` (#30) and the dashboard refresh (#24);
-the change also shows in `/requests` (#25), the edit detail (#28) and `/records`
-(#31).
-
-**Access:** Approver only, for their own and others' records, including
-self-approval. No session returns 403 `not_authenticated`. Staff get 403
-`permission_denied` before any record lookup. For an authorized Approver, a
-missing record returns 404 `not_found`.
-
-**Request:** Required positive integer `id`, and:
-
-| Field | Rules |
-| --- | --- |
-| `decision` | Required string, `APPROVED` or `REJECTED`; no null |
-| `comment` | Optional string, trimmed, max 1000, default `""`; no null |
-
-Only these fields are writable. `approval_comment` is response-only. A leave
-longer than 4 days requires a nonempty trimmed `comment` for both approval and
-rejection, and an absent or blank one fails on `comment`. Up to 4 days may use
-`""`. No date, reason or quota changes are accepted.
-
-**State guard:** The record must still be `PENDING`. Any other status, or a
-repeated decision, returns 409 `state_conflict`. After the body is parsed and
-access is checked, the state is checked before the conditional comment rule.
-Submission date rules are not reapplied at decision time.
-
-**Success:** 200 `{"data": LeaveWithApplicant}` with the chosen status, the
-normalized `approval_comment`, a new `updated_at` and flags specific to the
-viewer. Approval keeps the reservation; rejection releases it once.
-
-**Errors:**
-
-| Status | Code | When | Field key |
-| --- | --- | --- | --- |
-| 403 | `not_authenticated` | No session | None |
-| 403 | `permission_denied` | The user is Staff | None |
-| 404 | `not_found` | The record does not exist | None |
-| 409 | `state_conflict` | The record is no longer `PENDING`, including a repeated decision | None |
-| 400 | `validation_error` | `decision` is missing or invalid | `decision` |
-| 400 | `validation_error` | `comment` is null or oversized | `comment` |
-| 400 | `validation_error` | The leave is longer than 4 days and the comment is absent or blank | `comment` |
-
-Common errors also apply.
-
-**After success, refresh:** dashboard, leave history, this application, the
-approval queue and the staff leave records.
-
-**Example file:** [leave-applications.decision.json](../contract/leave-applications.decision.json)
-
-### `GET /dashboard/`
-
-Show the signed-in user's own leave figures, plus the company's pending count for
-the Approver.
-
-**Tickets:** #17, #18. **Used by:** `/dashboard` (#24). The history list is
-fetched separately from `GET /leave-applications/` for #25, not embedded in a
-second shape.
-
-**Access:** Any signed-in user. The personal figures describe the viewer, even for
-the Approver. The company pending count is Approver-only. There is no selector
-for another person.
-
-**Request:** No body. There are no fields and no supported year parameter, and
-unknown query parameters are ignored.
-
-**Success:** 200 `{"data": Dashboard}`. Every field below is required except the
-role-conditional count, and the numeric fields are nonnegative integers.
-
-| Dashboard field | Exact definition |
-| --- | --- |
-| `business_date` | Current `YYYY-MM-DD` in `Asia/Hong_Kong`; team technical context for date-sensitive flags |
-| `year` | Integer, `business_date.year` |
-| `annual_leave_quota` | 12 for this year |
-| `annual_leave_balance` | 12 minus the sum of `days` over the viewer's `ANNUAL` `PENDING` or `APPROVED` records in `year`; full periods, future or elapsed; excludes `REJECTED`, `CANCELLED` and all other years |
-| `sick_days_taken` | Team default awaiting #17 confirmation: elapsed `APPROVED` `SICK` dates in `year`, from `max(start_date, Jan 1)` through `min(end_date, business_date, Dec 31)`, inclusive if nonempty; `PENDING`, `REJECTED`, `CANCELLED` and future days contribute zero |
-| `pending_application_count` | Approver only: all `PENDING` records across applicants, types and years, including the Approver's own; equals the queue length in the same database snapshot. Omit it for Staff, not null or a zero placeholder |
-
-Sick days taken differs from quota reservation. Pending Sick leave reserves its
-full period but contributes zero taken days. The profile gets the 14-day Sick
-quota from the account, so no extra Sick-balance dashboard field is required. The
-dashboard and the queue can differ when read at different times around a write.
-Do not use the #10 leave model's all-year `reserved_days()` unchanged for this
-balance.
-
-**Errors:**
-
-| Status | Code | When | Field key |
-| --- | --- | --- | --- |
-| 403 | `not_authenticated` | No session | None |
-
-There is no validation error and no missing-object 404. Common errors also apply.
-
-**Example file:** [dashboard.get.json](../contract/dashboard.get.json)
-
-### `GET /staff-leave/?date=YYYY-MM-DD`
-
-List every leave record that covers one date, for the Approver.
-
-**Tickets:** #18. **Used by:** `/records` (#31).
-
-**Access:** Approver only. No session returns 403 `not_authenticated`, and Staff
-get 403 `permission_denied` before the query is validated. All applicants,
-including the Approver, are in scope, with no ownership restriction.
-
-**Request:** No body. The query `date` is required and must be exactly one
-nonblank, real `YYYY-MM-DD` string. A missing, empty, repeated, malformed or
-impossible date returns 400 `validation_error` on `date`. Past, today, future
-and other-year dates are allowed. There are no other supported filters, and
-unknown query parameters are ignored.
-
-**Success:** 200 `{"data": {"date": date, "items": [LeaveWithApplicant]}}`,
-matching `start_date <= date <= end_date`. Records are selected by leave date, not
-submission date. The team default, awaiting #18 and #31 confirmation, is all
-stored statuses, including `REJECTED` and `CANCELLED`, so this query is not an
-Approved-only attendance list. No matches returns `items: []`. Ordering is
-`start_date` ascending, then `id` ascending.
-
-**Errors:**
-
-| Status | Code | When | Field key |
-| --- | --- | --- | --- |
-| 403 | `not_authenticated` | No session | None |
-| 403 | `permission_denied` | The user is Staff | None |
-| 400 | `validation_error` | `date` is missing, empty, repeated, malformed or impossible | `date` |
-
-A valid date with no matches is not a 404. Common errors also apply.
-
-**Example file:** [staff-leave.list.json](../contract/staff-leave.list.json)
 
 ## Business writes and SQLite
 
@@ -791,9 +809,9 @@ clarifications and stay open until the named owners resolve them.
 | Question | Explicit working default | Affected tickets |
 | --- | --- | --- |
 | Allowed target year | Any single year passing the date rules; charge that year, with no current-year-only restriction | #10, #11, #13, #14, #17, #24, #27, #28 |
-| Sick days taken | Approved elapsed days through the business date in that year | #17, #24 |
-| Cancelled personal history | Include all stored statuses and years | #17, #25 |
-| Date-record status scope | All stored statuses, including Rejected and Cancelled | #18, #31 |
+| Sick days taken | Team decision (#17), pending client confirmation: Approved Sick days in the year that have already happened, counted through the business date. Pending, Rejected, Cancelled and future days count zero. | #17, #24 |
+| Cancelled personal history | Team decision (#17), pending client confirmation: personal history returns every stored status and year, Cancelled included. | #17, #25 |
+| Date-record status scope | Every stored status is returned, including Rejected and Cancelled, so the query is not an Approved-only attendance list. | #18, #31 |
 
 Other team technical proposals are the owner detail `GET`, `applicant_summary`,
 the action flags, the exact ordering, the deferred history filters, the dashboard
@@ -876,3 +894,19 @@ protocol errors are documented once, and each write endpoint lists what the
 frontend must refresh. The implemented transport, auth and account behaviour is
 unchanged, with the documented name ordering, cache and seed guarantees
 corrected.
+
+### 2026-11-05
+
+Additive. `GET /dashboard/`, `GET /leave-applications/` and
+`GET /leave-applications/{id}/` are implemented as specified; no request or
+response shape changed. Recorded the working definitions of sick days taken and
+Cancelled history as team decisions pending client confirmation. Affects #24,
+#25 and #28.
+
+### 2026-11-06
+
+Additive. `GET /staff-leave/` is implemented as specified; no request or response shape changed. The Approver's pending count is delivered as `pending_application_count` on `GET /dashboard/`. Recorded the working definition of the date-record status scope. Affects #31.
+
+### 2026-11-07
+
+Additive. `GET /approvals/` and `POST /leave-applications/{id}/decision/` are implemented as specified; no request or response shape changed. Documented the order of checks for a decision. Affects #30.

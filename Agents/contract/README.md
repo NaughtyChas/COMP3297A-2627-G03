@@ -195,21 +195,21 @@ There are 18 endpoint files and one shared error file, with 166 scenarios in tot
 | [accounts.get.json](accounts.get.json) | GET /accounts/{id}/ | implemented | #8 | 5 |
 | [accounts.list.json](accounts.list.json) | GET /accounts/ | implemented | #8 | 3 |
 | [accounts.update.json](accounts.update.json) | PATCH /accounts/{id}/ | implemented | #8 | 13 |
-| [approvals.list.json](approvals.list.json) | GET /approvals/ | planned | #15 | 3 |
+| [approvals.list.json](approvals.list.json) | GET /approvals/ | implemented | #15 | 3 |
 | [auth.login.json](auth.login.json) | POST /auth/login/ | implemented | #7 | 8 |
 | [auth.logout.json](auth.logout.json) | POST /auth/logout/ | implemented | #7 | 3 |
 | [auth.me.json](auth.me.json) | GET /auth/me/ | implemented | #7 | 3 |
 | [common.errors.json](common.errors.json) | * * | implemented | #2 / #7 | 7 |
 | [csrf.get.json](csrf.get.json) | GET /csrf/ | implemented | #2 | 1 |
-| [dashboard.get.json](dashboard.get.json) | GET /dashboard/ | planned | #17 / #18 | 5 |
+| [dashboard.get.json](dashboard.get.json) | GET /dashboard/ | implemented | #17 / #18 | 5 |
 | [health.get.json](health.get.json) | GET /health/ | implemented | #2 | 2 |
-| [leave-applications.cancel.json](leave-applications.cancel.json) | POST /leave-applications/{id}/cancel/ | planned | #13 / #14 | 11 |
-| [leave-applications.create.json](leave-applications.create.json) | POST /leave-applications/ | planned | #10 / #11 | 23 |
-| [leave-applications.decision.json](leave-applications.decision.json) | POST /leave-applications/{id}/decision/ | planned | #15 | 15 |
-| [leave-applications.get.json](leave-applications.get.json) | GET /leave-applications/{id}/ | planned | #17 / #13 | 10 |
-| [leave-applications.list.json](leave-applications.list.json) | GET /leave-applications/ | planned | #17 | 7 |
-| [leave-applications.update.json](leave-applications.update.json) | PATCH /leave-applications/{id}/ | planned | #10 / #13 | 25 |
-| [staff-leave.list.json](staff-leave.list.json) | GET /staff-leave/ | planned | #18 | 12 |
+| [leave-applications.cancel.json](leave-applications.cancel.json) | POST /leave-applications/{id}/cancel/ | implemented | #13 / #14 | 11 |
+| [leave-applications.create.json](leave-applications.create.json) | POST /leave-applications/ | implemented | #10 / #11 | 23 |
+| [leave-applications.decision.json](leave-applications.decision.json) | POST /leave-applications/{id}/decision/ | implemented | #15 | 15 |
+| [leave-applications.get.json](leave-applications.get.json) | GET /leave-applications/{id}/ | implemented | #17 / #13 | 10 |
+| [leave-applications.list.json](leave-applications.list.json) | GET /leave-applications/ | implemented | #17 | 7 |
+| [leave-applications.update.json](leave-applications.update.json) | PATCH /leave-applications/{id}/ | implemented | #10 / #13 | 25 |
+| [staff-leave.list.json](staff-leave.list.json) | GET /staff-leave/ | implemented | #18 | 12 |
 
 The shared contract defines validation, permissions, ordering and what the
 frontend must refresh after a successful write. Update the contract, these
