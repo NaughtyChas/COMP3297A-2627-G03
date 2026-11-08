@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { buttonVariants } from '@heroui/react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import SessionAccounts from './features/accounts/SessionAccounts'
+import SessionApprovals from './features/approvals/SessionApprovals'
 import SessionStaffLeave from './features/records/SessionStaffLeave'
 
 import { appPaths, homePath, previewPaths } from './app/routes'
@@ -24,6 +25,10 @@ const SessionPreview = import.meta.env.DEV
 
 const AccountsPreview = import.meta.env.DEV
   ? lazy(() => import('./features/accounts/AccountsPreview'))
+  : null
+
+const ApprovalPreview = import.meta.env.DEV
+  ? lazy(() => import('./features/approvals/ApprovalPreview'))
   : null
 
 const ComponentsPreview = import.meta.env.DEV
@@ -72,6 +77,7 @@ export default function App() {
         {import.meta.env.BASE_URL !== '/' && (
           <Route path={`${import.meta.env.BASE_URL}*`} element={<BuildBaseRedirect />} />
         )}
+        {ApprovalPreview && <Route path={previewPaths.approvals} element={<Suspense fallback={<p role="status">Loading preview…</p>}><ApprovalPreview /></Suspense>} />}
         {import.meta.env.DEV && (
           <Route path={previewPaths.accounts} element={
             <Suspense fallback={<p role="status">Loading preview…</p>}>
@@ -84,6 +90,7 @@ export default function App() {
           <Route path={appPaths.dashboard} element={<SessionDashboard />} />
           <Route path={appPaths.profile} element={<SessionProfile />} />
           <Route path={appPaths.accounts} element={<SessionAccounts />} />
+          <Route path={appPaths.approvals} element={<SessionApprovals />} />
           <Route path={appPaths.records} element={<SessionStaffLeave />} />
         </Route>
         {import.meta.env.DEV && (
