@@ -76,16 +76,38 @@ They come with 13 sample leave applications across all four statuses. The sample
 
 The demo uses its own file, `backend/.data/leaveflow-demo.sqlite3`, and never touches the empty database. To restore the original demo data, stop the server, delete that file and run `setup --demo` again. The demo password is public, so do not keep real information in this database.
 
+#### Live demo data
+
+For Client Meeting #2, a third database holds exactly the accounts and leave that the live demo memo lists.
+
+```sh
+uv run leaveflow.py setup --live-demo
+uv run leaveflow.py start --live-demo
+```
+
+All accounts use the password `Cedar!River9-Lantern`.
+
+| Name | Email | Staff ID | Role |
+| --- | --- | --- | --- |
+| Morgan Chan | `approver@example.com` | STF-0001 | Approver |
+| Alex | `alex@example.com` | STF-1001 | Staff |
+| Bianca | `bianca@example.com` | STF-1002 | Staff |
+| Chris | `chris@example.com` | STF-1003 | Staff, for anything outside the memo's flow |
+
+Alex has Approved annual leave on 7 to 8 November and 12 to 14 November 2026 (Family travel). Bianca has Pending annual leave on 20 November (Personal appointment) and Approved sick leave on 31 October.
+
+Unlike the other routes, `setup --live-demo` deletes `backend/.data/leaveflow-live-demo.sqlite3` and loads the memo's data again every time, so run it before each rehearsal and once more before the demo. The memo's dates are fixed in November 2026, so the flow behaves as the memo expects only up to 11 November 2026.
+
 #### What the commands do
 
-`setup` runs these commands in order and prints each one first. If one fails, it stops and shows the error. Fix the problem and run `setup` again: finished steps are safe to repeat, and existing accounts and leave are kept.
+`setup` runs these commands in order and prints each one first. If one fails, it stops and shows the error. Fix the problem and run `setup` again: finished steps are safe to repeat, and existing accounts and leave are kept, except on the live demo route.
 
 | Step | From | Command | Purpose |
 | --- | --- | --- | --- |
 | 1 | `frontend/` | `npm ci`, `npm run build` | Install the locked packages and build the frontend |
 | 2 | `backend/` | `uv sync --locked --no-dev`, `python configure_local.py` | Install the locked packages and create `backend/.env` with a random secret key, if that file is missing |
 | 3 | `backend/` | `manage.py migrate --noinput` | Create or update the database |
-| 4 | `backend/` | `manage.py seed_approver`, or `manage.py seed_demo` with `--demo` | Create the Approver, or the demo accounts and leave |
+| 4 | `backend/` | `manage.py seed_approver`, `manage.py seed_demo` with `--demo`, or `manage.py seed_live_demo` with `--live-demo` | Create the Approver, or the demo accounts and leave |
 | 5 | `backend/` | `manage.py collectstatic --noinput` | Collect the built frontend for the server |
 
 `start` first checks that this route is set up, the port is free and the database is up to date, and it tells you what to do if not. It then runs Waitress on `127.0.0.1`. To use another port, add `--port`, for example `uv run leaveflow.py start --port 8080`.

@@ -4,12 +4,13 @@
 # ///
 """Set up and start LeaveFlowSE from source on this machine.
 
-    uv run leaveflow.py setup [--demo]
-    uv run leaveflow.py start [--demo] [--port PORT]
+    uv run leaveflow.py setup [--demo | --live-demo]
+    uv run leaveflow.py start [--demo | --live-demo] [--port PORT]
 
-The normal and demo routes use separate database files, and neither touches the
-database used by local development. Setup prints each command before running
-it, stops at the first failure, and is safe to run again.
+The normal, demo and live demo routes use separate database files, and none of
+them touches the database used by local development. Setup prints each command
+before running it, stops at the first failure, and is safe to run again. The live
+demo route is the exception: its setup always starts again from the memo's data.
 """
 
 import argparse
@@ -46,16 +47,29 @@ class SetupError(Exception):
     """A problem the user can fix, reported without a traceback."""
 
 
-def database_path(demo):
-    name = "leaveflow-demo.sqlite3" if demo else "leaveflow-clean.sqlite3"
-    return BACKEND / ".data" / name
+DATABASE_FILES = {
+    "clean": "leaveflow-clean.sqlite3",
+    "demo": "leaveflow-demo.sqlite3",
+    "live-demo": "leaveflow-live-demo.sqlite3",
+}
+# Each seed command refuses to run unless DEBUG is True, to guard real
+# deployments. Setup passes that guard only for these routes' own files.
+DEMO_SEEDS = {"demo": "seed_demo", "live-demo": "seed_live_demo"}
 
 
-def setup_command(demo):
-    return "uv run leaveflow.py setup" + (" --demo" if demo else "")
+def database_path(route):
+    return BACKEND / ".data" / DATABASE_FILES[route]
 
 
-def server_env(demo, port=DEFAULT_PORT):
+def route_flag(route):
+    return "" if route == "clean" else f" --{route}"
+
+
+def setup_command(route):
+    return "uv run leaveflow.py setup" + route_flag(route)
+
+
+def server_env(route, port=DEFAULT_PORT):
     """Return the settings for this route, which take priority over backend/.env."""
     env = os.environ.copy()
     # uv runs this script in its own environment. The backend must use its own.
@@ -65,7 +79,7 @@ def server_env(demo, port=DEFAULT_PORT):
         DJANGO_ALLOWED_HOSTS="localhost,127.0.0.1",
         DJANGO_CSRF_TRUSTED_ORIGINS=f"http://localhost:{port},http://127.0.0.1:{port}",
         DJANGO_SECURE_COOKIES="false",
-        SQLITE_PATH=str(database_path(demo)),
+        SQLITE_PATH=str(database_path(route)),
     )
     return env
 
@@ -149,9 +163,21 @@ def seed_clean(env):
     return (created[1], generated) if created and generated else None
 
 
-def setup(demo):
+def remove_live_demo_database():
+    """Delete the live demo database so setup reloads the memo's data."""
+    database = database_path("live-demo")
+    for path in (database, *database.parent.glob(database.name + "-*")):
+        try:
+            path.unlink(missing_ok=True)
+        except PermissionError as error:
+            raise SetupError(
+                f"Could not delete {path}. Stop the live demo server and run this again."
+            ) from error
+
+
+def setup(route):
     check_tools()
-    env = server_env(demo)
+    env = server_env(route)
 
     print("\n[1/5] Install and build the frontend", flush=True)
     run(["npm", "ci"], FRONTEND)
@@ -162,16 +188,17 @@ def setup(demo):
     run(["uv", "run", "--no-dev", "python", "configure_local.py"], BACKEND)
 
     print("\n[3/5] Prepare the database", flush=True)
-    print(f"Database file: {database_path(demo)}", flush=True)
+    print(f"Database file: {database_path(route)}", flush=True)
+    if route == "live-demo":
+        print("Starting the live demo database again from the memo's data.", flush=True)
+        remove_live_demo_database()
     run(["uv", "run", "--no-dev", "manage.py", "migrate", "--noinput"], BACKEND, env)
 
     print("\n[4/5] Prepare the accounts", flush=True)
     generated = None
-    if demo:
-        # seed_demo guards against real deployments by requiring DEBUG. This one
-        # command may pass that guard because its database is the demo file.
+    if route in DEMO_SEEDS:
         run(
-            ["uv", "run", "--no-dev", "manage.py", "seed_demo"],
+            ["uv", "run", "--no-dev", "manage.py", DEMO_SEEDS[route]],
             BACKEND,
             env | {"DJANGO_DEBUG": "true"},
         )
@@ -186,7 +213,7 @@ def setup(demo):
         print(f"Approver email:    {generated[0]}")
         print(f"Approver password: {generated[1]}")
         print("Save this password now. It is shown only once.")
-    print(f"Next, run: uv run leaveflow.py start{' --demo' if demo else ''}")
+    print(f"Next, run: uv run leaveflow.py start{route_flag(route)}")
 
 
 def port_is_free(port):
@@ -198,16 +225,16 @@ def port_is_free(port):
     return True
 
 
-def start(demo, port):
-    if not SERVED_INDEX.exists() or not database_path(demo).exists():
-        raise SetupError(f"This route is not set up yet. Run: {setup_command(demo)}")
+def start(route, port):
+    if not SERVED_INDEX.exists() or not database_path(route).exists():
+        raise SetupError(f"This route is not set up yet. Run: {setup_command(route)}")
     if not port_is_free(port):
         raise SetupError(
             f"Port {port} is already in use. Stop the program using it, or add "
             "--port with another number."
         )
 
-    env = server_env(demo, port)
+    env = server_env(route, port)
     pending = subprocess.run(
         [shutil.which("uv"), "run", "--no-dev", "manage.py", "migrate", "--check"],
         cwd=BACKEND,
@@ -217,11 +244,11 @@ def start(demo, port):
     )
     if pending.returncode != 0:
         raise SetupError(
-            f"The database or install is out of date. Run: {setup_command(demo)}"
+            f"The database or install is out of date. Run: {setup_command(route)}"
         )
 
     print(f"LeaveFlowSE is starting at http://localhost:{port}", flush=True)
-    print(f"Database file: {database_path(demo)}", flush=True)
+    print(f"Database file: {database_path(route)}", flush=True)
     print("Press Ctrl+C to stop.", flush=True)
     try:
         return subprocess.run(
@@ -259,10 +286,21 @@ def parse_args(argv):
     )
     start_parser = commands.add_parser("start", help="start the server")
     for command in (setup_parser, start_parser):
-        command.add_argument(
+        routes = command.add_mutually_exclusive_group()
+        routes.add_argument(
             "--demo",
-            action="store_true",
+            dest="route",
+            action="store_const",
+            const="demo",
+            default="clean",
             help="use the separate demo database with fictional accounts and leave",
+        )
+        routes.add_argument(
+            "--live-demo",
+            dest="route",
+            action="store_const",
+            const="live-demo",
+            help="use the separate live demo memo database; setup always resets it",
         )
     start_parser.add_argument(
         "--port",
@@ -277,9 +315,9 @@ def main(argv=None):
     args = parse_args(argv)
     try:
         if args.command == "setup":
-            setup(args.demo)
+            setup(args.route)
             return 0
-        return start(args.demo, args.port)
+        return start(args.route, args.port)
     except SetupError as problem:
         print(f"\nStopped: {problem}", file=sys.stderr)
         if args.command == "setup":
