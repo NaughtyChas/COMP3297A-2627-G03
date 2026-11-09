@@ -8,6 +8,7 @@ import DecisionForm from './DecisionForm'
 import './approvals.css'
 
 const leaveLabels = { ANNUAL: 'Annual leave', SICK: 'Sick leave' }
+const NO_LONGER_PENDING = 'That application is no longer pending. The queue was refreshed.'
 
 function readableDate(value) {
   const parts = parseDateParts(value)
@@ -66,10 +67,17 @@ export default function PendingQueue({ viewerId, loadQueue, request }) {
     await client.invalidateQueries({ queryKey: ['users', viewerId] })
   }
 
-  async function afterFailure(error) {
+  async function afterFailure(error, id) {
     if (['state_conflict', 'not_found'].includes(error.code)) {
-      setNotice('That application is no longer pending. The queue was refreshed.')
+      setNotice(NO_LONGER_PENDING)
       await queue.refetch()
+      return true
+    }
+    if (error.code === 'application_changed') {
+      const result = await queue.refetch()
+      // Still waiting: its card now shows the latest details and explains the refusal.
+      if (result.data?.some(item => item.id === id)) return false
+      setNotice(NO_LONGER_PENDING)
       return true
     }
     if (error.status === undefined || error.status >= 500) {
@@ -110,7 +118,7 @@ export default function PendingQueue({ viewerId, loadQueue, request }) {
             isOwn={application.applicant === viewerId}
             request={request}
             onSaved={decision => afterDecision(application.id, decision)}
-            onFailure={afterFailure}
+            onFailure={error => afterFailure(error, application.id)}
           />)}
         </div>}
   </section>

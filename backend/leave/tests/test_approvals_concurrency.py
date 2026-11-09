@@ -11,6 +11,7 @@ from unittest import mock
 
 from django.db import close_old_connections, connection, connections
 from django.test import TransactionTestCase
+from django.utils import timezone
 from rest_framework.exceptions import APIException
 
 from core.transactions import business_write
@@ -44,11 +45,34 @@ class ConcurrentDecisionTests(DemoWorldMixin, TransactionTestCase):
             futures = [pool.submit(run, call) for call in calls]
             return sorted((future.result(timeout=15) for future in futures), key=str)
 
+    def revision(self, pk):
+        return LeaveApplication.objects.get(pk=pk).updated_at
+
     def approve(self, pk):
-        return lambda: decisions.decide(pk, "APPROVED", "Enjoy.")
+        reviewed = self.revision(pk)
+        return lambda: decisions.decide(pk, "APPROVED", "Enjoy.", reviewed)
 
     def reject(self, pk):
-        return lambda: decisions.decide(pk, "REJECTED", "No cover.")
+        reviewed = self.revision(pk)
+        return lambda: decisions.decide(pk, "REJECTED", "No cover.", reviewed)
+
+    def test_a_racing_edit_is_never_approved_unseen(self):
+        """Whichever commits first, an approval never lands on edited details."""
+
+        def edit():
+            with business_write():
+                changed = LeaveApplication.objects.filter(pk=107, status="PENDING").update(
+                    reason="Edited.", updated_at=timezone.now()
+                )
+                if not changed:
+                    raise decisions.state_conflict()
+
+        self.assertEqual(self.race(self.approve(107), edit), [409, "ok"])
+        record = LeaveApplication.objects.get(pk=107)
+        if record.status == "APPROVED":
+            self.assertEqual(record.reason, "Family trip.")
+        else:
+            self.assertEqual((record.status, record.reason), ("PENDING", "Edited."))
 
     def test_two_approvals_of_one_application_apply_once(self):
         self.assertNotEqual(connection.settings_dict["NAME"], ":memory:")
@@ -104,7 +128,7 @@ class ConcurrentDecisionTests(DemoWorldMixin, TransactionTestCase):
         with mock.patch.object(
             LeaveApplication.objects, "select_related", side_effect=compete_then_read
         ):
-            decided = decisions.decide(101, "APPROVED", "")
+            decided = decisions.decide(101, "APPROVED", "", self.revision(101))
         started[0].join(timeout=15)
 
         self.assertEqual(decided.status, "APPROVED")

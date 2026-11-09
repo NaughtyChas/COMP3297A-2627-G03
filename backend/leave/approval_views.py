@@ -35,6 +35,7 @@ class DecisionSerializer(serializers.Serializer):
 
     decision = serializers.ChoiceField(choices=("APPROVED", "REJECTED"))
     comment = StrictCharField(default="", allow_blank=True, max_length=1000)
+    reviewed_updated_at = serializers.DateTimeField()
 
 
 class ApprovalQueueView(NoStoreMixin, APIView):
@@ -63,7 +64,10 @@ class DecisionView(NoStoreMixin, APIView):
         body = DecisionSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         leave = decisions.decide(
-            pk, body.validated_data["decision"], body.validated_data["comment"]
+            pk,
+            body.validated_data["decision"],
+            body.validated_data["comment"],
+            body.validated_data["reviewed_updated_at"],
         )
         context = {"request": request, "today": timezone.localdate()}
         return Response({"data": LeaveWithApplicantSerializer(leave, context=context).data})
