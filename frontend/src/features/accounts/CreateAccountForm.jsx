@@ -1,14 +1,17 @@
-import { Button, Card, Checkbox, FieldError, Form, Input, Label, TextField } from '@heroui/react'
+import { Button, Checkbox, Drawer, FieldError, Form, Input, Label, TextField } from '@heroui/react'
 import { useEffect, useRef, useState } from 'react'
+
+import { Icon, useConfirm } from '../../components'
 import { accountDateLimits } from './dateLimits'
 
 const fields = [
   ['name', 'Full name', 'text'], ['email', 'Company email', 'email'],
-  ['birthday', 'Birthday', 'date'], ['staff_id', 'Staff ID', 'text'],
+  ['staff_id', 'Staff ID', 'text'], ['birthday', 'Birthday', 'date'],
   ['department', 'Department', 'text'], ['year_joined', 'Year joined', 'number'],
   ['password', 'Initial password', 'password'],
 ]
 
+/** Fills the account drawer. Creates when `account` is absent, edits otherwise. */
 export default function CreateAccountForm({ onCreate, onCancel, account }) {
   const editing = Boolean(account)
   const { minYear, maxYear, maxBirthday } = accountDateLimits()
@@ -19,6 +22,7 @@ export default function CreateAccountForm({ onCreate, onCancel, account }) {
   const [error, setError] = useState(null)
   const lock = useRef(false)
   const feedback = useRef(null)
+  const [confirm, confirmDialog] = useConfirm()
   useEffect(() => { if (error) feedback.current?.focus() }, [error])
 
   async function submit(event) {
@@ -57,23 +61,39 @@ export default function CreateAccountForm({ onCreate, onCancel, account }) {
     } finally { lock.current = false; setPending(false) }
   }
 
-  return <Card className="accounts-details-card accounts-create">
-    <Card.Header><h2 id="create-account-title">{editing ? `Edit account: ${account.name}` : 'Create staff account'}</h2><Card.Description>{editing ? 'Update personal details. Password stays unchanged unless you choose to change it.' : 'Enter all six personal details and an initial password.'}</Card.Description></Card.Header>
-    <Card.Content>
-      <Form noValidate validationBehavior="native" validationErrors={error?.fields} aria-labelledby="create-account-title" aria-busy={pending} onSubmit={submit} className="accounts-create-form">
-        {error && <p role="alert" tabIndex={-1} ref={feedback}>{error.message}</p>}
-        <div className="accounts-fields">
-          {visibleFields.map(([key, label, type]) => <TextField key={key} name={key} type={type} isRequired isDisabled={pending} value={values[key] || ''} onChange={value => { setValues(previous => ({ ...previous, [key]: value })); setError(null) }}>
-            <Label>{editing && key === 'password' ? 'New password' : label}</Label>
-            <Input autoComplete={key === 'password' ? 'new-password' : 'off'} min={key === 'year_joined' ? minYear : undefined} max={key === 'year_joined' ? maxYear : key === 'birthday' ? maxBirthday : undefined} step={type === 'number' ? 1 : undefined} />
-            <div className="accounts-field-feedback"><FieldError>{({ validationDetails, validationErrors }) =>
-              key === 'year_joined' && (validationDetails.rangeUnderflow || validationDetails.rangeOverflow || validationDetails.stepMismatch)
-                ? `Enter a whole year between ${minYear} and ${maxYear}.`
-                : key === 'birthday' && validationDetails.rangeOverflow
-                  ? 'Birthday must be before today.'
-                : validationErrors.join(' ')
-            }</FieldError></div>
-          </TextField>)}
+  async function leave() {
+    const dirty = fields.some(([key]) => key === 'password' ? Boolean(values.password) : (values[key] || '') !== (account?.[key] == null ? '' : String(account[key])))
+    if (dirty && !await confirm({ title: 'Discard the entered account details?', confirmLabel: 'Discard', cancelLabel: 'Keep editing', danger: true })) return
+    onCancel()
+  }
+
+  return (
+    <Form noValidate validationBehavior="native" validationErrors={error?.fields} aria-labelledby="account-form-title" aria-busy={pending} onSubmit={submit} className="ac-form">
+      <div className="ac-form__head">
+        <div>
+          <Drawer.Heading id="account-form-title" className="ac-form__title">{editing ? `Edit account: ${account.name}` : 'New staff account'}</Drawer.Heading>
+          <p>{editing ? 'Password stays unchanged unless you choose to change it.' : 'All fields are required.'}</p>
+        </div>
+        <button type="button" className="lf-panel__close" aria-label="Close account form" disabled={pending} onClick={leave}>
+          <Icon name="close" size={18} />
+        </button>
+      </div>
+      <div className="ac-form__body">
+        {error && <p className="ac-form__feedback" role="alert" tabIndex={-1} ref={feedback}>{error.message}</p>}
+        <div className="ac-form__fields">
+          {visibleFields.map(([key, label, type]) => (
+            <TextField key={key} data-field={key} name={key} type={type} isRequired isDisabled={pending} value={values[key] || ''} onChange={value => { setValues(previous => ({ ...previous, [key]: value })); setError(null) }}>
+              <Label>{editing && key === 'password' ? 'New password' : label}</Label>
+              <Input autoComplete={key === 'password' ? 'new-password' : 'off'} min={key === 'year_joined' ? minYear : undefined} max={key === 'year_joined' ? maxYear : key === 'birthday' ? maxBirthday : undefined} step={type === 'number' ? 1 : undefined} />
+              <FieldError>{({ validationDetails, validationErrors }) =>
+                key === 'year_joined' && (validationDetails.rangeUnderflow || validationDetails.rangeOverflow || validationDetails.stepMismatch)
+                  ? `Enter a whole year between ${minYear} and ${maxYear}.`
+                  : key === 'birthday' && validationDetails.rangeOverflow
+                    ? 'Birthday must be before today.'
+                    : validationErrors.join(' ')
+              }</FieldError>
+            </TextField>
+          ))}
         </div>
         {editing && <Checkbox isSelected={changePassword} isDisabled={pending} onChange={checked => {
           setChangePassword(checked)
@@ -85,16 +105,13 @@ export default function CreateAccountForm({ onCreate, onCancel, account }) {
             <Label>Change password</Label>
           </Checkbox.Content>
         </Checkbox>}
-        <div className="accounts-create-actions">
-          <Button type="submit" isDisabled={pending} isPending={pending}>{pending ? 'Saving…' : editing ? 'Save changes' : 'Create account'}</Button>
-          <Button type="button" variant="secondary" isDisabled={pending} onPress={() => {
-            const dirty = fields.some(([key]) => key === 'password' ? Boolean(values.password) : (values[key] || '') !== (account?.[key] == null ? '' : String(account[key])))
-            if (dirty && !window.confirm('Discard the entered account details?')) return
-            onCancel()
-          }}>Cancel</Button>
-        </div>
-        {pending && <p role="status">Saving account…</p>}
-      </Form>
-    </Card.Content>
-  </Card>
+      </div>
+      <div className="lf-panel__footer ac-form__actions">
+        <Button type="button" variant="secondary" isDisabled={pending} onPress={leave}>Cancel</Button>
+        <Button type="submit" isDisabled={pending} isPending={pending}>{pending ? 'Saving…' : editing ? 'Save changes' : 'Create account'}</Button>
+        {pending && <p className="sr-only" role="status">Saving account…</p>}
+      </div>
+      {confirmDialog}
+    </Form>
+  )
 }

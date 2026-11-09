@@ -1,86 +1,176 @@
-import { Button, Card, FieldError, Form, Input, Label, TextField } from '@heroui/react'
+import { useState } from 'react'
+import { Button, FieldError, Input, Label, TextField } from '@heroui/react'
 
-import { DateTile, EmptyState, PageHeader, SkeletonRows, StatusPill, UserAvatar, icons } from '../../components'
+import { EmptyState, Icon, PageHeader, RequestPanel, SkeletonRows, StatusPill, TypeChip, UserAvatar, icons } from '../../components'
+import { parseDate, shiftDate } from '../../lib/businessDate'
+import { formatDate, formatDays, formatLongDate, formatPeriod, parseDateParts } from '../../lib/leaveFormat'
 import './records.css'
 
-const leaveLabels = { ANNUAL: 'Annual leave', SICK: 'Sick leave' }
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const ACTIVE = new Set(['PENDING', 'APPROVED'])
+// Native date inputs report each typed year digit, so "0202" passes on the way to "2026".
+const EARLIEST_YEAR = 1900
 
-function formatPeriod(item) {
-  if (item.start_date === item.end_date) return item.start_date
-  return `${item.start_date} – ${item.end_date}`
+/** Distinct people whose leave on this date is still pending or approved. */
+export function awayCount(items) {
+  return new Set((items ?? []).filter(item => ACTIVE.has(item.status)).map(item => item.applicant)).size
 }
 
-function RecordRow({ item }) {
+function dayStatus(query) {
+  if (query.isError) return { text: 'Unavailable', away: 0 }
+  if (query.isPending) return { text: '…', away: 0 }
+  const away = awayCount(query.data?.items)
+  return { text: away ? `${away} away` : 'All in', away }
+}
+
+/**
+ * Typing a year passes through values like 0002-11-09. Those stay in the box and are not
+ * looked up, so a person can finish typing; leaving the box restores the date on screen.
+ */
+function DateField({ date, error, onChange }) {
+  const [draft, setDraft] = useState(date)
+  const [shown, setShown] = useState(date)
+  if (date !== shown) {
+    setShown(date)
+    setDraft(date)
+  }
+
+  function type(value) {
+    setDraft(value)
+    if (parseDate(value) && Number(value.slice(0, 4)) >= EARLIEST_YEAR) onChange(value)
+  }
+
+  return (
+    <TextField
+      className="rec-picker__date"
+      name="date"
+      type="date"
+      aria-label="Date"
+      isInvalid={Boolean(error)}
+      value={draft}
+      onChange={type}
+      onBlur={() => setDraft(date)}
+    >
+      <Label className="sr-only">Date</Label>
+      <Input max="9999-12-31" />
+      {error && <FieldError>{error}</FieldError>}
+    </TextField>
+  )
+}
+
+function WeekStrip({ week, date, today, onSelect }) {
+  return (
+    <div className="rec-week" role="group" aria-label="Choose a day this week">
+      {week.map(({ date: day, query }, index) => {
+        const status = dayStatus(query)
+        const isToday = day === today
+        return (
+          <button
+            type="button"
+            className="rec-day"
+            key={day}
+            aria-pressed={day === date}
+            aria-label={`${formatLongDate(day)}${isToday ? ', today' : ''}, ${status.text}`}
+            data-away={status.away > 0}
+            data-today={isToday}
+            onClick={() => onSelect(day)}
+          >
+            <span className="rec-day__name">{WEEKDAYS[index]}{isToday && <span className="rec-day__today"> · Today</span>}</span>
+            <span className="rec-day__number">{parseDateParts(day)?.day}</span>
+            <span className="rec-day__count">{status.text}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function RecordRow({ item, onOpen }) {
   const person = item.applicant_summary
-  return <li>
-    <Card className="records-row">
-      <Card.Content>
-        <DateTile date={item.start_date} />
-        <div className="records-person">
-          <UserAvatar id={person.id} name={person.name} size={32} />
-          <div>
-            <h2>{person.name}</h2>
-            <p>{person.staff_id} · {person.department}</p>
-          </div>
-        </div>
-        <dl className="records-details">
-          <div><dt>Leave</dt><dd>{leaveLabels[item.type]}</dd></div>
-          <div><dt>Period</dt><dd><time dateTime={item.start_date}>{formatPeriod(item)}</time></dd></div>
-          <div><dt>Days</dt><dd>{item.days}</dd></div>
-        </dl>
-        <StatusPill status={item.status} />
-      </Card.Content>
-    </Card>
-  </li>
+  return (
+    <li className="rec-row" data-active={ACTIVE.has(item.status)}>
+      <button type="button" className="rec-row__person" onClick={() => onOpen(item)}>
+        <UserAvatar id={person.id} name={person.name} size={32} />
+        <span>
+          <strong>{person.name}</strong>
+          <small>{person.staff_id}</small>
+        </span>
+      </button>
+      <span className="rec-row__dept">{person.department}</span>
+      <span className="rec-row__leave">
+        <span className="rec-row__type"><TypeChip type={item.type} />{formatDays(item.days)}</span>
+        <small>{formatPeriod(item)}</small>
+      </span>
+      <span className="rec-row__status"><StatusPill status={item.status} /></span>
+      <span className="rec-row__notes">
+        {item.reason}
+        {item.approval_comment && <small>Approver: {item.approval_comment}</small>}
+      </span>
+    </li>
+  )
 }
 
 export default function StaffLeaveRecordsPage({
-  draftDate, onDraftDateChange, onSearch, appliedDate, data, isPending = false,
-  isFetching = false, error, onRetry,
+  today, date, week = [], onDateChange, data, isPending = false, isFetching = false, error, onRetry, onRefresh,
 }) {
+  const [openId, setOpenId] = useState(null)
   const fieldError = error?.code === 'validation_error' ? error.fields?.date?.[0] : null
   const showError = error && !fieldError
   const items = data?.items ?? []
+  const away = awayCount(items)
+  const opened = items.find(item => item.id === openId) ?? null
+  const first = week[0]?.date
+  const last = week[week.length - 1]?.date
 
-  return <section className="records-page" aria-label="Staff leave records" aria-busy={isPending || isFetching}>
-    <p className="lf-caption records-eyebrow">APPROVER</p>
-    <PageHeader title="Staff leave records" description="View staff leave recorded for a selected date." />
+  return (
+    <section className="rec-page" aria-label="Staff leave records" aria-busy={isFetching}>
+      <PageHeader
+        title="Leave records"
+        actions={<>
+          {isFetching && !isPending && <span className="rec-updating" role="status">Updating…</span>}
+          <Button size="sm" variant="secondary" isDisabled={isFetching} onPress={onRefresh}>Refresh</Button>
+        </>}
+      />
 
-    <Card className="records-filter-card">
-      <Card.Content>
-        <Form className="records-filter" onSubmit={onSearch} validationErrors={fieldError ? { date: [fieldError] } : undefined}>
-          <TextField name="date" type="date" isRequired value={draftDate} onChange={onDraftDateChange}>
-            <Label>Date</Label>
-            <Input />
-            <FieldError />
-          </TextField>
-          <Button type="submit" isDisabled={isFetching}>View records</Button>
-        </Form>
-      </Card.Content>
-    </Card>
-
-    {!appliedDate ? <EmptyState
-      icon={icons.records}
-      title="Choose a date"
-      description="Select a date to view staff leave records."
-    /> : isPending ? <Card className="records-state"><Card.Content><SkeletonRows rows={3} /></Card.Content></Card>
-      : showError ? <EmptyState
-        icon={icons.records}
-        title="Leave records could not be loaded"
-        description="Please try again."
-        action={<Button variant="secondary" onPress={onRetry}>Try again</Button>}
-      /> : data && items.length === 0 ? <EmptyState
-        icon={icons.tray}
-        title="No leave records"
-        description={`No staff leave is recorded for ${data.date}.`}
-      /> : data ? <>
-        <div className="records-summary">
-          <h2>Records for <time dateTime={data.date}>{data.date}</time></h2>
-          <span>{items.length} {items.length === 1 ? 'record' : 'records'}</span>
+      <div className="rec-card rec-picker">
+        <div className="rec-picker__bar">
+          <Button isIconOnly size="sm" variant="secondary" aria-label="Previous week" onPress={() => onDateChange(shiftDate(date, -7))}>
+            <Icon name="chevronLeft" size={16} />
+          </Button>
+          <Button isIconOnly size="sm" variant="secondary" aria-label="Next week" onPress={() => onDateChange(shiftDate(date, 7))}>
+            <Icon name="chevronRight" size={16} />
+          </Button>
+          <h2 className="rec-picker__range">{first && last ? formatPeriod({ start_date: first, end_date: last }) : ''}</h2>
+          <DateField date={date} error={fieldError} onChange={onDateChange} />
+          <Button size="sm" variant="secondary" isDisabled={date === today} onPress={() => onDateChange(today)}>Today</Button>
         </div>
-        <ul className="records-list">
-          {items.map(item => <RecordRow key={item.id} item={item} />)}
-        </ul>
-      </> : null}
-  </section>
+        <WeekStrip week={week} date={date} today={today} onSelect={onDateChange} />
+      </div>
+
+      <div className="rec-card rec-day-card">
+        <header className="rec-day-card__head">
+          <h2><time dateTime={date}>{formatLongDate(date)}</time></h2>
+          {data && <p>{away === 0 ? 'Nobody away' : `${away} ${away === 1 ? 'person' : 'people'} away`} · {items.length} {items.length === 1 ? 'record' : 'records'}</p>}
+        </header>
+        {isPending ? <SkeletonRows rows={3} />
+          : showError ? <EmptyState
+            icon={icons.records}
+            title="Leave records could not be loaded"
+            description="Please try again."
+            action={<Button variant="secondary" onPress={onRetry}>Try again</Button>}
+          />
+            : data && items.length === 0 ? <EmptyState
+              icon={icons.tray}
+              title="No leave records"
+              description={`No staff leave is recorded for ${formatDate(data.date)}.`}
+            />
+              : data ? (
+                <ul className="rec-list">
+                  {items.map(item => <RecordRow key={item.id} item={item} onOpen={record => setOpenId(record.id)} />)}
+                </ul>
+              ) : null}
+      </div>
+      <RequestPanel request={opened} onClose={() => setOpenId(null)} />
+    </section>
+  )
 }

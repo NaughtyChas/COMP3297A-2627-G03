@@ -6,10 +6,6 @@ export function visibleScreens(user, screens = registeredScreens) {
   if (!user) return []
   return screens
     .filter(screen => screen.nav !== false && screen.available && (!screen.roles || screen.roles.includes(user.role)))
-    .map(screen => ({
-      ...screen,
-      label: user.role === 'APPROVER' ? screen.approverLabel || screen.label : screen.label,
-    }))
 }
 
 /** Find the most specific screen, including its nested feature routes. */

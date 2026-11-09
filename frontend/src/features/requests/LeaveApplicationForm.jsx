@@ -1,12 +1,21 @@
-import { Button, Card, FieldError, Form, Input, Label, Radio, RadioGroup, TextArea, TextField } from '@heroui/react'
-import { useEffect, useRef, useState } from 'react'
+import { Button, FieldError, Form, Label, TextArea, TextField } from '@heroui/react'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { businessToday } from '../../lib/businessDate'
-import { inclusiveLeaveDays, validateLeaveDraft } from './leaveDraft'
-import './leave-form.css'
+import { queryKeys } from '../../api/query'
+import { Icon, useConfirm } from '../../components'
+import { businessToday, shiftDate } from '../../lib/businessDate'
+import { formatPeriod, leaveLabel } from '../../lib/leaveFormat'
+import LeaveCalendar from './LeaveCalendar'
+import { fetchLeaveHistory } from './historyQuery'
+import { availableDays, evaluateDraft, leaveMarks } from './leaveChecks'
+import { validateLeaveDraft } from './leaveDraft'
+import './requests.css'
 
 const emptyDraft = { type: 'ANNUAL', start_date: '', end_date: '', reason: '' }
 const fieldNames = ['type', 'start_date', 'end_date', 'reason']
+const typeOptions = [['ANNUAL', 'Annual'], ['SICK', 'Sick']]
+const checkIcons = { ok: 'checkFill', bad: 'badFill' }
 
 function cleanFieldErrors(fields = {}) {
   const result = {}
@@ -20,11 +29,69 @@ function cleanFieldErrors(fields = {}) {
   return result
 }
 
-/** Reusable for #28: the caller owns the API write and optional status recheck. */
+function TypePicker({ value, available, isDisabled, onChange }) {
+  return (
+    <fieldset className="rq-types" data-type={value} disabled={isDisabled}>
+      <legend className="sr-only">Leave type</legend>
+      <span className="rq-types__thumb" aria-hidden="true" />
+      {typeOptions.map(([type, label]) => (
+        <label className="rq-type" key={type}>
+          <input
+            className="sr-only"
+            type="radio"
+            name="type"
+            value={type}
+            checked={value === type}
+            onChange={() => onChange(type)}
+          />
+          <strong>{label}</strong>
+          {available[type] != null && (
+            <small>{Math.max(available[type], 0)} {available[type] === 1 ? 'day' : 'days'} available</small>
+          )}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+function BalanceStrip({ type, year, available, after }) {
+  if (available == null) return null
+  return (
+    <p className="rq-balance">
+      <span>{type === 'ANNUAL' ? 'Annual' : 'Sick'} balance {year}</span>
+      <span className="rq-balance__figures">
+        {after == null ? `${available} left` : <>
+          {available}
+          <Icon name="arrowRight" size={14} label="becomes" />
+          <strong data-short={after < 0}>{after} left</strong>
+        </>}
+      </span>
+    </p>
+  )
+}
+
+function Checks({ checks }) {
+  return (
+    <ul className="rq-checks" aria-label="Request checks">
+      {checks.map(check => (
+        <li key={check.key} data-state={check.state}>
+          <span className="rq-checks__icon">
+            {checkIcons[check.state] ? <Icon name={checkIcons[check.state]} size={16} /> : <span className="rq-checks__idle" />}
+          </span>
+          <span>
+            {check.label}
+            {check.detail && <small>{check.detail}</small>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Shared by New and Edit: the caller owns the API write and the optional status recheck. */
 export default function LeaveApplicationForm({
-  initialValues, onSubmit, onCancel, onCheckStatus,
+  user, excludeId, initialValues, onSubmit, onCancel, onCheckStatus,
   submitLabel = 'Submit request', pendingLabel = 'Submitting your request…',
-  formDescription = 'Choose full calendar days. Your Approver will see the request after submission.',
   discardMessage = 'Discard this request?',
   notConfirmedMessage = 'No matching active request was found. You can submit again.',
 }) {
@@ -36,30 +103,55 @@ export default function LeaveApplicationForm({
   const [checking, setChecking] = useState(false)
   const lock = useRef(false)
   const feedback = useRef(null)
-  const days = inclusiveLeaveDays(values.start_date, values.end_date)
-  const reasonRequired = days != null && days > 4
+  const [confirm, confirmDialog] = useConfirm()
+  const today = businessToday()
   const disabled = pending || checking || uncertain
+
+  const history = useQuery({
+    queryKey: queryKeys.leaveHistory(user?.id),
+    queryFn: fetchLeaveHistory,
+    enabled: user?.id != null,
+  })
+  const quotas = { annual: user?.annual_leave_quota, sick: user?.sick_leave_quota }
+  const summary = evaluateDraft({ values, today, history: history.data, quotas, excludeId })
+  const marks = useMemo(() => leaveMarks(history.data, excludeId), [history.data, excludeId])
+  const year = Number((values.start_date || today).slice(0, 4))
+  const available = {
+    ANNUAL: availableDays({ type: 'ANNUAL', year, quota: quotas.annual, history: history.data, excludeId }),
+    SICK: availableDays({ type: 'SICK', year, quota: quotas.sick, history: history.data, excludeId }),
+  }
+  const hasDates = summary.days != null
+  const dateErrors = [...(errors.type ?? []), ...(errors.start_date ?? []), ...(errors.end_date ?? [])]
 
   useEffect(() => { if (message) feedback.current?.focus() }, [message])
 
-  function update(key, value) {
-    setValues(current => ({ ...current, [key]: value }))
+  function clearFor(keys) {
     setErrors(current => {
       const next = { ...current }
-      delete next[key]
+      for (const key of keys) delete next[key]
       delete next.non_field_errors
       return next
     })
     setMessage('')
   }
 
+  function update(key, value) {
+    setValues(current => ({ ...current, [key]: value }))
+    clearFor([key])
+  }
+
+  function chooseDates(start, end) {
+    setValues(current => ({ ...current, start_date: start, end_date: end }))
+    clearFor(['start_date', 'end_date'])
+  }
+
   async function submit(event) {
     event.preventDefault()
     if (lock.current || uncertain) return
-    const nextErrors = validateLeaveDraft(values, businessToday())
+    const nextErrors = validateLeaveDraft(values, today)
     if (Object.keys(nextErrors).length) {
       setErrors(nextErrors)
-      setMessage('Check the highlighted fields before submitting.')
+      setMessage('Check the dates and reason before submitting.')
       return
     }
     lock.current = true
@@ -72,7 +164,7 @@ export default function LeaveApplicationForm({
       if (error.code === 'validation_error') {
         const fields = cleanFieldErrors(error.fields)
         setErrors(fields)
-        setMessage(fields.non_field_errors?.join(' ') || 'Check the highlighted fields before submitting.')
+        setMessage(fields.non_field_errors?.join(' ') || 'Check the dates and reason before submitting.')
       } else if (error.status === undefined || error.status >= 500) {
         // The write may have reached the server. Verify history before another attempt.
         setUncertain(true)
@@ -102,74 +194,83 @@ export default function LeaveApplicationForm({
     }
   }
 
+  async function leave() {
+    const dirty = fieldNames.some(key => values[key] !== (initialValues?.[key] ?? emptyDraft[key]))
+    if (dirty && !await confirm({ title: discardMessage, confirmLabel: 'Discard', cancelLabel: 'Keep editing', danger: true })) return
+    onCancel()
+  }
+
   return (
-    <Card className="leave-form-card">
-      <Card.Header>
-        <h2 id="leave-form-title">Leave details</h2>
-        <Card.Description>{formDescription}</Card.Description>
-      </Card.Header>
-      <Card.Content>
-        <Form noValidate validationBehavior="native" validationErrors={errors} aria-labelledby="leave-form-title" aria-busy={pending || checking} onSubmit={submit} className="leave-form">
-          {message && <p className="leave-form-feedback" role="alert" tabIndex={-1} ref={feedback}>{message}</p>}
-          <RadioGroup value={values.type} onChange={value => update('type', value)} isDisabled={disabled} aria-label="Leave type" className="leave-form-types">
-            <Label>Leave type</Label>
-            <div className="leave-form-type-options">
-              <Radio value="ANNUAL" className="leave-form-type">
-                <Radio.Content>
-                  <Radio.Control><Radio.Indicator /></Radio.Control>
-                  <span><strong>Annual leave</strong><small>Request at least one day ahead</small></span>
-                </Radio.Content>
-              </Radio>
-              <Radio value="SICK" className="leave-form-type">
-                <Radio.Content>
-                  <Radio.Control><Radio.Indicator /></Radio.Control>
-                  <span><strong>Sick leave</strong><small>Future dates or recent illness</small></span>
-                </Radio.Content>
-              </Radio>
+    <Form
+      className="rq"
+      noValidate
+      validationBehavior="native"
+      validationErrors={errors.reason ? { reason: errors.reason } : undefined}
+      aria-labelledby="leave-form-title"
+      aria-busy={pending || checking}
+      onSubmit={submit}
+    >
+      {message && <p className="rq-feedback" role="alert" tabIndex={-1} ref={feedback}>{message}</p>}
+      <div className="rq-layout">
+        <section className="rq-card rq-picker" aria-label="Choose dates">
+          <TypePicker value={values.type} available={available} isDisabled={disabled} onChange={type => update('type', type)} />
+          <LeaveCalendar
+            start={values.start_date}
+            end={values.end_date}
+            today={today}
+            earliest={values.type === 'ANNUAL' ? shiftDate(today, 1) : undefined}
+            marks={marks}
+            isDisabled={disabled}
+            onChange={chooseDates}
+          />
+          {dateErrors.length > 0 && <p className="rq-date-error">{dateErrors.join(' ')}</p>}
+          <div className="rq-legend">
+            <span data-key="pending">Your pending</span>
+            <span data-key="approved">Your approved</span>
+            <span data-key="today">Today</span>
+            <span data-key="overlap">Overlap</span>
+          </div>
+          <p className="rq-hint">Click the first day, then the last. For one day, click it twice. Both ends count.</p>
+        </section>
+
+        <aside className="rq-card rq-summary">
+          <div className="rq-summary__head">
+            <div>
+              <h2 id="leave-form-title">{leaveLabel(values.type)}</h2>
+              <p>{hasDates ? formatPeriod(values) : 'Choose your dates'}</p>
             </div>
-            {errors.type && <p className="leave-form-error">{errors.type.join(' ')}</p>}
-          </RadioGroup>
-
-          <div className="leave-form-dates">
-            <TextField name="start_date" type="date" isRequired isDisabled={disabled} value={values.start_date} onChange={value => update('start_date', value)}>
-              <Label>Start date</Label>
-              <Input />
-              <FieldError>{({ validationErrors }) => validationErrors.join(' ')}</FieldError>
-            </TextField>
-            <TextField name="end_date" type="date" isRequired isDisabled={disabled} value={values.end_date} onChange={value => update('end_date', value)}>
-              <Label>End date</Label>
-              <Input />
-              <FieldError>{({ validationErrors }) => validationErrors.join(' ')}</FieldError>
-            </TextField>
+            <p className="rq-summary__days" role="status">
+              {hasDates ? <>
+                <strong className="lf-roll" key={summary.days}>{summary.days}</strong> {summary.days === 1 ? 'day' : 'days'}
+              </> : <span className="sr-only">No dates chosen</span>}
+            </p>
           </div>
+          <BalanceStrip type={values.type} year={year} available={summary.available} after={summary.after} />
 
-          <div className="leave-form-count" role="status" aria-live="polite">
-            <strong>{days == null ? 'Choose both dates' : `${days} calendar ${days === 1 ? 'day' : 'days'}`}</strong>
-            <span>Both the start and end dates count. One application must stay within a calendar year.</span>
-          </div>
-
-          <TextField name="reason" isRequired={reasonRequired} isDisabled={disabled} value={values.reason} onChange={value => update('reason', value)}>
-            <Label>Reason {reasonRequired ? '(required)' : '(optional)'}</Label>
-            <TextArea rows={4} placeholder="Add context for your Approver" />
+          <TextField name="reason" isRequired={summary.reasonRequired} isDisabled={disabled} value={values.reason} onChange={value => update('reason', value)} className="rq-reason">
+            <div className="rq-reason__label">
+              <Label>Reason</Label>
+              <span data-required={summary.reasonRequired}>{summary.reasonRequired ? 'Required over 4 days' : 'Optional'}</span>
+            </div>
+            <TextArea rows={3} placeholder="Add context for your Approver" />
             <FieldError>{({ validationErrors }) => validationErrors.join(' ')}</FieldError>
+            <small className="rq-reason__count">{Array.from(values.reason).length}/1,000</small>
           </TextField>
-          <p className="leave-form-reason-help">A reason is required for 5 or more days. {Array.from(values.reason).length}/1,000 characters</p>
 
-          <div className="leave-form-actions">
+          <Checks checks={summary.checks} />
+
+          <div className="rq-actions">
             {uncertain ? (
-              <Button type="button" isPending={checking} isDisabled={checking || !onCheckStatus} onPress={checkStatus}>Check request status</Button>
+              <Button type="button" fullWidth isPending={checking} isDisabled={checking || !onCheckStatus} onPress={checkStatus}>Check request status</Button>
             ) : (
-              <Button type="submit" isPending={pending} isDisabled={pending}>{pending ? pendingLabel : submitLabel}</Button>
+              <Button type="submit" fullWidth isPending={pending} isDisabled={pending}>{pending ? pendingLabel : submitLabel}</Button>
             )}
-            {onCancel && <Button type="button" variant="secondary" isDisabled={pending || checking} onPress={() => {
-              const dirty = fieldNames.some(key => values[key] !== (initialValues?.[key] ?? emptyDraft[key]))
-              if (dirty && !window.confirm(discardMessage)) return
-              onCancel()
-            }}>Back</Button>}
+            {onCancel && <Button type="button" variant="ghost" fullWidth isDisabled={pending || checking} onPress={leave}>Back</Button>}
           </div>
-          {pending && <p role="status">{pendingLabel}</p>}
-        </Form>
-      </Card.Content>
-    </Card>
+          {pending && <p className="sr-only" role="status">{pendingLabel}</p>}
+        </aside>
+      </div>
+      {confirmDialog}
+    </Form>
   )
 }

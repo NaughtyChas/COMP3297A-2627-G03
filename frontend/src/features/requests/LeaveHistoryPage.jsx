@@ -1,123 +1,165 @@
-import { Button, Card, Separator } from '@heroui/react'
+import { useState } from 'react'
+import { Button } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router'
 
 import { queryKeys } from '../../api/query'
-import { appPaths, isScreenAvailable } from '../../app/routes'
-import { DateTile, EmptyState, PageHeader, SkeletonRows, StatusPill, icons } from '../../components'
-import { parseDateParts } from '../../components/DateTile'
+import { DateTile, EmptyState, Icon, PageHeader, RequestPanel, STATUS_LABELS, SkeletonRows, StatusPill, icons } from '../../components'
+import { businessToday } from '../../lib/businessDate'
+import { formatDate, formatDays, formatPeriod, leaveLabel } from '../../lib/leaveFormat'
 import { fetchLeaveHistory } from './historyQuery'
-import './leave-history.css'
+import { STATUS_FILTERS, countByStatus, groupRequests } from './historyGroups'
+import './requests.css'
 
-const typeLabels = { ANNUAL: 'Annual leave', SICK: 'Sick leave' }
-
-function readableDate(value) {
-  const parts = parseDateParts(value)
-  return parts ? `${parts.day} ${parts.monthLabel} ${parts.year}` : value
+function StatusChips({ value, counts, onChange }) {
+  return (
+    <div className="lh-chips" role="group" aria-label="Filter by status">
+      {STATUS_FILTERS.map(status => (
+        <button type="button" className="lh-chip" key={status} aria-pressed={value === status} onClick={() => onChange(status)}>
+          {status === 'ALL' ? 'All' : STATUS_LABELS[status]}
+          <span>{counts[status]}</span>
+        </button>
+      ))}
+    </div>
+  )
 }
 
-function RequestRow({ item, onEdit, onCancel, action, onCheckCancel }) {
+function RequestRow({ item, isHighlighted, action, onOpen, onEdit, onCancel, onCheckCancel }) {
   const active = action?.id === item.id ? action : null
   const busy = action?.phase === 'pending' || action?.phase === 'checking'
   const checkingStatus = active?.phase === 'uncertain' || active?.phase === 'checking'
-  const hasActions = item.can_edit || item.can_cancel || checkingStatus
   return (
-    <li>
-      <Card className="leave-history-card">
-        <Card.Content className="leave-history-card-content">
-          <div className="leave-history-row">
-            <DateTile date={item.start_date} />
-            <div className="leave-history-main">
-              <h3>{typeLabels[item.type]}</h3>
-              <p className="leave-history-period">
-                <time dateTime={item.start_date}>{readableDate(item.start_date)}</time>
-                <span aria-hidden="true">–</span>
-                <time dateTime={item.end_date}>{readableDate(item.end_date)}</time>
-                <span className="leave-history-days">{item.days} {item.days === 1 ? 'day' : 'days'}</span>
-              </p>
-            </div>
-            <StatusPill status={item.status} size="sm" />
-          </div>
-          {(item.reason || item.approval_comment || hasActions) && <Separator className="leave-history-separator" />}
-          {item.reason && <p className="leave-history-note"><strong>Reason:</strong> {item.reason}</p>}
-          {item.approval_comment && <p className="leave-history-note"><strong>Approval note:</strong> {item.approval_comment}</p>}
-          {hasActions && (
-            <div className="leave-history-actions">
-              {item.can_edit && <Button size="sm" variant="secondary" isDisabled={!onEdit || busy} onPress={() => onEdit?.(item)}>
-                Edit
-              </Button>}
-              {checkingStatus ? <Button size="sm" variant="secondary" isPending={active.phase === 'checking'} isDisabled={!onCheckCancel || busy} onPress={() => onCheckCancel?.(item)}>
-                Check request status
-              </Button> : item.can_cancel && <Button size="sm" variant="ghost" isPending={active?.phase === 'pending'} isDisabled={!onCancel || busy} onPress={() => onCancel?.(item)}>
-                Cancel request
-              </Button>}
-            </div>
-          )}
-          {active?.message && <p className="leave-history-action-feedback" role={active.phase === 'success' ? 'status' : 'alert'}>{active.message}</p>}
-        </Card.Content>
-      </Card>
+    <li className="lh-row" data-request-id={item.id} data-highlight={isHighlighted || undefined}>
+      <DateTile date={item.start_date} />
+      <div className="lh-row__main">
+        <button type="button" className="lh-row__title" onClick={() => onOpen(item)}>
+          <strong>{leaveLabel(item.type)}</strong> · {formatPeriod(item)} · {formatDays(item.days)}
+        </button>
+        <p className="lh-row__meta">
+          {item.reason && <>{item.reason} · </>}
+          <span>Submitted {formatDate(item.created_at.slice(0, 10))}</span>
+        </p>
+        {item.approval_comment && (
+          <p className="lh-row__comment"><Icon name="comment" size={14} /><span><strong>Approver:</strong> {item.approval_comment}</span></p>
+        )}
+        {active?.message && (
+          <p className="lh-row__feedback" data-phase={active.phase} role={active.phase === 'success' ? 'status' : 'alert'}>{active.message}</p>
+        )}
+      </div>
+      <div className="lh-row__status"><StatusPill status={item.status} /></div>
+      <div className="lh-row__actions">
+        {item.can_edit && (
+          // An uncertain cancellation may have gone through, so the row waits for the check.
+          <Button isIconOnly size="sm" variant="ghost" aria-label="Edit" isDisabled={busy || checkingStatus} onPress={() => onEdit?.(item)}>
+            <Icon name="edit" size={16} />
+          </Button>
+        )}
+        {checkingStatus ? (
+          <Button size="sm" variant="secondary" isPending={active.phase === 'checking'} isDisabled={busy} onPress={() => onCheckCancel?.(item)}>
+            Check request status
+          </Button>
+        ) : item.can_cancel && (
+          <Button isIconOnly size="sm" variant="ghost" aria-label="Cancel request" isPending={active?.phase === 'pending'} isDisabled={busy} onPress={() => onCancel?.(item)}>
+            <Icon name="cancelLeave" size={16} />
+          </Button>
+        )}
+      </div>
     </li>
   )
 }
 
-/** #28 can pass mutation handlers; after success it invalidates leaveHistory(user.id). */
-export default function LeaveHistoryPage({ user, onEdit, onCancel, action, onCheckCancel }) {
+function OwnerFooter({ item, onEdit, onCancel, onClose }) {
+  const waiting = item.status === 'PENDING'
+  return (
+    <div className="lh-owner">
+      <p>{waiting ? 'Waiting for a decision from your Approver.' : item.can_cancel ? 'You can still cancel this leave.' : 'Nothing more to do on this request.'}</p>
+      {(item.can_edit || item.can_cancel) && (
+        <div className="lh-owner__actions">
+          {item.can_cancel && <Button variant="secondary" onPress={() => { onClose(); onCancel?.(item) }}>Cancel request</Button>}
+          {item.can_edit && <Button onPress={() => onEdit?.(item)}>Edit</Button>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function LeaveHistoryPage({ user, onEdit, onCancel, action, onCheckCancel, highlightId }) {
   const history = useQuery({
     queryKey: queryKeys.leaveHistory(user?.id),
     queryFn: fetchLeaveHistory,
     enabled: user?.id != null,
   })
-  return <LeaveHistoryView user={user} history={history} onEdit={onEdit} onCancel={onCancel} action={action} onCheckCancel={onCheckCancel} />
+  return <LeaveHistoryView user={user} history={history} onEdit={onEdit} onCancel={onCancel} action={action} onCheckCancel={onCheckCancel} highlightId={highlightId} />
 }
 
-export function LeaveHistoryView({ user, history, onEdit, onCancel, action, onCheckCancel }) {
+export function LeaveHistoryView({ user, history, onEdit, onCancel, action, onCheckCancel, highlightId }) {
+  const [filter, setFilter] = useState('ALL')
+  const [openId, setOpenId] = useState(null)
   if (user?.id == null) return null
+
   const items = history.data ?? []
-  const canAct = !history.isPending && !history.isError && items.some(item => item.can_edit || item.can_cancel)
+  const counts = countByStatus(items)
+  const visible = filter === 'ALL' ? items : items.filter(item => item.status === filter)
+  const groups = groupRequests(visible, businessToday())
+  const opened = items.find(item => item.id === openId) ?? null
+  const closePanel = () => setOpenId(null)
+  const rowProps = { action, onEdit, onCancel, onCheckCancel, onOpen: item => setOpenId(item.id) }
 
   return (
-    <section className="leave-history-page" aria-label="My leave" aria-busy={history.isFetching}>
+    <section className="lh-page" aria-label="My leave" aria-busy={history.isFetching}>
       <PageHeader
         title="My leave"
-        description="Your leave requests and their latest status."
-        actions={isScreenAvailable('requestNew') && <Link to={appPaths.requestNew} className="leave-history-new-link">New request</Link>}
+        description={!history.isPending && !history.isError
+          ? `${items.length} ${items.length === 1 ? 'request' : 'requests'} across all years and statuses`
+          : undefined}
+        actions={!history.isPending && <>
+          {history.isFetching && <span className="lh-updating" role="status">Updating…</span>}
+          <Button size="sm" variant="secondary" isDisabled={history.isFetching} onPress={() => history.refetch()}>Refresh</Button>
+        </>}
       />
-      <div className="leave-history-toolbar">
-        <div>
-          <h2>Request history</h2>
-          {!history.isPending && !history.isError && <p>{items.length} {items.length === 1 ? 'request' : 'requests'} across all years and statuses</p>}
-        </div>
-        <div className="leave-history-refresh">
-          {history.isFetching && !history.isPending && <span role="status">Updating…</span>}
-          {!history.isPending && <Button size="sm" variant="secondary" isDisabled={history.isFetching} onPress={() => history.refetch()}>
-            Refresh
-          </Button>}
-        </div>
-      </div>
-      {canAct && (!onEdit || !onCancel) && (
-        <p className="leave-history-action-note">Editing and cancellation will be available when request actions are added.</p>
-      )}
       {history.isPending ? (
-        <Card><Card.Content><SkeletonRows rows={4} className="leave-history-skeleton" /></Card.Content></Card>
+        <div className="lh-card"><SkeletonRows rows={4} /></div>
       ) : history.isError ? (
-        <Card className="leave-history-state"><Card.Content>
+        <div className="lh-card lh-state">
           <div role="alert">
-            <h3>Leave history unavailable</h3>
+            <h2>Leave history unavailable</h2>
             <p>We could not load your requests. Please try again.</p>
           </div>
           <Button variant="secondary" onPress={() => history.refetch()}>Try again</Button>
-        </Card.Content></Card>
+        </div>
       ) : items.length === 0 ? (
-        <Card className="leave-history-state"><Card.Content>
+        <div className="lh-card">
           <EmptyState icon={icons.tray} title="No requests yet" description="Your leave requests will appear here after you submit one." />
-        </Card.Content></Card>
+        </div>
       ) : (
         <>
-          <ul className="leave-history-list">
-            {items.map(item => <RequestRow key={item.id} item={item} onEdit={onEdit} onCancel={onCancel} action={action} onCheckCancel={onCheckCancel} />)}
-          </ul>
+          <StatusChips value={filter} counts={counts} onChange={setFilter} />
+          {groups.length === 0 ? (
+            <div className="lh-card">
+              <EmptyState icon={icons.tray} title={`No ${STATUS_LABELS[filter]?.toLowerCase()} requests`} description="Choose another status to see more." />
+            </div>
+          ) : (
+            <div className="lh-card">
+              {groups.map(group => (
+                <section className="lh-group" key={group.key} aria-labelledby={`lh-group-${group.key}`}>
+                  <h2 className="lh-group__title" id={`lh-group-${group.key}`}>
+                    {group.title}<span>{group.items.length}</span>
+                  </h2>
+                  <ul className="lh-list">
+                    {group.items.map(item => (
+                      <RequestRow key={item.id} item={item} isHighlighted={item.id === highlightId} {...rowProps} />
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          )}
         </>
       )}
+      <RequestPanel
+        request={opened}
+        onClose={closePanel}
+        footer={opened && <OwnerFooter item={opened} onEdit={onEdit} onCancel={onCancel} onClose={closePanel} />}
+      />
     </section>
   )
 }

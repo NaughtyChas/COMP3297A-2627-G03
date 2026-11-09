@@ -1,15 +1,20 @@
+import { lazy, Suspense } from 'react'
 import { Button, Card } from '@heroui/react'
 import { Navigate } from 'react-router'
 
 import AppShell from '../../app/AppShell'
 import { visibleScreens } from '../../app/navigation'
+import { SkeletonRows } from '../../components'
 import { DashboardSummary } from '../dashboard/DashboardSummary'
+import { useDashboardQuery } from '../dashboard/dashboardQuery'
 import ProfilePage from '../profile/ProfilePage'
-import EditRequestPage from '../requests/EditRequestPage'
 import LeaveHistoryActions from '../requests/LeaveHistoryActions'
-import NewRequestPage from '../requests/NewRequestPage'
 import SignInPage from './SignInPage'
 import { useSession } from './SessionProvider'
+
+// The request form carries the calendar, the largest part of the bundle. Load it on first use.
+const NewRequestPage = lazy(() => import('../requests/NewRequestPage'))
+const EditRequestPage = lazy(() => import('../requests/EditRequestPage'))
 
 function SessionStatus() {
   const { error, retry, isSigningOut } = useSession()
@@ -39,6 +44,8 @@ export function SessionSignIn() {
 
 export function AuthenticatedLayout({ children }) {
   const { user, isSigningOut, error, signOut, notice, paths } = useSession()
+  // The sidebar's Approvals badge. It shares the Overview's query, so a decision updates both.
+  const dashboard = useDashboardQuery(user, { enabled: user?.role === 'APPROVER' })
   if (isSigningOut || user === undefined) return <SessionStatus />
   if (!user) return error ? <SessionStatus /> : <Navigate to={paths.signIn} replace />
   const navigation = visibleScreens(user).map(screen => ({
@@ -54,9 +61,10 @@ export function AuthenticatedLayout({ children }) {
           user={user}
           navigation={navigation}
           onSignOut={signOut}
+          badges={{ approvals: dashboard.data?.pending_application_count }}
         >
           {notice && <p className="session-notice" role="status">{notice}</p>}
-          {children}
+          <Suspense fallback={<SkeletonRows rows={4} />}>{children}</Suspense>
         </AppShell>
       </div>
       {error && <SessionStatus />}
@@ -64,9 +72,14 @@ export function AuthenticatedLayout({ children }) {
   )
 }
 
+function ProfileWithBalance({ user }) {
+  const dashboard = useDashboardQuery(user)
+  return <ProfilePage user={user} summary={dashboard.data} />
+}
+
 export function SessionProfile() {
   const { user } = useSession()
-  return <AuthenticatedLayout><ProfilePage user={user} /></AuthenticatedLayout>
+  return <AuthenticatedLayout><ProfileWithBalance user={user} /></AuthenticatedLayout>
 }
 
 export function SessionDashboard() {

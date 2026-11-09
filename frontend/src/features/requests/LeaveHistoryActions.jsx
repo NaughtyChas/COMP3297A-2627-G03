@@ -1,18 +1,22 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import { appPaths } from '../../app/routes'
 import { queryKeys } from '../../api/query'
+import { STATUS_LABELS, useConfirm } from '../../components'
+import { formatPeriod, leaveLabel } from '../../lib/leaveFormat'
 import LeaveHistoryPage from './LeaveHistoryPage'
 import { cancelOwnLeave, fetchOwnLeave } from './leaveActions'
 
-/** Owns applicant mutations; #25's history component only presents the rows. */
+/** Owns applicant mutations; the history page only presents the rows. */
 export default function LeaveHistoryActions({ user }) {
   const navigate = useNavigate()
+  const { state } = useLocation()
   const client = useQueryClient()
   const lock = useRef(false)
   const [action, setAction] = useState(null)
+  const [confirm, confirmDialog] = useConfirm()
   const cancel = useMutation({ mutationFn: item => cancelOwnLeave(item.id, user.id) })
 
   function refreshPrivateViews() {
@@ -21,7 +25,14 @@ export default function LeaveHistoryActions({ user }) {
 
   async function cancelRequest(item) {
     if (lock.current || !item.can_cancel) return
-    if (!window.confirm(`Cancel ${item.type === 'ANNUAL' ? 'Annual' : 'Sick'} leave from ${item.start_date} to ${item.end_date}? This cannot be undone.`)) return
+    const agreed = await confirm({
+      title: `Cancel ${leaveLabel(item.type).toLowerCase()}, ${formatPeriod(item)}?`,
+      body: 'This cannot be undone.',
+      confirmLabel: 'Cancel request',
+      cancelLabel: 'Keep request',
+      danger: true,
+    })
+    if (!agreed || lock.current) return
     lock.current = true
     setAction({ id: item.id, phase: 'pending', message: '' })
     try {
@@ -52,7 +63,7 @@ export default function LeaveHistoryActions({ user }) {
       } else {
         setAction({ id: item.id, phase: 'error', message: current.can_cancel
           ? 'The request is still active. You can try cancelling again.'
-          : `The request is now ${current.status} and cannot be cancelled.` })
+          : `The request is now ${STATUS_LABELS[current.status]} and cannot be cancelled.` })
       }
       refreshPrivateViews()
     } catch {
@@ -62,11 +73,15 @@ export default function LeaveHistoryActions({ user }) {
     }
   }
 
-  return <LeaveHistoryPage
-    user={user}
-    onEdit={item => navigate(appPaths.requestEdit(item.id))}
-    onCancel={cancelRequest}
-    onCheckCancel={checkCancellation}
-    action={action}
-  />
+  return <>
+    <LeaveHistoryPage
+      user={user}
+      onEdit={item => navigate(appPaths.requestEdit(item.id))}
+      onCancel={cancelRequest}
+      onCheckCancel={checkCancellation}
+      action={action}
+      highlightId={state?.highlight}
+    />
+    {confirmDialog}
+  </>
 }

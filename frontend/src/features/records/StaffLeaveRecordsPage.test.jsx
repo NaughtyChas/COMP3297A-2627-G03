@@ -1,30 +1,46 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import StaffLeaveRecordsPage from './StaffLeaveRecordsPage'
+import StaffLeaveRecordsPage, { awayCount } from './StaffLeaveRecordsPage'
 
-const base = {
-  draftDate: '2026-11-10', onDraftDateChange() {}, onSearch() {}, appliedDate: '2026-11-10',
-}
-const item = (id, status) => ({
-  id, applicant: id, type: id % 2 ? 'ANNUAL' : 'SICK',
-  start_date: '2026-11-10', end_date: '2026-11-12', days: 3, status,
-  applicant_summary: { id, name: `Person ${id}`, staff_id: `S${id}`, department: 'Engineering' },
+const days = ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15']
+const item = (id, status, applicant = id) => ({
+  id, applicant, type: id % 2 ? 'ANNUAL' : 'SICK',
+  start_date: '2026-11-10', end_date: '2026-11-12', days: 3, status, reason: '', approval_comment: '',
+  applicant_summary: { id: applicant, name: `Person ${applicant}`, staff_id: `S${applicant}`, department: 'Engineering' },
 })
+const base = {
+  today: '2026-11-10',
+  date: '2026-11-10',
+  onDateChange() {},
+  week: days.map(date => ({ date, query: { isPending: false, isError: false, data: { date, items: [] } } })),
+}
 const render = props => renderToStaticMarkup(<StaffLeaveRecordsPage {...base} {...props} />)
 
 describe('StaffLeaveRecordsPage', () => {
-  it('asks for a date before making a result claim', () => {
-    const html = render({ draftDate: '', appliedDate: '' })
-    expect(html).toContain('Choose a date')
-    expect(html).not.toContain('No leave records')
-  })
-
   it('renders every status returned by the endpoint', () => {
     const statuses = ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']
     const html = render({ data: { date: '2026-11-10', items: statuses.map((status, index) => item(index + 1, status)) } })
     for (const status of statuses) expect(html).toContain(`data-status="${status}"`)
     expect(html).toContain('4 records')
+  })
+
+  it('counts each person once and only for pending or approved leave', () => {
+    expect(awayCount([item(1, 'PENDING', 7), item(2, 'APPROVED', 7), item(3, 'CANCELLED', 8), item(4, 'REJECTED', 9)])).toBe(1)
+    expect(awayCount(undefined)).toBe(0)
+  })
+
+  it('distinguishes a day with nobody away from an unavailable day', () => {
+    const week = days.map((date, index) => ({
+      date,
+      query: index === 0
+        ? { isPending: false, isError: true }
+        : { isPending: false, isError: false, data: { date, items: index === 1 ? [item(1, 'APPROVED')] : [] } },
+    }))
+    const html = render({ week, data: { date: '2026-11-10', items: [item(1, 'APPROVED')] } })
+    expect(html).toContain('Unavailable')
+    expect(html).toContain('1 away')
+    expect(html).toContain('All in')
   })
 
   it('distinguishes an empty result from a failed request', () => {
@@ -34,6 +50,8 @@ describe('StaffLeaveRecordsPage', () => {
 
   it('shows backend date validation next to the selector', () => {
     const error = { code: 'validation_error', fields: { date: ['Choose a valid date.'] } }
-    expect(render({ error })).toContain('Choose a valid date.')
+    const html = render({ error })
+    expect(html).toContain('Choose a valid date.')
+    expect(html).not.toContain('Leave records could not be loaded')
   })
 })

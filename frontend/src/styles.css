@@ -5,7 +5,7 @@
 @import './components/components.css';
 
 /*
- * Design tokens. Raw values come from the design handoff. Two blocks hold the raw palette
+ * Design tokens. Two blocks hold the raw palette
  * and the few mapping values that really differ per theme; one shared rule below maps the
  * palette onto HeroUI v3 theme variables, so every HeroUI component picks up the palette.
  * Theme contract: dark is [data-theme='dark'] plus class "dark" on <html>; light is
@@ -78,6 +78,7 @@
   --overlay: var(--panel);
   --segment: var(--panel);
   --backdrop: rgba(0, 0, 0, 0.3);
+  --backdrop-mix: 30%;
   color-scheme: light;
 }
 
@@ -139,6 +140,7 @@
   --overlay: var(--sunken);
   --segment: var(--range);
   --backdrop: rgba(0, 0, 0, 0.5);
+  --backdrop-mix: 50%;
   color-scheme: dark;
 }
 
@@ -237,6 +239,12 @@
 
 html {
   scrollbar-gutter: stable;
+  background: var(--bg);
+  transition: background-color 200ms ease-out;
+}
+/* A dialog's backdrop stops at the scrollbar gutter, so the page behind the gutter dims to match. */
+html:has(.drawer__backdrop, .alert-dialog__backdrop) {
+  background: color-mix(in srgb, var(--bg), #000 var(--backdrop-mix));
 }
 :root {
   font-synthesis: none;

@@ -19,24 +19,52 @@ test('after an account edit the approval queue shows the new details', async ({ 
     saved = true
     return route.fallback()
   })
+  // Start away from the Overview, which also reads the queue.
   await page.goto('/')
-  const nav = page.getByRole('navigation')
+  const nav = page.getByRole('navigation', { name: 'Main navigation' })
+  await nav.getByRole('link', { name: 'Profile', exact: true }).click()
+  await expect.poll(() => queueReads).toBe(1)
 
-  await nav.getByRole('link', { name: 'Approvals', exact: true }).click()
-  const card = page.getByRole('region', { name: 'Application #101', exact: true })
+  await nav.getByRole('link', { name: /^Approvals/ }).click()
+  const card = page.getByRole('region', { name: 'Request #101', exact: true })
   await expect(card).toContainText('Engineering')
   expect(queueReads).toBe(1)
 
   await nav.getByRole('link', { name: 'Accounts', exact: true }).click()
-  await page.getByRole('list', { name: /accounts/i }).getByRole('button', { name: /Alice Chan/ }).click()
-  await page.getByRole('button', { name: /Edit/ }).click()
+  await page.getByRole('table', { name: 'Accounts' }).getByRole('button', { name: /Alice Chan/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Edit', exact: true }).click()
   await page.getByRole('textbox', { name: 'Department' }).fill('Research')
   await page.getByRole('button', { name: 'Save changes', exact: true }).click()
   await expect(page.getByText('Account saved.')).toBeVisible()
 
   // Well inside the 30-second stale time: only the invalidation can cause this read.
-  await nav.getByRole('link', { name: 'Approvals', exact: true }).click()
+  await nav.getByRole('link', { name: /^Approvals/ }).click()
   await expect(card).toContainText('Research')
   expect(queueReads).toBe(2)
+  expect(await page.pageErrors()).toEqual([])
+})
+
+test('the account drawer shows details and keeps unsaved input until discard is confirmed', async ({ page }) => {
+  await useContract(page, { actor: 'kevin' })
+  await page.goto('/')
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Accounts', exact: true }).click()
+  await page.getByRole('table', { name: 'Accounts' }).getByRole('button', { name: /Alice Chan/ }).click()
+
+  const drawer = page.getByRole('dialog', { name: 'Account details' })
+  await expect(drawer).toContainText('alice.chan@example.com')
+  await expect(drawer).toContainText('14 Mar 1995')
+  await expect(drawer).not.toContainText(/password/i)
+  await drawer.getByRole('button', { name: 'Edit', exact: true }).click()
+
+  const form = page.getByRole('dialog', { name: 'Account form' })
+  await form.getByRole('textbox', { name: 'Department' }).fill('Research')
+  await page.keyboard.press('Escape')
+  await expect(form).toBeVisible()
+  await form.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Keep editing' }).click()
+  await expect(form.getByRole('textbox', { name: 'Department' })).toHaveValue('Research')
+  await form.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Discard' }).click()
+  await expect(form).toHaveCount(0)
   expect(await page.pageErrors()).toEqual([])
 })

@@ -1,48 +1,41 @@
 /* Profile screen. Tokens come from styles.css. */
-/* Layer order: Tailwind's, plus "screens" for shell and screen CSS. It sits above HeroUI's
-   components (so these rules win ties with .button, .card) and below utilities (so className
-   utilities still win). Repeated in every file because this one can load before styles.css. */
 @layer theme, base, components, screens, utilities;
 @layer screens {
   .profile-page {
-    max-width: 880px;
-  }
-  .profile-layout {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-    gap: 16px;
-    align-items: start;
-  }
-  .profile-card {
-    gap: 0;
-    padding: 6px 20px;
-  }
-  .profile-card--flush {
-    padding: 0;
+    color: var(--text);
   }
   .profile-identity {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 16px 0 14px;
-    border-bottom: 1px solid var(--line);
+    gap: 16px;
+    margin-bottom: 20px;
   }
-  .profile-identity .profile-avatar {
-    --lf-avatar-size: 48px;
+  .profile-identity .lf-avatar {
     flex: none;
-    font-size: 17px;
+    font-size: 19px;
   }
-  .profile-identity h2 {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.3;
+  .profile-identity .lf-title {
     overflow-wrap: anywhere;
   }
   .profile-identity p {
     margin: 2px 0 0;
     color: var(--muted);
-    font-size: 13px;
+    font-size: 14px;
+  }
+  .profile-layout {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+  .profile-card {
+    padding: 6px 20px;
+    border-radius: var(--radius-card);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+  .profile-card--flush {
+    padding: 0;
   }
   .profile-fields {
     margin: 0;
@@ -82,44 +75,45 @@
     padding: 18px 20px;
   }
   .profile-entitlements h2 {
-    margin: 0 0 4px;
+    margin: 0;
     font-size: 15px;
     font-weight: 600;
   }
   .profile-quotas {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin: 12px 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 14px 0 0;
   }
   .profile-quota {
-    --profile-tone: var(--annual);
-    padding-left: 12px;
-    border-left: 3px solid var(--profile-tone);
-  }
-  .profile-quota[data-tone='sick'] {
-    --profile-tone: var(--sick);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px 12px;
   }
   .profile-quota dt {
-    color: var(--muted);
-    font-size: 13px;
+    font-size: 14px;
   }
   .profile-quota dd {
-    margin: 4px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 0 4px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
     overflow-wrap: anywhere;
   }
   .profile-quota-value {
-    font-size: 28px;
+    font-weight: 500;
+  }
+  .profile-quota-used {
     font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: -0.025em;
+    color: var(--text);
   }
-  .profile-quota-unit {
-    color: var(--muted);
-    font-size: 13px;
-  }
-  .profile-entitlements .profile-note {
-    padding-bottom: 0;
+  .profile-quota .lf-meter {
+    grid-column: 1 / -1;
   }
 
   .profile-state {
