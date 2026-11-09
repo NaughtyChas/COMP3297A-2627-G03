@@ -24,7 +24,7 @@ interfaces that the frontend and backend teams maintain together.
 | Server data | `frontend/src/api/query.js`: shared `QueryClient` and `queryKeys` | Every page registers its keys there |
 | App shell | `frontend/src/app/`: shared session, the screen registry in `routes.js` and the layout; `/` redirects to the home screen | Every page registers its screen there |
 | Mock mode | `npm run dev:mock` answers `/api` from `Agents/contract/` examples, with a panel to choose who is signed in and which example each endpoint returns | Every contract change adds its examples |
-| Demo data | `manage.py seed_demo` creates the contract's demo accounts in a local database; `npm run verify` screenshots a path and checks it for errors | Leave tickets add their records to `seed_demo` |
+| Demo data | `manage.py seed_demo` creates the contract's demo accounts and leave records in a local database; `leaveflow.py setup --demo` loads the same data into a separate demo database; `npm run verify` screenshots a path and checks it for errors | Contract changes update `leave/demo.py` |
 | Contract tests | `core.testing.contract.assert_scenario()` replays a contract example against the backend; `frontend/e2e/contract.js` serves examples to Playwright tests | Backend tickets test their examples with it |
 | Leave reads | `leave/accounting.py` (annual balance via `rules.remaining_quota`, sick days taken, pending count), `leave/eligibility.py` (`can_edit`, `can_cancel`), `leave/output_serializers.py` (`LeaveSerializer`), `leave/read_views.py` (dashboard, history, detail) | #11, #13, #14, #15 reuse the serializer, eligibility and accounting |
 | Leave queries | `leave/queries.py`: `pending_applications()` (the one definition of the approval queue and count) and `applications_covering(day)`; `leave/output_serializers.py`: `LeaveWithApplicantSerializer` | #15 reuses the queue query and the applicant summary serializer |
@@ -180,14 +180,26 @@ session with `useSession()`, which returns `user`, `isChecking`, `error`,
   otherwise the profile. Unmatched paths show a "Page not found" screen.
 - `SignInPage` takes an async `onSignIn({ email, password })` that rejects with
   an `ApiError` on failure. Credentials are never stored or logged.
-- `ProfilePage` takes `user`, `isPending`, `error` and `onRetry`. It shows the
-  returned 12/14-day entitlements, not remaining balances, and shows birthdays
-  as the `YYYY-MM-DD` string without timezone conversion.
+- `ProfilePage` takes `user`, `summary`, `isPending`, `error` and `onRetry`. It
+  shows the returned 12/14-day entitlements, and how much of each is left or
+  taken once the dashboard `summary` has loaded. Dates go through
+  `src/lib/leaveFormat.js`, which never converts through a JS timestamp.
+- `RequestDialog` is the shared view of one request, used by Approvals, My leave
+  and Leave records. `useConfirm()` is the shared confirmation dialog.
+  Dialogs render outside the screen, so any new one must also close while
+  `useScreenHidden()` is true, or it stays open over a failed session check.
+  Queries have no stale time, because another person can change the data, so a
+  page re-reads it on entry and shows the last known values meanwhile.
+  Label types, statuses and dates with `TypeChip`, `StatusPill` and
+  `leaveFormat.js`, so raw enum values never reach the screen.
+- `features/requests/leaveChecks.js` gives the request form its live rule checks.
+  They only advise. The server decides, so a check never disables Submit.
 
 Development previews run only under `npm run dev` and are excluded from
-production builds. `/_dev/profile`, `/_dev/sign-in` and `/_dev/accounts` show
-each screen's states with fictional data, and `/_dev/components` shows the shared
-components in both themes. `/_dev/session` runs the full flow against an in-memory
+production builds. `/_dev/profile` and `/_dev/sign-in` show each screen's states
+with fictional data, and `/_dev/components` shows the shared components in both
+themes. To see the Accounts and Approvals states, use
+[mock mode](#mock-mode-and-demo-data). `/_dev/session` runs the full flow against an in-memory
 fake service: sign in as `staff@example.com` or `approver@example.com` with
 password `preview-only`. Previews send no real authentication requests.
 
@@ -290,20 +302,19 @@ screenshots in `frontend/test-results/`, and service logs in `ci-artifacts/`.
 
 CI's `check` job runs these same backend commands and the three parts of
 `npm run check` separately: `npm run lint`, `npm test`, and `npm run build`.
-It runs the Chromium smoke through Vite preview, then through the production
-source deployment using Waitress, migrations and `collectstatic`. Both use
-`DEBUG=false` and separate temporary SQLite databases. The `docker` job builds
+It runs the Chromium smoke through Vite preview, then through the local source
+route with `leaveflow.py setup` and `start`, once for the empty database and
+once with `--demo`. All of them use `DEBUG=false` and separate SQLite databases.
+The `docker` job builds
 and starts Compose, probes health, SPA deep links, built JavaScript and JSON
 API 404s, and runs the same browser smoke. It also verifies uid 10001 and a
 database marker after restart. Logs are always captured; failures upload logs,
 browser reports and traces for seven days. The disposable volume is removed.
 These checks prove startup, not the later business features.
 
-To smoke-test the source deployment locally, first follow the README's source
-deployment steps, including the build, locked install, migrations and
-`collectstatic`. Use a disposable `SQLITE_PATH` for the smoke and set
-`DJANGO_CSRF_TRUSTED_ORIGINS=http://127.0.0.1:8010` in that environment. Leave
-Waitress stopped; Playwright starts and stops it on port 8010. From `frontend/`:
+To smoke-test the source route locally, first run `uv run leaveflow.py setup`
+from the repository root. Leave the server stopped; Playwright starts and stops
+it on port 8010, using the route's own database. From `frontend/`:
 
 ```powershell
 $env:E2E_TARGET = 'source'

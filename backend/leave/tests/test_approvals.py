@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 from django.test import TransactionTestCase
 from rest_framework.test import APIClient
@@ -18,8 +18,13 @@ class ApprovalTestCase(DemoWorldMixin, TransactionTestCase):
     def queue(self, who="kevin"):
         return self.get(who, APPROVALS)
 
+    def revision(self, pk):
+        """What the queue would have shown for this record just now."""
+        record = LeaveApplication.objects.filter(pk=pk).first()
+        return record.updated_at.isoformat() if record else "2026-11-02T10:00:00+08:00"
+
     def decide(self, pk, decision="APPROVED", comment=None, who="kevin", **body):
-        payload = {"decision": decision, **body}
+        payload = {"decision": decision, "reviewed_updated_at": self.revision(pk), **body}
         if comment is not None:
             payload["comment"] = comment
         return self.clients[who].post(f"{HISTORY}{pk}/decision/", payload, format="json")
@@ -85,6 +90,74 @@ class QueueTests(ApprovalTestCase):
         self.assertEqual(self.ids(self.queue()), [106, 110, 107])
         count = self.get("kevin", DASHBOARD).json()["data"]["pending_application_count"]
         self.assertEqual(count, 3)
+
+
+class ReviewedRevisionTests(ApprovalTestCase):
+    """A decision applies only to the details the Approver actually reviewed."""
+
+    def queue_item(self, pk):
+        return next(item for item in self.queue().json()["data"]["items"] if item["id"] == pk)
+
+    def edit(self, pk, who="alice", **fields):
+        response = self.clients[who].patch(f"{HISTORY}{pk}/", fields, format="json")
+        self.assertEqual(response.status_code, 200)
+        return response
+
+    def test_the_timestamp_from_the_queue_is_accepted(self):
+        # A real edit stores microseconds; they must survive the round trip.
+        LeaveApplication.objects.filter(pk=101).update(
+            updated_at=datetime(2026, 11, 1, 1, 2, 3, 123456, tzinfo=timezone.utc)
+        )
+        reviewed = self.queue_item(101)["updated_at"]
+        self.assertIn(".123456", reviewed)
+        self.assertEqual(self.decide(101, reviewed_updated_at=reviewed).status_code, 200)
+        self.assertEqual(self.record(101).status, "APPROVED")
+
+    def test_the_same_moment_in_another_offset_is_accepted(self):
+        moment = self.record(101).updated_at.astimezone(timezone.utc).isoformat()
+        self.assertEqual(self.decide(101, reviewed_updated_at=moment).status_code, 200)
+
+    def test_a_decision_after_the_applicant_edited_is_refused(self):
+        reviewed = self.queue_item(101)["updated_at"]
+        self.edit(101, start_date="2026-11-23", end_date="2026-11-27", reason="Longer trip.")
+        edited = self.record(101)
+        for decision in ("APPROVED", "REJECTED"):
+            with self.subTest(decision=decision):
+                response = self.decide(
+                    101, decision, comment="Fine.", reviewed_updated_at=reviewed
+                )
+                self.assertCode(response, 409, "application_changed")
+                self.assertEqual(response["Cache-Control"], "no-store")
+                after = self.record(101)
+                self.assertEqual((after.status, after.approval_comment), ("PENDING", ""))
+                self.assertEqual(after.updated_at, edited.updated_at)
+                self.assertEqual((after.start_date, after.days), (date(2026, 11, 23), 5))
+
+    def test_the_latest_details_can_be_decided_after_the_refusal(self):
+        reviewed = self.queue_item(101)["updated_at"]
+        self.edit(101, reason="Longer trip.")
+        self.assertCode(self.decide(101, reviewed_updated_at=reviewed), 409, "application_changed")
+        response = self.decide(101, reviewed_updated_at=self.queue_item(101)["updated_at"])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["data"]["reason"], "Longer trip.")
+
+    def test_a_newer_timestamp_than_stored_is_refused_too(self):
+        later = self.record(101).updated_at + timedelta(seconds=1)
+        self.assertCode(
+            self.decide(101, reviewed_updated_at=later.isoformat()), 409, "application_changed"
+        )
+
+    def test_the_state_is_checked_before_the_revision(self):
+        self.assertCode(
+            self.decide(102, reviewed_updated_at="2020-01-01T00:00:00+08:00"), 409, "state_conflict"
+        )
+
+    def test_the_revision_is_checked_before_the_comment_rule(self):
+        self.assertCode(
+            self.decide(107, reviewed_updated_at="2020-01-01T00:00:00+08:00"),
+            409,
+            "application_changed",
+        )
 
 
 class DecisionTests(ApprovalTestCase):
@@ -187,13 +260,20 @@ class DecisionTests(ApprovalTestCase):
     def test_field_validation(self):
         url = f"{HISTORY}101/decision/"
         client = self.clients["kevin"]
+        revision = {"reviewed_updated_at": self.revision(101)}
         for body, field in (
-            ({}, "decision"),
-            ({"decision": "approved"}, "decision"),
-            ({"decision": "CANCELLED"}, "decision"),
-            ({"decision": None}, "decision"),
-            ({"decision": "APPROVED", "comment": None}, "comment"),
-            ({"decision": "APPROVED", "comment": "x" * 1001}, "comment"),
+            ({**revision}, "decision"),
+            ({**revision, "decision": "approved"}, "decision"),
+            ({**revision, "decision": "CANCELLED"}, "decision"),
+            ({**revision, "decision": None}, "decision"),
+            ({**revision, "decision": "APPROVED", "comment": None}, "comment"),
+            ({**revision, "decision": "APPROVED", "comment": "x" * 1001}, "comment"),
+            ({"decision": "APPROVED"}, "reviewed_updated_at"),
+            ({"decision": "APPROVED", "reviewed_updated_at": None}, "reviewed_updated_at"),
+            ({"decision": "APPROVED", "reviewed_updated_at": ""}, "reviewed_updated_at"),
+            ({"decision": "APPROVED", "reviewed_updated_at": "yesterday"}, "reviewed_updated_at"),
+            ({"decision": "APPROVED", "reviewed_updated_at": 123}, "reviewed_updated_at"),
+            ({"decision": "APPROVED", "reviewed_updated_at": True}, "reviewed_updated_at"),
         ):
             with self.subTest(body=body):
                 response = client.post(url, body, format="json")

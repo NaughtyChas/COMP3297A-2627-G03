@@ -1,9 +1,7 @@
 # Shared API contract
 
 This file is the single source of truth for the interface between the LeaveFlowSE
-frontend and backend. It lists what is already implemented (foundation, sign-in
-and account management) and what is planned (leave applications, approvals, the
-dashboard and staff leave records).
+frontend and backend. Every endpoint it describes is implemented.
 
 The [G03 Full Spec](full_spec.md) and explicit client follow-ups decide product
 behaviour. Everything below that the client did not ask for is a team convention
@@ -90,6 +88,7 @@ Each endpoint lists the ones it can return.
 | 400 | `validation_error` | Invalid fields or a business rule failed; the keys are listed per endpoint |
 | 404 | `not_found` | The requested record does not exist |
 | 409 | `state_conflict` | The requested change is no longer allowed for the record's current state |
+| 409 | `application_changed` | The application was edited after the Approver opened it |
 | 401 | `invalid_credentials` | Unknown email, wrong password or inactive account |
 | 429 | `throttled` | Login limit reached; the `Retry-After` header gives seconds |
 | 503 | `not_ready` | Health's real account-table probe failed |
@@ -99,8 +98,8 @@ Each endpoint lists the ones it can return.
 Reads and login responses must not cache private data. The successful auth,
 account and CSRF responses below send `Cache-Control: no-store`. Implemented
 error responses do not all send it, and health has no explicit cache header; this
-is a known gap, not finished behaviour. Every response from a planned endpoint,
-including errors, must send `Cache-Control: no-store`.
+is a known gap, not finished behaviour. Every response from a leave, dashboard,
+approval or staff-record endpoint, including errors, sends `Cache-Control: no-store`.
 
 ## Implemented endpoints
 
@@ -483,18 +482,25 @@ missing record returns 404 `not_found`.
 | --- | --- |
 | `decision` | Required string, `APPROVED` or `REJECTED`; no null |
 | `comment` | Optional string, trimmed, max 1000, default `""`; no null |
+| `reviewed_updated_at` | Required ISO 8601 timestamp, the `updated_at` of the record the Approver reviewed; no null |
 
 Only these fields are writable. `approval_comment` is response-only. A leave
 longer than 4 days requires a nonempty trimmed `comment` for both approval and
 rejection, and an absent or blank one fails on `comment`. Up to 4 days may use
 `""`. No date, reason or quota changes are accepted.
 
-Order of checks: access (403), then request fields (400 on `decision` or `comment`), then the record's existence (404), then its state (409), and only then the long-leave comment rule (400 on `comment`).
+Order of checks: access (403), then request fields (400 on `decision`, `comment` or `reviewed_updated_at`), then the record's existence (404), then its state (409 `state_conflict`), then its revision (409 `application_changed`), and only then the long-leave comment rule (400 on `comment`).
 
 **State guard:** The record must still be `PENDING`. Any other status, or a
 repeated decision, returns 409 `state_conflict`. After the body is parsed and
 access is checked, the state is checked before the conditional comment rule.
 Submission date rules are not reapplied at decision time.
+
+**Revision guard:** `reviewed_updated_at` must be the same moment as the record's
+current `updated_at`. Otherwise the applicant edited the record after the Approver
+opened it, and the response is 409 `application_changed` with no change. Any edit
+counts, even one that leaves the values the same. The client should reload the
+queue so the Approver can review the latest details and decide again.
 
 **Success:** 200 `{"data": LeaveWithApplicant}` with the chosen status, the
 normalized `approval_comment`, a new `updated_at` and flags specific to the
@@ -508,8 +514,10 @@ viewer. Approval keeps the reservation; rejection releases it once.
 | 403 | `permission_denied` | The user is Staff | None |
 | 404 | `not_found` | The record does not exist | None |
 | 409 | `state_conflict` | The record is no longer `PENDING`, including a repeated decision | None |
+| 409 | `application_changed` | The record was edited after the Approver opened it | None |
 | 400 | `validation_error` | `decision` is missing or invalid | `decision` |
 | 400 | `validation_error` | `comment` is null or oversized | `comment` |
+| 400 | `validation_error` | `reviewed_updated_at` is missing, null or not a timestamp | `reviewed_updated_at` |
 | 400 | `validation_error` | The leave is longer than 4 days and the comment is absent or blank | `comment` |
 
 Common errors also apply.
@@ -522,8 +530,8 @@ approval queue and the staff leave records.
 
 ## Leave data shapes
 
-These are planned team technical agreements, aligned with the #10 leave model
-(B02.1 branch). They are not client clarifications.
+These are team technical agreements, aligned with the #10 leave model. They are
+not client clarifications.
 
 ### Leave object
 
@@ -640,11 +648,10 @@ restriction.
 
 `leave.rules.reserved_days()` and `remaining_quota()` take the calendar year of the period's `start_date`, and the dashboard reads through them, so reads and writes share one implementation. Accepting the target year stays open with this explicit default, while per-calendar-year quota is already a client requirement.
 
-## Planned endpoints
+## Leave write endpoints
 
-Every endpoint in this section is planned and not yet implemented. Paths are
-relative to `/api`. Every response from them, including errors, must send
-`Cache-Control: no-store`. The JSON file linked in each section has complete
+These endpoints create, edit and cancel leave. Paths are relative to `/api`.
+Every response from them, including errors, sends `Cache-Control: no-store`. The JSON file linked in each section has complete
 example exchanges.
 
 The **Errors** tables list only what is specific to the endpoint, and common
@@ -794,7 +801,6 @@ Do not:
 - rely on button disabling;
 - silently retry failed mutations.
 
-This contract establishes the pattern, not a finished leave implementation.
 Feature tests must verify the real model with separate connections to a temporary
 file-backed database. They must cover no overspending, no competing overlaps,
 one-time restoration, conflicting decisions and rollback. A database-busy
@@ -863,16 +869,24 @@ are:
   is the approval queue and decision; 6 is staff leave records by date. Later
   client clarifications override earlier text.
 - Implemented code: `core/errors.py`, `core/transactions.py`,
-  `accounts/permissions.py`, the `accounts` serializers and views, and
-  `config/urls.py`.
-- Leave model and rules: the B02.1 branch (`feature/B02.1-leave-storage-rules`),
-  with its model, rules, serializer and tests. These are not an implemented leave
-  API.
+  `accounts/permissions.py`, the `accounts` and `leave` apps, and `config/urls.py`.
 - [Examples and fixed demo world](../contract/README.md)
 - [Session authentication](https://www.django-rest-framework.org/api-guide/authentication/#sessionauthentication)
 - [SQLite transactions](https://docs.djangoproject.com/en/5.2/ref/databases/#transactions-behavior)
 
 ## Changelog
+
+### 2026-11-09 (decision revision check)
+
+Breaking request change. `POST /leave-applications/{id}/decision/` now requires
+`reviewed_updated_at` and can return 409 `application_changed`, so an Approver
+cannot decide on details the applicant edited after the queue loaded. The frontend
+caller changes in the same PR. Affects #15, #30.
+
+### 2026-11-09
+
+Clarification only. Every endpoint is implemented, so the contract no longer
+calls any of them planned. No request or response shape changed. Affects #32.
 
 ### 2026-11-03 (signed-out logout example)
 

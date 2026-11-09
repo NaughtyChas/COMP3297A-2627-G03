@@ -10,8 +10,8 @@ export class DecisionInputError extends Error {
   }
 }
 
-export async function submitDecision({ id, days }, decision, comment = '', request = apiRequest) {
-  if (!Number.isSafeInteger(id) || id < 1 || !Number.isSafeInteger(days) || days < 1) {
+export async function submitDecision({ id, days, updated_at: reviewedUpdatedAt }, decision, comment = '', request = apiRequest) {
+  if (!Number.isSafeInteger(id) || id < 1 || !Number.isSafeInteger(days) || days < 1 || !reviewedUpdatedAt) {
     throw new DecisionInputError('Refresh the queue before deciding on this application.')
   }
   if (decision !== 'APPROVED' && decision !== 'REJECTED') {
@@ -28,6 +28,6 @@ export async function submitDecision({ id, days }, decision, comment = '', reque
 
   return request(`/leave-applications/${id}/decision/`, {
     method: 'POST',
-    body: { decision, comment: trimmedComment },
+    body: { decision, comment: trimmedComment, reviewed_updated_at: reviewedUpdatedAt },
   })
 }

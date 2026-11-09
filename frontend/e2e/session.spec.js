@@ -26,6 +26,8 @@ async function mockAuth(page) {
         ...(state.user?.role === 'APPROVER' ? { pending_application_count: 3 } : {}),
       } } })
     }
+    if (path === '/api/leave-applications/') return route.fulfill({ json: { data: { items: [] } } })
+    if (path === '/api/approvals/') return route.fulfill({ json: { data: { items: [] } } })
     if (!path.startsWith('/api/auth/')) return route.continue()
     state.calls.push({ path, method: request.method(), csrf: request.headers()['x-csrftoken'] })
     if (path === '/api/auth/me/') {

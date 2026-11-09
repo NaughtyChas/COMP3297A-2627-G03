@@ -4,7 +4,7 @@ leave record (#17), and the Approver's staff records by date (#18)
 
 Access: any signed-in user sees only their own figures and records, including
 the Approver. Other people's records are never sent for the browser to filter.
-Every response from these planned endpoints, errors included, is `no-store`.
+Every response from these endpoints, errors included, is `no-store`.
 """
 
 from django.shortcuts import get_object_or_404

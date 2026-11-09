@@ -1,100 +1,112 @@
-import { Button, Card } from '@heroui/react'
+import { Button } from '@heroui/react'
 
-import { PageHeader } from '../../components'
+import { PageHeader, SkeletonRows, UserAvatar } from '../../components'
+import { formatDate, ROLE_LABELS } from '../../lib/leaveFormat'
 import './accounts.css'
 
-const fields = [
-  ['name', 'Full name'], ['email', 'Email address'], ['birthday', 'Birthday'],
-  ['staff_id', 'Staff ID'], ['department', 'Department'], ['year_joined', 'Year joined'],
+export const displayValue = value => value === undefined || value === null || value === '' ? 'Not available' : value
+
+const detailFields = [
+  ['email', 'Email address'], ['birthday', 'Birthday'], ['staff_id', 'Staff ID'],
+  ['department', 'Department'], ['year_joined', 'Year joined'], ['role', 'Role'],
 ]
-const roleLabels = { STAFF: 'Staff', APPROVER: 'Approver' }
-const displayValue = value => value === undefined || value === null || value === '' ? 'Not available' : value
+
+/** Read-only details of one account, shown in the drawer. Never shows password data. */
+export function AccountDetails({ account }) {
+  return (
+    <dl className="ac-details">
+      {detailFields.map(([key, label]) => (
+        <div key={key}>
+          <dt>{label}</dt>
+          <dd>{key === 'birthday' && account.birthday
+            ? <time dateTime={account.birthday}>{formatDate(account.birthday)}</time>
+            : key === 'role' ? ROLE_LABELS[account.role] ?? 'Account'
+              : displayValue(account[key])}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function AccountRow({ account, viewer, onSelect }) {
+  return (
+    <tr>
+      <th scope="row">
+        <button type="button" className="ac-row__open" aria-haspopup="dialog" onClick={() => onSelect?.(account.id)}>
+          <UserAvatar id={account.id} name={account.name} size={32} />
+          <span className="ac-row__who">
+            <strong>{displayValue(account.name)}{account.id === viewer.id && <span className="lf-you">You</span>}</strong>
+            <small>{displayValue(account.email)}</small>
+          </span>
+        </button>
+      </th>
+      <td data-label="Staff ID">{displayValue(account.staff_id)}</td>
+      <td data-label="Department">{displayValue(account.department)}</td>
+      <td data-label="Joined">{displayValue(account.year_joined)}</td>
+      <td data-label="Role"><span className="ac-role" data-role={account.role}>{ROLE_LABELS[account.role] ?? 'Account'}</span></td>
+    </tr>
+  )
+}
 
 /** Display only: the owner supplies identity, data, selection and request state. */
 export default function AccountsPage({
-  viewer, accounts = [], selectedId = null, onSelect, isPending = false, error, onRetry,
+  viewer, accounts = [], onSelect, isPending = false, error, onRetry, actions, notice,
 }) {
   // Never render supplied private data when identity or permission is absent.
   const signedOut = !viewer || error?.code === 'not_authenticated'
   const forbidden = viewer?.role !== 'APPROVER' || error?.code === 'permission_denied'
-  const selected = accounts.find(account => account.id === selectedId)
   let content
 
   if (signedOut || forbidden) {
-    content = <Card className="accounts-state"><Card.Content>
+    content = <div className="ac-card ac-state">
       <div role="alert">
         <h2>{signedOut ? 'Sign in to view accounts' : 'Account management is for the Approver'}</h2>
-        <p>{signedOut ? 'Your session may have ended. Please sign in again.' : 'You can view your own details on My profile.'}</p>
+        <p>{signedOut ? 'Your session may have ended. Please sign in again.' : 'You can view your own details on your Profile.'}</p>
       </div>
-    </Card.Content></Card>
+    </div>
   } else if (isPending) {
-    content = <Card className="accounts-state"><Card.Content>
-      <p role="status">Loading accounts…</p>
-    </Card.Content></Card>
+    content = <div className="ac-card" role="status" aria-label="Loading accounts"><SkeletonRows rows={5} /></div>
   } else if (error) {
-    content = <Card className="accounts-state"><Card.Content>
+    content = <div className="ac-card ac-state">
       <div role="alert"><h2>Accounts could not be loaded</h2><p>Please try again.</p></div>
       {onRetry && <Button variant="secondary" onPress={onRetry}>Try again</Button>}
-    </Card.Content></Card>
+    </div>
   } else if (!accounts.length) {
-    content = <Card className="accounts-state"><Card.Content>
+    content = <div className="ac-card ac-state">
       <h2>No accounts to display</h2><p role="status">No accounts were returned.</p>
-    </Card.Content></Card>
+    </div>
   } else {
-    content = <div className="accounts-layout">
-      <Card className="accounts-list-card">
-        <Card.Header>
-          <h2 id="accounts-list-title">Accounts <span className="accounts-count">{accounts.length}</span></h2>
-          <Card.Description>Select an account to view its details.</Card.Description>
-        </Card.Header>
-        <Card.Content>
-          <ul className="accounts-list" aria-labelledby="accounts-list-title">
-            {accounts.map(account => <li key={account.id}>
-              <button
-                type="button"
-                className="accounts-select"
-                aria-pressed={account.id === selected?.id}
-                aria-controls="account-details"
-                onClick={() => onSelect?.(account.id)}
-              >
-                <span className="accounts-name">{displayValue(account.name)}{account.id === viewer.id && <span className="accounts-you">You</span>}</span>
-                <span className="accounts-meta">{displayValue(account.staff_id)} · {displayValue(account.department)}</span>
-                <span className="accounts-email">{displayValue(account.email)}</span>
-              </button>
-            </li>)}
-          </ul>
-        </Card.Content>
-      </Card>
-      <Card className="accounts-details-card" id="account-details">
-        {selected ? <>
-          <Card.Header>
-            <p className="accounts-role">{roleLabels[selected.role] || 'Account'}{selected.id === viewer.id ? ' · Your account' : ''}</p>
-            <h2>{displayValue(selected.name)}</h2>
-            <Card.Description>Personal information</Card.Description>
-          </Card.Header>
-          <Card.Content>
-            <dl className="accounts-fields">
-              {fields.map(([key, label]) => <div key={key}>
-                <dt>{label}</dt>
-                <dd>{key === 'birthday' && selected.birthday
-                  ? <time dateTime={selected.birthday}>{selected.birthday}</time>
-                  : displayValue(selected[key])}</dd>
-              </div>)}
-            </dl>
-          </Card.Content>
-        </> : <Card.Content className="accounts-selection-prompt">
-          <h2>Select an account</h2><p>Choose an account from the list to view its personal information.</p>
-        </Card.Content>}
-      </Card>
-      <p className="accounts-announcement" role="status" aria-atomic="true">
-        {selected ? `Showing details for ${displayValue(selected.name)}.` : 'No account selected.'}
-      </p>
+    content = <div className="ac-card">
+      <table className="ac-table">
+        <caption className="sr-only">Accounts</caption>
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Staff ID</th>
+            <th scope="col">Department</th>
+            <th scope="col">Joined</th>
+            <th scope="col">Role</th>
+          </tr>
+        </thead>
+        <tbody>
+          {accounts.map(account => (
+            <AccountRow key={account.id} account={account} viewer={viewer} onSelect={onSelect} />
+          ))}
+        </tbody>
+      </table>
     </div>
   }
 
-  return <section className="accounts-page" aria-label="Account management" aria-busy={isPending}>
-    <p className="lf-caption accounts-eyebrow">PEOPLE</p>
-    <PageHeader title="Account management" description="View the staff accounts in your workspace." />
-    {content}
-  </section>
+  const canList = !signedOut && !forbidden && !isPending && !error
+  return (
+    <section className="ac-page" aria-label="Account management" aria-busy={isPending}>
+      <PageHeader
+        title="Accounts"
+        description={canList ? `${accounts.length} ${accounts.length === 1 ? 'account' : 'accounts'}` : undefined}
+        actions={actions}
+      />
+      {notice}
+      {content}
+    </section>
+  )
 }

@@ -7,7 +7,7 @@
     "#7"
   ],
   "access": "public",
-  "note": "These shared error examples apply across every endpoint when the stated condition is relevant. The wildcards are catalogue markers, not literal HTTP requests. Protocol checks apply where the endpoint processes the method, response type or request body; CSRF applies to writes. The common handlers are implemented. Planned endpoints must also return Cache-Control: no-store on these errors; implemented error responses do not currently guarantee that header. Endpoint errors lists contain only endpoint-specific errors, plus the retained login/logout CSRF cases. The access value here does not override the permissions of the chosen endpoint.",
+  "note": "These shared error examples apply across every endpoint when the stated condition is relevant. The wildcards are catalogue markers, not literal HTTP requests. Protocol checks apply where the endpoint processes the method, response type or request body; CSRF applies to writes. The common handlers are implemented. Leave, dashboard, approval and staff-record endpoints return Cache-Control: no-store on these errors; other error responses do not currently guarantee that header. Endpoint errors lists contain only endpoint-specific errors, plus the retained login/logout CSRF cases. The access value here does not override the permissions of the chosen endpoint.",
   "errors": [
     {
       "status": 405,

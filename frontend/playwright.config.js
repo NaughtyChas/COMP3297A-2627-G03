@@ -17,10 +17,10 @@ const backendURL = process.env.E2E_BACKEND_URL || (target === 'source'
   ? `${baseURL}/api/health/` : 'http://127.0.0.1:8000/api/health/')
 const timeout = Number(process.env.E2E_STARTUP_TIMEOUT_MS || 60_000)
 const backendCommand = process.env.E2E_BACKEND_COMMAND || (target === 'source'
-  ? 'uv run --no-dev waitress-serve --listen=127.0.0.1:8010 config.wsgi:application'
+  ? 'uv run ../leaveflow.py start --port 8010'
   : 'uv run python manage.py runserver 127.0.0.1:8000 --noreload')
 
-// The source target uses files prepared by the README deployment commands.
+// The source target uses files prepared by `uv run leaveflow.py setup`.
 // External targets, such as Compose, own their server lifecycle.
 // Never reuse an unrelated server: readiness must belong to this run.
 // Shell redirection preserves logs on Windows and POSIX, even at startup failure.

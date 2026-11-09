@@ -3,7 +3,9 @@ import { Navigate } from 'react-router'
 
 import AppShell from '../../app/AppShell'
 import { visibleScreens } from '../../app/navigation'
+import { ScreenHiddenContext } from '../../components'
 import { DashboardSummary } from '../dashboard/DashboardSummary'
+import { useDashboardQuery } from '../dashboard/dashboardQuery'
 import ProfilePage from '../profile/ProfilePage'
 import EditRequestPage from '../requests/EditRequestPage'
 import LeaveHistoryActions from '../requests/LeaveHistoryActions'
@@ -39,6 +41,8 @@ export function SessionSignIn() {
 
 export function AuthenticatedLayout({ children }) {
   const { user, isSigningOut, error, signOut, notice, paths } = useSession()
+  // The sidebar's Approvals badge. It shares the Overview's query, so a decision updates both.
+  const dashboard = useDashboardQuery(user, { enabled: user?.role === 'APPROVER' })
   if (isSigningOut || user === undefined) return <SessionStatus />
   if (!user) return error ? <SessionStatus /> : <Navigate to={paths.signIn} replace />
   const navigation = visibleScreens(user).map(screen => ({
@@ -50,23 +54,31 @@ export function AuthenticatedLayout({ children }) {
       {/* Routine rechecks keep this mounted. A failed one hides it, with its
           state intact, until a retry succeeds. A new id or role remounts it. */}
       <div key={`${user.id}:${user.role}`} hidden={!!error} inert={!!error}>
-        <AppShell
-          user={user}
-          navigation={navigation}
-          onSignOut={signOut}
-        >
-          {notice && <p className="session-notice" role="status">{notice}</p>}
-          {children}
-        </AppShell>
+        <ScreenHiddenContext value={Boolean(error)}>
+          <AppShell
+            user={user}
+            navigation={navigation}
+            onSignOut={signOut}
+            badges={{ approvals: dashboard.data?.pending_application_count }}
+          >
+            {notice && <p className="session-notice" role="status">{notice}</p>}
+            {children}
+          </AppShell>
+        </ScreenHiddenContext>
       </div>
       {error && <SessionStatus />}
     </>
   )
 }
 
+function ProfileWithBalance({ user }) {
+  const dashboard = useDashboardQuery(user)
+  return <ProfilePage user={user} summary={dashboard.data} />
+}
+
 export function SessionProfile() {
   const { user } = useSession()
-  return <AuthenticatedLayout><ProfilePage user={user} /></AuthenticatedLayout>
+  return <AuthenticatedLayout><ProfileWithBalance user={user} /></AuthenticatedLayout>
 }
 
 export function SessionDashboard() {

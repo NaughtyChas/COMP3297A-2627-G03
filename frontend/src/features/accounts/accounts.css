@@ -1,229 +1,283 @@
-/* Account management screens. Tokens come from styles.css. */
-/* Layer order: Tailwind's, plus "screens" for shell and screen CSS. It sits above HeroUI's
-   components (so these rules win ties with .button, .card) and below utilities (so className
-   utilities still win). Repeated in every file because this one can load before styles.css. */
+/* Accounts table and drawer form. Tokens come from styles.css. */
 @layer theme, base, components, screens, utilities;
 @layer screens {
-  .accounts-page {
-    max-width: 1120px;
+  .ac-page {
+    container-type: inline-size;
+    color: var(--text);
   }
-  .accounts-eyebrow {
-    margin: 0 0 6px;
+  .ac-notice {
+    margin: 0 0 14px;
+    padding: 9px 14px;
+    border-radius: var(--radius-row);
+    background: var(--sunken);
+    font-size: 14px;
   }
-  .accounts-page h2,
-  .accounts-create h2 {
-    margin: 0;
+  .ac-card {
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+  .ac-state {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 22px;
+  }
+  .ac-state h2 {
+    margin: 0 0 2px;
     font-size: 16px;
     font-weight: 600;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
   }
-  .accounts-page p {
-    overflow-wrap: anywhere;
-  }
-  .accounts-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-    gap: 16px;
-    align-items: start;
-  }
-  .accounts-list-card,
-  .accounts-details-card,
-  .accounts-state {
-    gap: 12px;
-    min-width: 0;
-    padding: 20px;
-  }
-  .accounts-state h2 {
+  .ac-state p {
     margin: 0;
-  }
-  .accounts-state p,
-  .accounts-selection-prompt p {
-    margin: 6px 0 16px;
     color: var(--muted);
-    font-size: 14px;
-    line-height: 1.6;
-  }
-  .accounts-state .card__content > p:last-child,
-  .accounts-selection-prompt p:last-child {
-    margin-bottom: 0;
-  }
-  .accounts-state [role='alert'] p {
-    margin-bottom: 16px;
-  }
-  .accounts-count {
-    margin-left: 8px;
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: 400;
   }
 
-  /* Account list: one row-button per account, selection shown by tint and a left bar */
-  .accounts-list {
-    display: grid;
-    gap: 8px;
-    margin: 4px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .accounts-select {
-    display: grid;
-    gap: 4px;
+  .ac-table {
     width: 100%;
-    padding: 12px 14px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-row);
-    background: transparent;
-    color: var(--text);
-    font: inherit;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .ac-table thead th:nth-child(2) {
+    width: 120px;
+  }
+  .ac-table thead th:nth-child(3) {
+    width: 180px;
+  }
+  .ac-table thead th:nth-child(4) {
+    width: 92px;
+  }
+  .ac-table thead th:nth-child(5) {
+    width: 116px;
+  }
+  .ac-table thead th {
+    padding: 9px 18px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    text-align: left;
+    white-space: nowrap;
+  }
+  .ac-table td,
+  .ac-table tbody th {
+    padding: 0 18px;
+    font-weight: 400;
+    text-align: left;
+  }
+  .ac-table td {
+    color: var(--muted);
+  }
+  .ac-table tbody tr + tr > * {
+    border-top: 1px solid var(--line);
+  }
+  .ac-table tbody th {
+    padding: 0;
+  }
+  .ac-row__open {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 18px;
+    color: inherit;
     text-align: left;
     cursor: pointer;
-    transition:
-      background-color 150ms ease-out,
-      border-color 150ms ease-out;
+    border-radius: 0;
+  }
+  .ac-row__open:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
   }
   @media (hover: hover) {
-    .accounts-select:hover {
+    .ac-table tbody tr:hover > * {
       background: var(--hover);
     }
   }
-  .accounts-select[aria-pressed='true'] {
-    border-color: var(--ink);
-    background: var(--brand-soft);
-    box-shadow: inset 3px 0 var(--ink);
+  .ac-row__who {
+    min-width: 0;
   }
-  .accounts-select:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .accounts-name {
+  .ac-row__who strong {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-  .accounts-you {
-    padding: 1px 7px;
-    border-radius: var(--radius-chip);
-    background: var(--brand-soft);
-    color: var(--ink);
-    font-size: 11px;
+    gap: 2px 8px;
     font-weight: 600;
   }
-  .accounts-select[aria-pressed='true'] .accounts-you {
-    background: var(--panel);
-  }
-  .accounts-meta,
-  .accounts-email {
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-  }
-
-  /* Details and the create / edit form share the two-column field grid */
-  .accounts-role {
-    margin: 0 0 4px;
-    color: var(--muted);
-    font-size: 12px;
-  }
-  .accounts-fields {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px 20px;
-    margin: 12px 0 0;
-  }
-  .accounts-fields dt {
-    margin-bottom: 4px;
-    color: var(--muted);
+  .ac-row__who small {
+    display: block;
     font-size: 13px;
-  }
-  .accounts-fields dd {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 500;
+    color: var(--muted);
     overflow-wrap: anywhere;
   }
-  .accounts-selection-prompt {
-    padding: 8px 0;
-  }
-  .accounts-announcement {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .ac-role {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: var(--radius-chip);
+    background: var(--sunken);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 550;
     white-space: nowrap;
   }
+  .ac-role[data-role='APPROVER'] {
+    background: var(--brand-soft);
+    color: var(--ink);
+  }
 
-  .accounts-create-toolbar {
+  @container (max-width: 680px) {
+    .ac-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .ac-table,
+    .ac-table tbody,
+    .ac-table tr,
+    .ac-table td,
+    .ac-table tbody th {
+      display: block;
+    }
+    .ac-table tbody tr {
+      padding-bottom: 10px;
+    }
+    .ac-table tbody tr + tr {
+      border-top: 1px solid var(--line);
+    }
+    .ac-table tbody tr + tr > * {
+      border-top: 0;
+    }
+    .ac-table td {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 3px 18px 3px 62px;
+      font-size: 13px;
+    }
+    .ac-table td::before {
+      content: attr(data-label);
+      color: var(--muted);
+    }
+    .ac-table td:not(:empty) {
+      color: var(--text);
+    }
+  }
+
+  /* ---- Drawer ---- */
+  .ac-drawer__who {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 0 0 16px;
+    grid-column: 1;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
   }
-  .accounts-create {
-    max-width: 720px;
-  }
-  .accounts-create-form {
-    display: grid;
-    gap: 20px;
-  }
-  .accounts-create-form .accounts-fields {
-    margin-top: 0;
-    gap: 16px 20px;
-  }
-  .accounts-create-form [role='alert'] {
+  .ac-details {
     margin: 0;
-    padding: 10px 12px;
-    border-radius: var(--radius-btn);
+  }
+  .ac-details > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .ac-details > div:last-child {
+    border-bottom: 0;
+  }
+  .ac-details dt {
+    flex: none;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .ac-details dd {
+    margin: 0;
+    font-weight: 500;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .ac-form {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 0;
+    min-height: 0;
+    height: 100%;
+  }
+  .ac-form__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 20px 12px;
+  }
+  .ac-form__title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    overflow-wrap: anywhere;
+  }
+  .ac-form__head p {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .ac-form__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+    padding: 6px 20px 20px;
+    overflow-y: auto;
+  }
+  .ac-form__feedback {
+    margin: 0;
+    padding: 9px 12px;
+    border-radius: var(--radius-row);
     background: var(--bad-soft);
     color: var(--bad-text);
     font-size: 13px;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
+    font-weight: 500;
   }
-  .accounts-create-form [role='alert']:focus-visible {
-    outline: 2px solid var(--bad);
-    outline-offset: 2px;
+  .ac-form__feedback:focus {
+    outline: none;
   }
-  .accounts-create-form [role='status'] {
+  .ac-form__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .ac-form__fields > * {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .ac-form__fields input {
+    width: 100%;
+  }
+  .ac-form__fields > [data-field='name'],
+  .ac-form__fields > [data-field='email'],
+  .ac-form__fields > [data-field='department'],
+  .ac-form__fields > [data-field='password'] {
+    grid-column: 1 / -1;
+  }
+  .ac-form__locked {
     margin: 0;
     color: var(--muted);
     font-size: 13px;
   }
-  .accounts-field-feedback:empty {
-    display: none;
-  }
-  .accounts-field-feedback {
-    margin-top: 4px;
-    font-size: 13px;
-  }
-  .accounts-create-actions {
+  .ac-form__actions {
     display: flex;
-    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 8px;
-  }
-
-  @media (max-width: 1050px) {
-    .accounts-layout {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  @media (max-width: 640px) {
-    .accounts-fields {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  @media (max-width: 440px) {
-    .accounts-list-card,
-    .accounts-details-card,
-    .accounts-state {
-      padding: 16px;
-    }
   }
 }

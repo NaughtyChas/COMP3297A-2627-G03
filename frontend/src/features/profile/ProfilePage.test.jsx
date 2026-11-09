@@ -23,7 +23,7 @@ describe('personal profile display', () => {
     for (const value of ['Example Staff', 'staff@example.com', 'S003', 'Operations', '2024']) {
       expect(html).toContain(value)
     }
-    expect(html).toContain('<time dateTime="1998-03-04">1998-03-04</time>')
+    expect(html).toContain('<time dateTime="1998-03-04">4 Mar 1998</time>')
     expect(html).not.toMatch(/<input|<textarea|<select|never-display-this/)
   })
 

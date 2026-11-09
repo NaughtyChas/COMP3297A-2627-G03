@@ -1,129 +1,171 @@
-import { Button, Card, Skeleton } from '@heroui/react'
+import { Button, Skeleton } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 
-import { ApiError, apiRequest } from '../../api/client'
 import { queryKeys } from '../../api/query'
-import { PageHeader } from '../../components'
+import { Meter } from '../../components'
+import { businessToday } from '../../lib/businessDate'
+import { formatPeriod, leaveLabel } from '../../lib/leaveFormat'
+import { loadApprovalQueue } from '../approvals/approvalsApi'
+import { fetchLeaveHistory } from '../requests/historyQuery'
+import ComingUpTile, { upcomingLeave } from './ComingUpTile'
+import { RecentLeaveView } from './RecentLeave'
+import ReviewTile from './ReviewTile'
+import { useDashboardQuery } from './dashboardQuery'
 import './dashboard.css'
 
-const personalItems = [
-  { key: 'annual_leave_quota', label: 'Annual leave quota', detail: 'Your yearly allowance', tone: 'annual' },
-  { key: 'annual_leave_balance', label: 'Annual leave remaining', detail: 'After pending and approved requests', tone: 'remaining' },
-  { key: 'sick_days_taken', label: 'Sick days taken', detail: 'Approved days through today; future days excluded', tone: 'sick' },
-]
-
-const pendingItem = {
-  key: 'pending_application_count',
-  label: 'Pending applications',
-  detail: 'Across all staff, including your own requests',
-  tone: 'pending',
+/** Days still pending in this year, taken from the requests the balance already counts. */
+function pendingAnnualDays(history, year) {
+  return (history ?? [])
+    .filter(item => item.type === 'ANNUAL' && item.status === 'PENDING' && Number(item.start_date.slice(0, 4)) === year)
+    .reduce((total, item) => total + item.days, 0)
 }
 
-/** Reject incomplete responses instead of presenting missing figures as real totals. */
-export function validateDashboard(data, role) {
-  const fields = [...personalItems, ...(role === 'APPROVER' ? [pendingItem] : [])]
-  const valid = data && typeof data === 'object' && !Array.isArray(data)
-    && typeof data.business_date === 'string'
-    && /^\d{4}-\d{2}-\d{2}$/.test(data.business_date)
-    && Number.isInteger(data.year)
-    && Number(data.business_date.slice(0, 4)) === data.year
-    && fields.every(({ key }) => Number.isSafeInteger(data[key]) && data[key] >= 0)
+function Figure({ value, unit }) {
+  return (
+    <p className="ov-figure">
+      {/* The key replays a short roll when a refresh brings a new figure. */}
+      <span className="ov-figure__value lf-roll" key={value}>{value}</span>
+      <span className="ov-figure__unit">{unit}</span>
+    </p>
+  )
+}
 
-  if (!valid) {
-    throw new ApiError(0, 'invalid_response', 'The service returned an unexpected leave summary.')
+function AnnualTile({ data, history }) {
+  const { annual_leave_quota: quota, annual_leave_balance: balance, year } = data
+  const reserved = Math.max(quota - balance, 0)
+  // The server's balance is the truth. Pending days only split what it has already reserved,
+  // and until the history has loaded that split is unknown.
+  const pending = history ? Math.min(pendingAnnualDays(history, year), reserved) : 0
+  const approved = reserved - pending
+  return (
+    <section className="ov-tile ov-tile--annual" aria-labelledby="ov-annual-title">
+      <header className="ov-tile__head">
+        <h2 id="ov-annual-title">Annual leave</h2>
+        <span className="ov-tile__meta">{year}</span>
+      </header>
+      <Figure value={balance} unit={`of ${quota} days left`} />
+      <Meter total={quota} tone="annual" parts={[{ kind: 'used', value: approved }, { kind: 'pending', value: pending }]} />
+      <ul className="ov-legend">
+        {history ? <>
+          <li data-kind="used">{approved} approved</li>
+          <li data-kind="pending">{pending} pending</li>
+        </> : <li data-kind="used">{reserved} approved or pending</li>}
+        <li data-kind="empty">{balance} left</li>
+      </ul>
+    </section>
+  )
+}
+
+function SickTile({ data, quota }) {
+  const taken = data.sick_days_taken
+  const hasQuota = Number.isSafeInteger(quota)
+  return (
+    <section className="ov-tile ov-tile--sick" aria-labelledby="ov-sick-title">
+      <header className="ov-tile__head">
+        <h2 id="ov-sick-title">Sick leave</h2>
+        <span className="ov-tile__meta">{data.year}</span>
+      </header>
+      <Figure value={taken} unit={hasQuota ? `of ${quota} days taken` : `${taken === 1 ? 'day' : 'days'} taken`} />
+      {hasQuota && <Meter total={quota} tone="sick" parts={[{ kind: 'used', value: taken }]} />}
+      <p className="ov-tile__note">Approved days through today. Future days are not counted.</p>
+    </section>
+  )
+}
+
+function SummaryLoading({ isApprover }) {
+  return (
+    <div className="ov-summary-loading" role="status" aria-label="Loading leave summary" data-approver={isApprover}>
+      {['annual', 'sick'].map(key => (
+        <div className="ov-tile" key={key} aria-hidden="true">
+          <Skeleton className="h-4 w-24 rounded-md" />
+          <Skeleton className="h-10 w-32 rounded-lg" />
+          <Skeleton className="h-2 w-full rounded-full" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function SummaryError({ onRetry }) {
+  return (
+    <div className="ov-tile ov-tile--error">
+      <div role="alert">
+        <h2>Leave summary unavailable</h2>
+        <p>We could not load your current figures. Please try again.</p>
+      </div>
+      <Button variant="secondary" onPress={onRetry}>Try again</Button>
+    </div>
+  )
+}
+
+/** One line that says what matters first: decisions for the Approver, next leave for Staff. */
+function headline({ isApprover, pendingCount, next }) {
+  if (isApprover && pendingCount != null) {
+    if (pendingCount === 0) return 'No requests need your decision.'
+    return `${pendingCount} ${pendingCount === 1 ? 'request needs' : 'requests need'} your decision.`
   }
-  return data
+  if (next) return `Your next leave: ${leaveLabel(next.type).toLowerCase()}, ${formatPeriod(next)}.`
+  return 'Your leave at a glance.'
 }
 
-/** The API owns the totals; the signed-in ID scopes the browser cache. */
 export function DashboardSummary({ user }) {
-  const dashboard = useQuery({
-    queryKey: queryKeys.dashboard(user?.id),
-    queryFn: async ({ signal }) => validateDashboard(
-      await apiRequest('/dashboard/', { signal }), user.role,
-    ),
+  const dashboard = useDashboardQuery(user)
+  const history = useQuery({
+    queryKey: queryKeys.leaveHistory(user?.id),
+    queryFn: fetchLeaveHistory,
     enabled: user?.id != null,
   })
-
-  return <DashboardSummaryView user={user} dashboard={dashboard} />
+  const queue = useQuery({
+    queryKey: queryKeys.approvals(user?.id),
+    queryFn: ({ signal }) => loadApprovalQueue(signal),
+    enabled: user?.role === 'APPROVER',
+  })
+  return <DashboardSummaryView user={user} dashboard={dashboard} history={history} queue={queue} />
 }
 
-export function DashboardSummaryView({ user, dashboard }) {
+export function DashboardSummaryView({ user, dashboard, history, queue }) {
   if (user?.id == null) return null
 
-  const items = user.role === 'APPROVER' ? [...personalItems, pendingItem] : personalItems
-  let content
+  const isApprover = user.role === 'APPROVER'
+  const today = dashboard.data?.business_date ?? businessToday()
+  const refreshing = dashboard.isFetching || history.isFetching || Boolean(isApprover && queue?.isFetching)
+  const next = upcomingLeave(history.data, today)[0]
+  const pendingCount = dashboard.data?.pending_application_count ?? queue?.data?.length
 
-  if (dashboard.isPending) {
-    content = (
-      <div className="dashboard-grid" role="status" aria-label="Loading leave summary">
-        {items.map(({ key }) => (
-          <Card className="dashboard-card" key={key} aria-hidden="true">
-            <Card.Content className="dashboard-card-content">
-              <Skeleton className="dashboard-skeleton-label" />
-              <Skeleton className="dashboard-skeleton-value" />
-              <Skeleton className="dashboard-skeleton-detail" />
-            </Card.Content>
-          </Card>
-        ))}
-      </div>
-    )
-  } else if (dashboard.isError) {
-    content = (
-      <Card className="dashboard-state">
-        <Card.Content>
-          <div role="alert">
-            <h3>Leave summary unavailable</h3>
-            <p>We could not load your current figures. Please try again.</p>
-          </div>
-          <Button variant="secondary" onPress={() => dashboard.refetch()}>Try again</Button>
-        </Card.Content>
-      </Card>
-    )
-  } else {
-    content = (
-      <>
-        <p className="dashboard-period">
-          <span>{dashboard.data.year} summary</span>
-          <span>As of <time dateTime={dashboard.data.business_date}>{dashboard.data.business_date}</time></span>
-        </p>
-        <div className="dashboard-grid">
-          {items.map(({ key, label, detail, tone }) => (
-            <Card className="dashboard-card" data-tone={tone} key={key}>
-              <Card.Content className="dashboard-card-content">
-                <h3>{label}</h3>
-                <p className="dashboard-value">
-                  <span>{dashboard.data[key]}</span>
-                  <span className="dashboard-unit">{key === 'pending_application_count' ? 'requests' : 'days'}</span>
-                </p>
-                <p className="dashboard-detail">{detail}</p>
-              </Card.Content>
-            </Card>
-          ))}
-        </div>
-      </>
-    )
+  function refresh() {
+    dashboard.refetch()
+    history.refetch()
+    if (isApprover) queue?.refetch()
   }
 
   return (
-    <section className="dashboard-page" aria-label="Overview" aria-busy={dashboard.isFetching}>
-      <PageHeader title="Overview" description="Your leave at a glance." />
-      <section aria-labelledby="dashboard-summary-title">
-        <div className="dashboard-toolbar">
-          <h2 className="dashboard-heading" id="dashboard-summary-title">Leave summary</h2>
-          <div className="dashboard-refresh">
-            {dashboard.isFetching && !dashboard.isPending && (
-              <span role="status" className="dashboard-refresh-status">Updating…</span>
-            )}
-            {!dashboard.isPending && !dashboard.isError && (
-              <Button size="sm" variant="secondary" isDisabled={dashboard.isFetching} onPress={() => dashboard.refetch()}>
-                Refresh
-              </Button>
-            )}
-          </div>
+    <section className="ov" aria-label="Overview" aria-busy={refreshing}>
+      <header className="ov-head">
+        <div>
+          <h1 className="lf-title">Overview</h1>
+          <p className="ov-head__line" data-attention={isApprover && pendingCount > 0}>
+            {headline({ isApprover, pendingCount, next })}
+          </p>
         </div>
-        {content}
-      </section>
+        <div className="ov-refresh">
+          {refreshing && !dashboard.isPending && <span role="status">Updating…</span>}
+          {!dashboard.isPending && !dashboard.isError && (
+            <Button size="sm" variant="secondary" isDisabled={refreshing} onPress={refresh}>Refresh</Button>
+          )}
+        </div>
+      </header>
+
+      <div className="ov-grid" data-role={isApprover ? 'approver' : 'staff'}>
+        {isApprover && <ReviewTile queue={queue} today={today} />}
+        {dashboard.isPending ? <SummaryLoading isApprover={isApprover} />
+          : dashboard.isError ? <SummaryError onRetry={() => dashboard.refetch()} />
+            : <>
+              <AnnualTile data={dashboard.data} history={history.data} />
+              <SickTile data={dashboard.data} quota={user.sick_leave_quota} />
+            </>}
+        <RecentLeaveView history={history} />
+        <ComingUpTile history={history} today={today} />
+      </div>
     </section>
   )
 }

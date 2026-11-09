@@ -23,14 +23,6 @@ const SessionPreview = import.meta.env.DEV
   ? lazy(() => import('./features/auth/SessionPreview'))
   : null
 
-const AccountsPreview = import.meta.env.DEV
-  ? lazy(() => import('./features/accounts/AccountsPreview'))
-  : null
-
-const ApprovalPreview = import.meta.env.DEV
-  ? lazy(() => import('./features/approvals/ApprovalPreview'))
-  : null
-
 const ComponentsPreview = import.meta.env.DEV
   ? lazy(() => import('./components/ComponentsPreview'))
   : null
@@ -76,14 +68,6 @@ export default function App() {
         <Route path="/" element={<Navigate to={homePath()} replace />} />
         {import.meta.env.BASE_URL !== '/' && (
           <Route path={`${import.meta.env.BASE_URL}*`} element={<BuildBaseRedirect />} />
-        )}
-        {ApprovalPreview && <Route path={previewPaths.approvals} element={<Suspense fallback={<p role="status">Loading preview…</p>}><ApprovalPreview /></Suspense>} />}
-        {import.meta.env.DEV && (
-          <Route path={previewPaths.accounts} element={
-            <Suspense fallback={<p role="status">Loading preview…</p>}>
-              <AccountsPreview />
-            </Suspense>
-          } />
         )}
         <Route element={<SessionProvider><Outlet /></SessionProvider>}>
           <Route path={appPaths.signIn} element={<SessionSignIn />} />

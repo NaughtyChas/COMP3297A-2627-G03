@@ -1,11 +1,15 @@
 import { QueryClient } from '@tanstack/react-query'
 
-/** Shared defaults: no automatic retries, so failed writes are never replayed. */
+/**
+ * Shared defaults: no automatic retries, so failed writes are never replayed. Another person can
+ * change any of this data, so a page re-reads it on entry and on focus, showing the last known
+ * values meanwhile.
+ */
 export function createQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: 30_000,
+        staleTime: 0,
         retry: false,
         refetchOnWindowFocus: true,
       },
