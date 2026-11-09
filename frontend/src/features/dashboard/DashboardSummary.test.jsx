@@ -4,8 +4,9 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
 import { createQueryClient, queryKeys } from '../../api/query'
-import { DashboardSummary, DashboardSummaryView, validateDashboard } from './DashboardSummary'
+import { DashboardSummary, DashboardSummaryView } from './DashboardSummary'
 import { RecentLeaveView } from './RecentLeave'
+import { validateDashboard } from './dashboardQuery'
 
 const summary = {
   business_date: '2026-11-02',
@@ -35,23 +36,24 @@ function renderWithClient(client, user) {
 describe('dashboard summary', () => {
   it('shows server totals and year, including zero, without the Approver count for Staff', () => {
     const html = renderDashboard('STAFF')
-    expect(html).toContain('Annual leave remaining')
-    expect(html).toContain('Sick days taken')
+    expect(html).toContain('of 12 days left')
+    expect(html).toContain('Sick leave')
     expect(html).toContain('>0</span>')
-    expect(html).toContain('2026 summary')
-    expect(html).not.toContain('Pending applications')
+    expect(html).toContain('2026')
+    expect(html).not.toContain('Requests to review')
+    expect(html).not.toContain('your decision')
   })
 
   it('shows the company Pending count only to the Approver', () => {
     const html = renderDashboard('APPROVER')
-    expect(html).toContain('Pending applications')
-    expect(html).toContain('>3</span>')
+    expect(html).toContain('Requests to review')
+    expect(html).toContain('3 requests need your decision.')
   })
 
   it('shows card skeletons before the response arrives', () => {
     const html = renderWithClient(createQueryClient(), { id: 42, role: 'STAFF' })
     expect(html).toContain('Loading leave summary')
-    expect(html).not.toContain('Annual leave remaining')
+    expect(html).not.toContain('days left')
   })
 
   it('does not show the previous account’s cached figures', () => {
@@ -64,10 +66,13 @@ describe('dashboard summary', () => {
 
   it('shows a retry state instead of stale figures after a request error', () => {
     const html = renderToStaticMarkup(
-      <DashboardSummaryView
-        user={{ id: 42, role: 'STAFF' }}
-        dashboard={{ isPending: false, isError: true, error: new Error('offline'), refetch: vi.fn() }}
-      />,
+      <MemoryRouter>
+        <DashboardSummaryView
+          user={{ id: 42, role: 'STAFF' }}
+          dashboard={{ isPending: false, isError: true, error: new Error('offline'), refetch: vi.fn() }}
+          history={{ isPending: true }}
+        />
+      </MemoryRouter>,
     )
     expect(html).toContain('Leave summary unavailable')
     expect(html).toContain('Try again')
@@ -90,10 +95,10 @@ describe('recent leave', () => {
       record(5), record(4), record(3), record(2), record(1),
     ]
     const html = renderRecent({ data })
-    expect(html.match(/<li>/g)).toHaveLength(5)
+    expect(html.match(/<li\b/g)).toHaveLength(5)
     expect(html).toContain('Latest 5 of 7')
     expect(html).toContain('Annual leave')
-    expect(html).toContain('10 Nov 2026 – 12 Nov 2026 · 3 days')
+    expect(html).toContain('10–12 Nov 2026 · 3 days')
     expect(html).toContain('Sick leave')
     expect(html).toContain('5 Nov 2026 · 1 day')
     expect(html).toContain('Approved')

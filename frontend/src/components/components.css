@@ -44,6 +44,12 @@
     --button-bg-pressed: var(--hover);
   }
 
+  /* Edge adds its own reveal and clear buttons to inputs; the sign-in form has a Show button. */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
+
   /* ---- Fields: 38px, radius 10, inset hairline ring; focus ring plus soft brand halo ---- */
   .input,
   .textarea {
@@ -173,6 +179,10 @@
   .lf-avatar[data-size='24'] {
     --lf-avatar-size: 24px;
     font-size: 10px;
+  }
+  .lf-avatar[data-size='56'] {
+    --lf-avatar-size: 56px;
+    font-size: 19px;
   }
   .lf-avatar .avatar__fallback {
     background: transparent;
@@ -324,6 +334,238 @@
     gap: 8px;
   }
 
+  /* ---- TypeChip ---- */
+  .lf-type {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: var(--radius-chip);
+    background: var(--brand-soft);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 18px;
+    white-space: nowrap;
+  }
+  .lf-type[data-type='SICK'] {
+    background: var(--avb1);
+    color: var(--avf1);
+  }
+  .lf-you {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  /* ---- Meter: a row of day pips ---- */
+  .lf-meter {
+    --lf-meter-tone: var(--annual);
+    display: flex;
+    gap: 3px;
+    width: 100%;
+    height: 8px;
+  }
+  .lf-meter[data-tone='sick'] {
+    --lf-meter-tone: var(--sick);
+  }
+  .lf-meter > span {
+    flex: 1;
+    min-width: 0;
+    border-radius: 3px;
+    background: var(--sunken);
+  }
+  .lf-meter > span[data-kind='used'] {
+    background: var(--lf-meter-tone);
+  }
+  .lf-meter > span[data-kind='pending'] {
+    background: repeating-linear-gradient(-45deg, var(--pend-b) 0 2px, var(--pend-a) 2px 4px);
+  }
+  .lf-meter--bar {
+    gap: 0;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--sunken);
+  }
+  .lf-meter--bar > span {
+    flex: none;
+    border-radius: 0;
+  }
+
+  /* ---- Request dialog: as tall as its content. The top stays put when the footer changes. ---- */
+  .modal__container.lf-request-wrap {
+    width: 100%;
+    padding: clamp(16px, 10vh, 96px) 16px 16px;
+  }
+  .modal__dialog.lf-request {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    width: min(520px, 100%);
+    max-width: none;
+    max-height: 100%;
+    padding: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--radius-drawer);
+  }
+  .lf-request .lf-panel__head,
+  .lf-request .lf-panel__body {
+    flex: none;
+  }
+  .lf-request .lf-panel__body {
+    overflow: visible;
+  }
+  /* Everything scrolls together and the decision stays in view, unless it would fill the window. */
+  .lf-request .lf-panel__footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+  }
+  @media (max-height: 460px) {
+    .lf-request .lf-panel__footer {
+      position: static;
+    }
+  }
+  /* On a phone it is a sheet above the thumb, and the keyboard pushes it up. */
+  @media (max-width: 640px) {
+    .modal__container.lf-request-wrap {
+      justify-content: flex-end;
+      padding: 40px 0 0;
+    }
+    .modal__dialog.lf-request {
+      width: 100%;
+      border-bottom-right-radius: 0;
+      border-bottom-left-radius: 0;
+    }
+  }
+
+  /* ---- Right-hand drawers: inset 8px, radius 18 ---- */
+  .drawer__dialog.lf-panel,
+  .drawer__dialog.lf-panel[data-placement='right'] {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    width: min(520px, 100vw - 16px);
+    max-width: none;
+    height: calc(100% - 16px);
+    margin: 8px;
+    padding: 0;
+    overflow: hidden;
+    border-radius: var(--radius-drawer);
+  }
+  [data-theme='dark'] .lf-panel,
+  [data-theme='dark'] .lf-confirm {
+    --sunken: var(--toast);
+    --default: var(--toast);
+  }
+  .lf-panel__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding: 16px 20px 14px;
+  }
+  .lf-panel__status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .lf-panel__close {
+    display: grid;
+    grid-column: 2;
+    grid-row: 1;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-seg);
+    color: var(--muted);
+    cursor: pointer;
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+  }
+  .lf-panel .lf-panel__close {
+    background: transparent;
+  }
+  .lf-panel .lf-panel__close:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+  .lf-panel__close:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+  .lf-panel__title,
+  .drawer__heading.lf-panel__title,
+  .modal__heading.lf-panel__title {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .lf-panel__person {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 4px 8px;
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .lf-panel__person > * {
+    min-width: 0;
+  }
+  .lf-panel__person strong {
+    font-weight: 600;
+    color: var(--text);
+  }
+  .lf-panel__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+    padding: 2px 20px 20px;
+    overflow-y: auto;
+  }
+  .lf-panel__section h3 {
+    margin: 0 0 2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .lf-panel__section p {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .lf-panel__comment {
+    padding: 10px 12px;
+    border-radius: var(--radius-row);
+    background: var(--sunken);
+  }
+  .lf-panel__comment[data-status='APPROVED'] {
+    background: var(--ok-soft);
+  }
+  .lf-panel__comment[data-status='REJECTED'] {
+    background: var(--bad-soft);
+  }
+  .lf-panel__footer {
+    padding: 14px 20px 16px;
+    border-top: 1px solid var(--line);
+    background: var(--overlay);
+  }
+
+  .lf-confirm .alert-dialog__body p {
+    margin: 0;
+    color: var(--muted);
+  }
+
   /* ---- Small text helpers ---- */
   .lf-caption {
     font-size: 12px;
@@ -447,6 +689,17 @@
   }
 }
 
+/* A figure that just changed rolls up into place. The element's key restarts it. */
+.lf-roll {
+  animation: lf-roll 280ms var(--ease-enter) both;
+}
+@keyframes lf-roll {
+  from {
+    opacity: 0;
+    transform: translateY(0.3em);
+  }
+}
+
 /* Page entry: fade .2s plus a 6px rise over .3s. Add to the routed content wrapper. */
 .lf-rise {
   animation:
@@ -473,6 +726,9 @@
    beats HeroUI's toast rules. */
 @media (prefers-reduced-motion: reduce) {
   .lf-rise {
+    animation: lf-fade 200ms ease-out both;
+  }
+  .lf-roll {
     animation: lf-fade 200ms ease-out both;
   }
   .button:active,

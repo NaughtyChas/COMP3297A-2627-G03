@@ -1,19 +1,27 @@
 import process from 'node:process'
 import { expect, test } from '@playwright/test'
-import { contract, useContract } from './contract.js'
+import { contract, pickRange, useContract } from './contract.js'
 
 const requestsPath = (process.env.E2E_TARGET || 'preview') === 'preview'
   ? '/static/requests' : '/requests'
 
+const row = (page, id) => page.locator(`[data-request-id="${id}"]`)
+const cancelButton = (page, id) => row(page, id).getByRole('button', { name: 'Cancel request' })
+const confirmCancel = page => page.getByRole('alertdialog').getByRole('button', { name: 'Cancel request', exact: true }).click()
+
 test('pending history entry opens a prefilled edit form and saves through PATCH', async ({ page }) => {
   await useContract(page, { actor: 'alice' })
   await page.goto(requestsPath)
-  await page.locator('.leave-history-list > li').nth(2).getByRole('button', { name: 'Edit' }).click()
+  await row(page, 101).getByRole('button', { name: 'Edit' }).click()
 
   await expect(page).toHaveURL(/\/requests\/101\/edit$/)
-  await expect(page.locator('input[name="start_date"]')).toHaveValue('2026-11-10')
-  await expect(page.locator('input[name="end_date"]')).toHaveValue('2026-11-12')
-  await page.locator('input[name="end_date"]').fill('2026-11-13')
+  const summary = page.locator('.rq-summary')
+  await expect(summary).toContainText('Annual leave')
+  await expect(summary).toContainText('10–12 Nov 2026')
+  await expect(summary.getByRole('status')).toContainText('3 days')
+  // Its own days are given back: the balance and overlap checks leave this request out.
+  await expect(summary.getByRole('list', { name: 'Request checks' }).getByRole('listitem').filter({ hasText: 'No overlap' })).toHaveAttribute('data-state', 'ok')
+  await pickRange(page, '2026-11-10', '2026-11-13')
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByRole('heading', { name: 'Changes saved' })).toBeVisible()
   await expect(page.getByText('updated and remains Pending')).toBeVisible()
@@ -23,25 +31,24 @@ test('pending history entry opens a prefilled edit form and saves through PATCH'
 test('eligible cancellation confirms intent and reports backend refusal inline', async ({ page }) => {
   await useContract(page, { actor: 'alice' })
   await page.goto(requestsPath)
-  const pending = page.locator('.leave-history-list > li').nth(2)
-  page.once('dialog', dialog => dialog.dismiss())
-  await pending.getByRole('button', { name: 'Cancel request' }).click()
+  const pending = row(page, 101)
+  await cancelButton(page, 101).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Keep request', exact: true }).click()
   await expect(pending.getByRole('alert')).toHaveCount(0)
 
-  page.once('dialog', dialog => dialog.accept())
-  await pending.getByRole('button', { name: 'Cancel request' }).click()
+  await cancelButton(page, 101).click()
+  await confirmCancel(page)
   await expect(pending.getByRole('status')).toContainText('Request cancelled')
 
-  const approvedFuture = page.locator('.leave-history-list > li').nth(6)
-  await expect(approvedFuture.getByRole('button', { name: 'Cancel request' })).toBeEnabled()
-  await expect(page.locator('.leave-history-list > li').nth(3).getByRole('button', { name: 'Cancel request' })).toHaveCount(0)
+  await expect(cancelButton(page, 102)).toBeEnabled()
+  await expect(cancelButton(page, 103)).toHaveCount(0)
   await page.route('**/api/leave-applications/102/cancel/', route => route.fulfill({
     status: 409,
     json: { error: { code: 'state_conflict', message: 'This leave can no longer be cancelled.', fields: {} } },
   }))
-  page.once('dialog', dialog => dialog.accept())
-  await approvedFuture.getByRole('button', { name: 'Cancel request' }).click()
-  await expect(approvedFuture.getByRole('alert')).toContainText('This leave can no longer be cancelled.')
+  await cancelButton(page, 102).click()
+  await confirmCancel(page)
+  await expect(row(page, 102).getByRole('alert')).toContainText('This leave can no longer be cancelled.')
   expect(await page.pageErrors()).toEqual([])
 })
 
@@ -74,6 +81,19 @@ test('an uncertain edit does not overwrite a different revision found on recheck
   expect(await page.pageErrors()).toEqual([])
 })
 
+test('a request that is gone says so without a pointless retry', async ({ page }) => {
+  await useContract(page, { actor: 'alice' })
+  await page.route('**/api/leave-applications/999/', route => route.fulfill({
+    status: 404,
+    json: { error: { code: 'not_found', message: 'Not found.', fields: {} } },
+  }))
+  await page.goto(`${requestsPath}/999/edit`)
+  await expect(page.getByRole('heading', { name: 'Request not found' })).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveText('This request does not exist or is not yours.')
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Back to my leave' })).toBeVisible()
+})
+
 test('other history actions stay disabled while a cancellation is pending', async ({ page }) => {
   await useContract(page, { actor: 'alice' })
   let release
@@ -83,16 +103,38 @@ test('other history actions stay disabled while a cancellation is pending', asyn
     return route.fallback()
   })
   await page.goto(requestsPath)
-  const rows = page.locator('.leave-history-list > li')
-  page.once('dialog', dialog => dialog.accept())
   try {
-    await rows.nth(2).getByRole('button', { name: 'Cancel request' }).click()
-    await expect(rows.nth(0).getByRole('button', { name: 'Edit' })).toBeDisabled()
-    await expect(rows.nth(6).getByRole('button', { name: 'Cancel request' })).toBeDisabled()
+    await cancelButton(page, 101).click()
+    await confirmCancel(page)
+    await expect(row(page, 106).getByRole('button', { name: 'Edit' })).toBeDisabled()
+    await expect(cancelButton(page, 102)).toBeDisabled()
   } finally {
     release()
   }
-  await expect(rows.nth(2).getByRole('status')).toContainText('Request cancelled')
+  await expect(row(page, 101).getByRole('status')).toContainText('Request cancelled')
+})
+
+test('the request dialog also waits for the status check after an uncertain cancellation', async ({ page }) => {
+  let posts = 0
+  await useContract(page, { actor: 'alice' })
+  await page.route('**/api/leave-applications/101/cancel/', route => {
+    posts += 1
+    return route.fulfill({ status: 503, json: { error: { code: 'unavailable', message: 'Try later.', fields: {} } } })
+  })
+  await page.goto(requestsPath)
+  await cancelButton(page, 101).click()
+  await confirmCancel(page)
+  await expect(row(page, 101).getByRole('button', { name: 'Check request status' })).toBeVisible()
+
+  await row(page, 101).getByRole('button', { name: /Annual leave/ }).click()
+  const details = page.getByRole('dialog', { name: 'Request #101', exact: true })
+  await expect(details.getByRole('button', { name: 'Cancel request' })).toHaveCount(0)
+  await expect(details.getByRole('button', { name: 'Edit', exact: true })).toBeDisabled()
+  await details.getByRole('button', { name: 'Check request status' }).click()
+  await expect(details.getByRole('alert')).toContainText('The request is still active.')
+  await expect(details.getByRole('button', { name: 'Cancel request' })).toBeEnabled()
+  await expect(details.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled()
+  expect(posts).toBe(1)
 })
 
 test('an uncertain cancellation keeps its status-check action visible until the check completes', async ({ page }) => {
@@ -108,17 +150,36 @@ test('an uncertain cancellation keeps its status-check action visible until the 
     return route.fallback()
   })
   await page.goto(requestsPath)
-  const row = page.locator('.leave-history-list > li').nth(2)
-  page.once('dialog', dialog => dialog.accept())
-  await row.getByRole('button', { name: 'Cancel request' }).click()
-  await expect(row.getByRole('button', { name: 'Check request status' })).toBeVisible()
+  const entry = row(page, 101)
+  await cancelButton(page, 101).click()
+  await confirmCancel(page)
+  await expect(entry.getByRole('button', { name: 'Check request status' })).toBeVisible()
+  // The cancellation may have gone through, so editing waits for the check.
+  await expect(entry.getByRole('button', { name: 'Edit' })).toBeDisabled()
   try {
-    await row.getByRole('button', { name: 'Check request status' }).click()
-    await expect(row.getByRole('button', { name: 'Check request status' })).toBeVisible()
-    await expect(row.getByRole('button', { name: 'Check request status' })).toBeDisabled()
+    await entry.getByRole('button', { name: 'Check request status' }).click()
+    await expect(entry.getByRole('button', { name: 'Check request status' })).toBeVisible()
+    await expect(entry.getByRole('button', { name: 'Check request status' })).toBeDisabled()
   } finally {
     release()
   }
-  await expect(row.getByRole('alert')).toContainText('The request is still active.')
-  await expect(row.getByRole('button', { name: 'Cancel request' })).toBeEnabled()
+  await expect(entry.getByRole('alert')).toContainText('The request is still active.')
+  await expect(cancelButton(page, 101)).toBeEnabled()
+  await expect(entry.getByRole('button', { name: 'Edit' })).toBeEnabled()
+})
+
+test('the status check after an uncertain cancellation does not cover the status', async ({ page }) => {
+  await useContract(page, { actor: 'alice' })
+  await page.route('**/api/leave-applications/101/cancel/', route => route.fulfill({
+    status: 503,
+    json: { error: { code: 'unavailable', message: 'Try later.', fields: {} } },
+  }))
+  await page.goto(requestsPath)
+  await cancelButton(page, 101).click()
+  await confirmCancel(page)
+  const check = row(page, 101).getByRole('button', { name: 'Check request status' })
+  await expect(check).toBeVisible()
+  const button = await check.boundingBox()
+  const pill = await row(page, 101).locator('.lh-row__status').boundingBox()
+  expect(button.x + button.width <= pill.x || button.y >= pill.y + pill.height).toBe(true)
 })

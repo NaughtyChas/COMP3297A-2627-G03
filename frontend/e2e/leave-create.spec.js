@@ -1,23 +1,21 @@
 import process from 'node:process'
 import { expect, test } from '@playwright/test'
-import { useContract } from './contract.js'
+import { pickRange, useContract } from './contract.js'
 
 const newPath = (process.env.E2E_TARGET || 'preview') === 'preview'
   ? '/static/requests/new' : '/requests/new'
 
-async function fillPeriod(page, start, end) {
-  await page.locator('input[name="start_date"]').fill(start)
-  await page.locator('input[name="end_date"]').fill(end)
-}
+const checks = page => page.getByRole('list', { name: 'Request checks' }).getByRole('listitem')
+const check = (page, text) => checks(page).filter({ hasText: text })
 
 test('Staff sees inclusive days and the saved Pending request from the API response', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await useContract(page, { actor: 'alice' })
   await page.goto(newPath)
   await expect(page.getByRole('heading', { name: 'New request' })).toBeVisible()
-  await page.locator('.leave-form-type').filter({ hasText: 'Sick leave' }).locator('label').click()
-  await fillPeriod(page, '2027-02-01', '2027-02-03')
-  await expect(page.getByRole('status')).toContainText('3 calendar days')
+  await page.locator('.rq-type').filter({ hasText: 'Sick' }).click()
+  await pickRange(page, '2027-02-01', '2027-02-03')
+  await expect(page.getByRole('status')).toContainText('3 days')
   await page.getByRole('button', { name: 'Submit request' }).click()
   await expect(page.getByRole('heading', { name: 'Request submitted' })).toBeVisible()
   await expect(page.locator('[data-status="PENDING"]')).toBeVisible()
@@ -29,20 +27,51 @@ test('Staff sees inclusive days and the saved Pending request from the API respo
 test('five days require a reason and a period cannot cross a year', async ({ page }) => {
   await useContract(page, { actor: 'alice' })
   await page.goto(newPath)
-  await fillPeriod(page, '2027-03-01', '2027-03-05')
-  await expect(page.getByRole('status')).toContainText('5 calendar days')
+  await pickRange(page, '2027-03-01', '2027-03-05')
+  await expect(page.getByRole('status')).toContainText('5 days')
+  await expect(check(page, 'Reason for leave over 4 days')).toHaveAttribute('data-state', 'bad')
   await page.getByRole('button', { name: 'Submit request' }).click()
   await expect(page.getByText('A reason is required for leave longer than 4 days.')).toBeVisible()
   await page.locator('textarea[name="reason"]').fill('Family visit')
-  await fillPeriod(page, '2026-12-30', '2027-01-02')
+  await pickRange(page, '2026-12-30', '2027-01-02')
+  await expect(check(page, 'Stays within one calendar year')).toHaveAttribute('data-state', 'bad')
   await page.getByRole('button', { name: 'Submit request' }).click()
   await expect(page.getByText('Leave cannot span two calendar years.')).toBeVisible()
+})
+
+test('live checks name an overlap and a short balance before anything is sent', async ({ page }) => {
+  let posts = 0
+  await useContract(page, { actor: 'alice' })
+  await page.route('**/api/leave-applications/', route => {
+    if (route.request().method() === 'POST') posts += 1
+    return route.fallback()
+  })
+  await page.goto(newPath)
+  await expect(page.locator('.rq-type').filter({ hasText: 'Annual' })).toContainText('7 days available')
+
+  await pickRange(page, '2026-11-11', '2026-11-11')
+  await expect(page.locator('.rq-summary')).toContainText('11 Nov 2026')
+  await expect(check(page, 'No overlap')).toHaveAttribute('data-state', 'bad')
+  await expect(check(page, 'No overlap')).toContainText('Clashes with annual leave, 10–12 Nov 2026')
+
+  await pickRange(page, '2026-12-01', '2026-12-08')
+  await expect(page.locator('.rq-balance')).toContainText('-1 left')
+  await expect(check(page, 'Enough annual balance')).toContainText('8 days chosen, 7 available')
+  expect(posts).toBe(0)
+})
+
+test('annual leave cannot start today, and sick leave can look back', async ({ page }) => {
+  await useContract(page, { actor: 'alice' })
+  await page.goto(newPath)
+  await expect(page.getByRole('button', { name: /Monday, 2 November 2026/ })).toBeDisabled()
+  await page.locator('.rq-type').filter({ hasText: 'Sick' }).click()
+  await expect(page.getByRole('button', { name: /Monday, 2 November 2026/ })).toBeEnabled()
 })
 
 test('server business-rule errors appear without losing the draft', async ({ page }) => {
   await useContract(page, { actor: 'alice', overrides: { 'POST /leave-applications/': 'quota_exceeded' } })
   await page.goto(newPath)
-  await fillPeriod(page, '2027-01-10', '2027-01-19')
+  await pickRange(page, '2027-01-10', '2027-01-19')
   await page.locator('textarea[name="reason"]').fill('Family travel')
   await page.getByRole('button', { name: 'Submit request' }).click()
   await expect(page.getByRole('alert')).toContainText('exceeds your remaining leave balance')
@@ -60,7 +89,7 @@ for (const [status, code, message] of [
       ? route.fulfill({ status, json: { error: { code, message, fields: {} } } })
       : route.fallback())
     await page.goto(newPath)
-    await fillPeriod(page, '2027-02-01', '2027-02-03')
+    await pickRange(page, '2027-02-01', '2027-02-03')
     await page.getByRole('button', { name: 'Submit request' }).click()
     await expect(page.getByRole('alert')).toContainText(message)
     await expect(page.getByRole('button', { name: 'Submit request' })).toBeEnabled()
@@ -74,7 +103,7 @@ test('malformed success remains uncertain until the saved request is checked', a
     ? route.fulfill({ status: 201, json: { data: {} } })
     : route.fallback())
   await page.goto(newPath)
-  await fillPeriod(page, '2027-02-01', '2027-02-03')
+  await pickRange(page, '2027-02-01', '2027-02-03')
   await page.getByRole('button', { name: 'Submit request' }).click()
   await expect(page.getByRole('alert')).toContainText('could not confirm')
   await expect(page.getByRole('button', { name: 'Check request status' })).toBeVisible()
@@ -91,7 +120,7 @@ test('uncertain write requires a history recheck before retry', async ({ page })
       : route.fallback()
   })
   await page.goto(newPath)
-  await fillPeriod(page, '2027-02-01', '2027-02-03')
+  await pickRange(page, '2027-02-01', '2027-02-03')
   await page.getByRole('button', { name: 'Submit request' }).click()
   await expect(page.getByRole('alert')).toContainText('could not confirm')
   await expect(page.getByRole('button', { name: 'Submit request' })).toHaveCount(0)
@@ -101,6 +130,18 @@ test('uncertain write requires a history recheck before retry', async ({ page })
   await page.getByRole('button', { name: 'Submit request' }).click()
   await expect(page.getByRole('heading', { name: 'Request submitted' })).toBeVisible()
   expect(posts).toBe(2)
+})
+
+test('leaving with a filled form asks first and keeps the draft on Keep editing', async ({ page }) => {
+  await useContract(page, { actor: 'alice' })
+  await page.goto(newPath)
+  await page.locator('textarea[name="reason"]').fill('Draft')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Keep editing' }).click()
+  await expect(page.locator('textarea[name="reason"]')).toHaveValue('Draft')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Discard' }).click()
+  await expect(page).toHaveURL(/\/requests$/)
 })
 
 test('successful submission invalidates the cached dashboard', async ({ page }) => {
@@ -117,12 +158,12 @@ test('successful submission invalidates the cached dashboard', async ({ page }) 
     } } })
     : route.fallback())
   await page.goto('/')
-  const remaining = page.locator('.dashboard-card[data-tone="remaining"] .dashboard-value')
-  await expect(remaining).toContainText(/7\s*days/)
+  const annual = page.getByRole('region', { name: 'Annual leave', exact: true })
+  await expect(annual).toContainText(/7\s*of 12 days left/)
   await page.getByRole('link', { name: 'New request' }).click()
-  await fillPeriod(page, '2027-02-01', '2027-02-03')
+  await pickRange(page, '2027-02-01', '2027-02-03')
   await page.getByRole('button', { name: 'Submit request' }).click()
   await expect(page.getByRole('heading', { name: 'Request submitted' })).toBeVisible()
   await page.getByRole('link', { name: 'Back to overview' }).click()
-  await expect(remaining).toContainText(/5\s*days/)
+  await expect(annual).toContainText(/5\s*of 12 days left/)
 })

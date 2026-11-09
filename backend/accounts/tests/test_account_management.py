@@ -8,6 +8,7 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from accounts.account_serializers import AccountWriteSerializer
 from accounts.models import User
 from .test_auth_api import LOGIN, ME, PROFILE_FIELDS, STRONG, error_code, make_user
 
@@ -302,6 +303,45 @@ class AccountUpdateTests(AccountApiTestCase):
         self.assertEqual(response.status_code, 200)
         self.approver.refresh_from_db()
         self.assertEqual(self.approver.role, User.Role.APPROVER)
+
+
+class ConcurrentAccountEditTests(AccountApiTestCase):
+    """Another edit commits after this request read the account and before it saves."""
+
+    def edit_with_interleaved_write(self, data, **other_edit):
+        serializer = AccountWriteSerializer(
+            User.objects.get(pk=self.staff.pk), data=data, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        User.objects.filter(pk=self.staff.pk).update(**other_edit)
+        return serializer.save()
+
+    def test_two_edits_of_different_fields_both_survive(self):
+        saved = self.edit_with_interleaved_write({"department": "Finance"}, name="Renamed")
+        stored = User.objects.get(pk=self.staff.pk)
+        self.assertEqual((stored.department, stored.name), ("Finance", "Renamed"))
+        # The response describes what is stored, including the other edit.
+        self.assertEqual((saved.department, saved.name), ("Finance", "Renamed"))
+
+    def test_a_password_change_does_not_undo_a_profile_edit(self):
+        self.edit_with_interleaved_write({"password": NEW_PASSWORD}, department="Finance")
+        stored = User.objects.get(pk=self.staff.pk)
+        self.assertEqual(stored.department, "Finance")
+        self.assertTrue(stored.check_password(NEW_PASSWORD))
+
+    def test_a_profile_edit_does_not_undo_a_password_change(self):
+        replacement = User.objects.get(pk=self.staff.pk)
+        replacement.set_password(NEW_PASSWORD)
+        self.edit_with_interleaved_write({"department": "Finance"}, password=replacement.password)
+        stored = User.objects.get(pk=self.staff.pk)
+        self.assertEqual(stored.department, "Finance")
+        self.assertTrue(stored.check_password(NEW_PASSWORD))
+
+    def test_an_empty_patch_changes_nothing(self):
+        before = User.objects.get(pk=self.staff.pk)
+        response = self.approver_client.patch(detail(self.staff.pk), {}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(User.objects.get(pk=self.staff.pk).password, before.password)
 
 
 class SingleApproverGuardTests(TestCase):

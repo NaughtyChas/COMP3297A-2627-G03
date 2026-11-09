@@ -1,39 +1,341 @@
+/* Overview. Tokens come from styles.css. */
 @layer theme, base, components, screens, utilities;
-
 @layer screens {
-  .dashboard-page { max-width: 1180px; }
-  .dashboard-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-  .dashboard-heading { margin: 0; font-size: 17px; font-weight: 600; }
-  .dashboard-refresh { display: flex; align-items: center; gap: 12px; }
-  .dashboard-refresh-status { color: var(--muted); font-size: 13px; }
-  .dashboard-period { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 16px; color: var(--muted); font-size: 13px; }
-  .dashboard-period span:first-child { color: var(--text); font-weight: 600; }
-  .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
-  .dashboard-card { min-width: 0; border-top: 3px solid var(--annual); }
-  .dashboard-card[data-tone='remaining'] { border-top-color: var(--ink); background: var(--brand-soft); }
-  .dashboard-card[data-tone='sick'] { border-top-color: var(--sick); }
-  .dashboard-card[data-tone='pending'] { border-top-color: var(--attention); }
-  .dashboard-card-content { display: flex; flex-direction: column; align-items: flex-start; min-height: 170px; padding: 20px; }
-  .dashboard-card h3 { margin: 0; color: var(--muted); font-size: 13px; font-weight: 550; }
-  .dashboard-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 14px 0 0; color: var(--text); }
-  .dashboard-value > span:first-child { font-size: 38px; font-weight: 650; letter-spacing: -0.04em; line-height: 1.1; }
-  .dashboard-unit { color: var(--muted); font-size: 13px; }
-  .dashboard-detail { margin: auto 0 0; padding-top: 14px; color: var(--muted); font-size: 12px; line-height: 1.4; }
-  .dashboard-state { max-width: 520px; }
-  .dashboard-state .card__content { align-items: flex-start; gap: 16px; padding: 24px; }
-  .dashboard-state h3 { margin: 0; font-size: 16px; font-weight: 600; }
-  .dashboard-state p { margin: 6px 0 0; color: var(--muted); line-height: 1.5; }
-  .dashboard-recent { margin-top: 28px; }
-  .dashboard-recent-count { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
-  .dashboard-recent-link { color: var(--ink); font-size: 14px; font-weight: 600; }
-  .dashboard-history-content { padding: 4px 20px; }
-  .dashboard-history { margin: 0; padding: 0; list-style: none; }
-  .dashboard-history li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 0; }
-  .dashboard-history li + li { border-top: 1px solid var(--line); }
-  .dashboard-history li > div { min-width: 0; }
-  .dashboard-history h3 { margin: 0; font-size: 14px; font-weight: 600; }
-  .dashboard-history p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
-  .dashboard-skeleton-label { width: 55%; height: 13px; }
-  .dashboard-skeleton-value { width: 45%; height: 38px; margin-top: 18px; }
-  .dashboard-skeleton-detail { width: 85%; height: 12px; margin-top: auto; }
+  .ov {
+    container-type: inline-size;
+    color: var(--text);
+  }
+  .ov-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 16px;
+    margin-bottom: 20px;
+  }
+  .ov-head__line {
+    margin: 4px 0 0;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .ov-head__line[data-attention='true'] {
+    color: var(--attention-text);
+    font-weight: 550;
+  }
+  .ov-refresh {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /*
+   * Twelve columns split 7 and 5 on every row, so tile edges line up down the page and each
+   * row holds one topic: balances, then requests. The Approver's queue takes the wide column
+   * across two rows with the balances stacked beside it.
+   */
+  .ov-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 14px;
+    align-items: stretch;
+  }
+  .ov-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    padding: 18px 20px;
+    border-radius: var(--radius-card);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+  .ov-tile--annual {
+    grid-column: span 7;
+  }
+  .ov-tile--sick {
+    grid-column: span 5;
+  }
+  .ov-tile--recent {
+    grid-column: span 7;
+  }
+  .ov-tile--coming {
+    grid-column: span 5;
+  }
+  .ov-tile--error {
+    grid-column: span 12;
+    align-items: flex-start;
+  }
+  .ov-tile--error h2 {
+    margin: 0 0 2px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .ov-tile--error p {
+    margin: 0;
+    color: var(--muted);
+  }
+  .ov-summary-loading {
+    display: grid;
+    grid-column: span 12;
+    grid-template-columns: subgrid;
+    gap: 14px;
+  }
+  .ov-summary-loading .ov-tile:nth-child(1) {
+    grid-column: span 7;
+  }
+  .ov-summary-loading .ov-tile:nth-child(2) {
+    grid-column: span 5;
+  }
+
+  .ov-grid[data-role='approver'] .ov-tile--review {
+    grid-column: 1 / span 7;
+    grid-row: 1 / span 2;
+  }
+  .ov-grid[data-role='approver'] .ov-tile--annual,
+  .ov-grid[data-role='approver'] .ov-tile--sick,
+  .ov-grid[data-role='approver'] .ov-tile--error {
+    grid-column: 8 / span 5;
+  }
+  .ov-grid[data-role='approver'] .ov-tile--error {
+    grid-row: 1 / span 2;
+  }
+  .ov-grid[data-role='approver'] .ov-summary-loading {
+    grid-column: 8 / span 5;
+    grid-row: 1 / span 2;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr 1fr;
+  }
+  .ov-grid[data-role='approver'] .ov-summary-loading .ov-tile {
+    grid-column: auto;
+  }
+
+  .ov-tile__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .ov-tile__head h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .ov-tile__meta {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .ov-tile__note {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .ov-tile__pad {
+    padding: 8px 20px 18px;
+  }
+  .ov-link {
+    flex: none;
+    font-size: 13px;
+    font-weight: 550;
+    color: var(--ink);
+    text-decoration: none;
+    border-radius: 4px;
+  }
+  .ov-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ov-link:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .ov-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--attention-soft);
+    color: var(--attention-text);
+    font-size: 13px;
+    font-weight: 650;
+  }
+
+  /* ---- Balance tiles: the number is the largest thing on the row ---- */
+  .ov-figure {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 2px 0 0;
+    line-height: 1;
+  }
+  .ov-figure__value {
+    display: inline-block;
+    font-size: 44px;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+  }
+  .ov-figure__unit {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .ov-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .ov-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ov-legend li::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--sunken);
+  }
+  .ov-legend li[data-kind='used']::before {
+    background: var(--annual);
+  }
+  .ov-legend li[data-kind='pending']::before {
+    background: repeating-linear-gradient(-45deg, var(--pend-b) 0 2px, var(--pend-a) 2px 4px);
+  }
+
+  /* ---- List tiles: rows run edge to edge with hairlines ---- */
+  .ov-tile--list {
+    padding: 0;
+    gap: 0;
+  }
+  .ov-tile--list > .ov-tile__head {
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .ov-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ov-list > li + li {
+    border-top: 1px solid var(--line);
+  }
+  .ov-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 60px;
+    padding: 11px 20px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .ov-row--link {
+    transition: background-color 150ms ease-out;
+  }
+  .ov-tile--review .ov-list > li:last-child .ov-row--link {
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
+  }
+  @media (hover: hover) {
+    .ov-row--link:hover {
+      background: var(--hover);
+    }
+  }
+  .ov-row--link:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+  .ov-row__main {
+    flex: 1;
+    min-width: 0;
+  }
+  .ov-row__main h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .ov-row__main p {
+    margin: 1px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .ov-row__facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+  }
+  .ov-row__comment {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ov-row .ov-row__when,
+  .ov-row__main .ov-row__when {
+    margin: 0;
+    flex: none;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .ov-row .ov-row__when[data-soon='true'] {
+    color: var(--attention-text);
+    font-weight: 550;
+  }
+  .ov-row__chevron {
+    flex: none;
+    color: var(--muted);
+  }
+  .ov-tile__state {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 18px 20px;
+  }
+  .ov-tile__state h3 {
+    margin: 0 0 2px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .ov-tile__state p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* ---- Narrow: one column, most important tile first ---- */
+  @container (max-width: 680px) {
+    .ov-grid {
+      display: flex;
+      flex-direction: column;
+    }
+    .ov-summary-loading,
+    .ov-grid[data-role='approver'] .ov-summary-loading {
+      display: flex;
+      flex-direction: column;
+    }
+    .ov-row__when {
+      white-space: normal;
+    }
+    .ov-tile--review .ov-row {
+      flex-wrap: wrap;
+    }
+    .ov-tile--review .ov-row__main {
+      flex-basis: calc(100% - 46px - 30px);
+    }
+    .ov-tile--review .ov-row__when {
+      order: 3;
+      margin-left: 46px;
+    }
+  }
 }

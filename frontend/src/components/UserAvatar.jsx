@@ -1,6 +1,6 @@
 import { Avatar } from '@heroui/react'
 
-const SIZES = [20, 22, 24, 32]
+const SIZES = [20, 22, 24, 32, 56]
 
 export function getInitials(name) {
   const words = String(name ?? '').trim().split(/\s+/).filter(Boolean)

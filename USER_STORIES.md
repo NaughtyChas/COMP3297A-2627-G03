@@ -417,7 +417,7 @@ Comments are optional up to 4 days and required above that, for approvals and re
 
 ## 7. Looking up a date
 
-Who is off next Tuesday? That used to mean opening the spreadsheet. Now Kevin picks a date.
+Who is off next Tuesday? That used to mean opening the spreadsheet. Now Kevin opens the page on today and moves to the date he needs.
 
 ### US-22: View leave records for a date
 
@@ -446,7 +446,7 @@ Suppose the system holds these applications:
 4. Given Kevin has his own leave on that date, then it is included.
 5. Given an application was submitted on that date but its leave is on other dates, then it is not listed. The date refers to the leave, not the submission.
 6. Given Kevin chooses a past date, a future date or a date in another year, then the search works the same way.
-7. Given Kevin has not chosen a date, then no records are listed and he is asked to choose one.
+7. Given Kevin opens the page, then it shows today's records and how many people are away on each day of this week, and he can move to any other date.
 8. Given Alice is a Staff user, then she cannot open this page or see other people's records.
 
 ---

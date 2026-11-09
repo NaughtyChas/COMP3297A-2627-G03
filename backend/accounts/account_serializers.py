@@ -100,16 +100,23 @@ class AccountWriteSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         password = validated_data.pop("password", None)
+        # Write only what this request changes. The instance was read before
+        # validation, and hashing a password takes long enough for another edit
+        # to land, so saving the whole row could undo that edit.
+        changed = list(validated_data)
         for key, value in validated_data.items():
             setattr(instance, key, value)
         if password is not None:
             instance.set_password(password)
-        return self._save(instance)
+            changed.append("password")
+        user = self._save(instance, update_fields=changed)
+        user.refresh_from_db()
+        return user
 
-    def _save(self, user):
+    def _save(self, user, **save_options):
         try:
             with transaction.atomic():
-                user.save()  # runs the model's full_clean() and constraints
+                user.save(**save_options)  # runs the model's full_clean() and constraints
         except DjangoValidationError as exc:
             raise self._api_error(exc) from exc
         except IntegrityError as exc:

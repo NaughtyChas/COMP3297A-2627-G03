@@ -23,7 +23,7 @@ describe('screen registry and navigation', () => {
     expect(staff.map(screen => screen.key)).toEqual(['dashboard', 'requests', 'profile'])
     expect(approver.map(screen => screen.key)).toEqual(['dashboard', 'requests', 'profile', 'approvals', 'records', 'accounts'])
     expect(staff[1].label).toBe('My leave')
-    expect(approver[1].label).toBe('Requests')
+    expect(approver[1].label).toBe('My leave')
     expect(allPlanned[1].label).toBe('My leave')
   })
 
