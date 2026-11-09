@@ -404,8 +404,27 @@
     max-width: none;
     max-height: 100%;
     padding: 0;
-    overflow: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border-radius: var(--radius-drawer);
+  }
+  .lf-request .lf-panel__head,
+  .lf-request .lf-panel__body {
+    flex: none;
+  }
+  .lf-request .lf-panel__body {
+    overflow: visible;
+  }
+  /* Everything scrolls together and the decision stays in view, unless it would fill the window. */
+  .lf-request .lf-panel__footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+  }
+  @media (max-height: 460px) {
+    .lf-request .lf-panel__footer {
+      position: static;
+    }
   }
   /* On a phone it is a sheet above the thumb, and the keyboard pushes it up. */
   @media (max-width: 640px) {
@@ -496,6 +515,10 @@
     margin: 0;
     font-size: 13px;
     color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .lf-panel__person > * {
+    min-width: 0;
   }
   .lf-panel__person strong {
     font-weight: 600;

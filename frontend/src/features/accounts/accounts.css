@@ -38,7 +38,21 @@
   .ac-table {
     width: 100%;
     border-collapse: collapse;
+    table-layout: fixed;
     font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .ac-table thead th:nth-child(2) {
+    width: 120px;
+  }
+  .ac-table thead th:nth-child(3) {
+    width: 180px;
+  }
+  .ac-table thead th:nth-child(4) {
+    width: 92px;
+  }
+  .ac-table thead th:nth-child(5) {
+    width: 116px;
   }
   .ac-table thead th {
     padding: 9px 18px;
@@ -84,6 +98,9 @@
     .ac-table tbody tr:hover > * {
       background: var(--hover);
     }
+  }
+  .ac-row__who {
+    min-width: 0;
   }
   .ac-row__who strong {
     display: flex;

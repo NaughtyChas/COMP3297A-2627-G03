@@ -41,7 +41,7 @@ describe('StaffLeaveRecordsPage', () => {
     const html = render({ week, data: { date: '2026-11-10', items: [item(1, 'APPROVED')] } })
     expect(html).toContain('Unavailable')
     expect(html).toContain('1 away')
-    expect(html).toContain('All in')
+    expect(html).toContain('No leave')
   })
 
   it('distinguishes an empty result from a failed request', () => {

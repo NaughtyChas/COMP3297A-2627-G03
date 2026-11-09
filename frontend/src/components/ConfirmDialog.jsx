@@ -24,7 +24,7 @@ export function useConfirm() {
   }
 
   const dialog = (
-    <AlertDialog.Backdrop isOpen={Boolean(request) && !hidden} onOpenChange={open => { if (!open) settle(false) }}>
+    <AlertDialog.Backdrop isOpen={Boolean(request) && !hidden} isKeyboardDismissDisabled={false} onOpenChange={open => { if (!open) settle(false) }}>
       <AlertDialog.Container size="sm">
         <AlertDialog.Dialog className="lf-confirm">
           <AlertDialog.Header>

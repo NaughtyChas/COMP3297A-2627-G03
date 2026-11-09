@@ -188,6 +188,8 @@ session with `useSession()`, which returns `user`, `isChecking`, `error`,
   and Leave records. `useConfirm()` is the shared confirmation dialog.
   Dialogs render outside the screen, so any new one must also close while
   `useScreenHidden()` is true, or it stays open over a failed session check.
+  Queries have no stale time, because another person can change the data, so a
+  page re-reads it on entry and shows the last known values meanwhile.
   Label types, statuses and dates with `TypeChip`, `StatusPill` and
   `leaveFormat.js`, so raw enum values never reach the screen.
 - `features/requests/leaveChecks.js` gives the request form its live rule checks.

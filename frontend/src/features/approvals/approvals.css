@@ -76,6 +76,10 @@
     align-items: baseline;
     gap: 2px 8px;
     font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .ap-row__who > * {
+    min-width: 0;
   }
   .ap-row__who strong {
     font-weight: 600;

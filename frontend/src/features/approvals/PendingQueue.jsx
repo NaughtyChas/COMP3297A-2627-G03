@@ -96,6 +96,15 @@ export default function PendingQueue({ viewerId, loadQueue, request }) {
     if (location.state?.openRequest != null) navigate(location.pathname, { replace: true, state: null })
   }, [location.pathname, location.state, navigate])
 
+  // The sidebar count comes from the dashboard, so it reloads when the queue shows another number.
+  useEffect(() => {
+    if (!queue.data) return
+    const counted = client.getQueryData(queryKeys.dashboard(viewerId))?.pending_application_count
+    if (counted !== undefined && counted !== queue.data.length) {
+      void client.invalidateQueries({ queryKey: queryKeys.dashboard(viewerId) })
+    }
+  }, [client, queue.data, viewerId])
+
   const opened = queue.isError ? null : items.find(item => item.id === openId) ?? null
   // The open request left the queue, for example because its owner cancelled it.
   if (openId != null && !decided && queue.data && !opened && !queue.isError) {

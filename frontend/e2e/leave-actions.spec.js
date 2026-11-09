@@ -167,3 +167,19 @@ test('an uncertain cancellation keeps its status-check action visible until the 
   await expect(cancelButton(page, 101)).toBeEnabled()
   await expect(entry.getByRole('button', { name: 'Edit' })).toBeEnabled()
 })
+
+test('the status check after an uncertain cancellation does not cover the status', async ({ page }) => {
+  await useContract(page, { actor: 'alice' })
+  await page.route('**/api/leave-applications/101/cancel/', route => route.fulfill({
+    status: 503,
+    json: { error: { code: 'unavailable', message: 'Try later.', fields: {} } },
+  }))
+  await page.goto(requestsPath)
+  await cancelButton(page, 101).click()
+  await confirmCancel(page)
+  const check = row(page, 101).getByRole('button', { name: 'Check request status' })
+  await expect(check).toBeVisible()
+  const button = await check.boundingBox()
+  const pill = await row(page, 101).locator('.lh-row__status').boundingBox()
+  expect(button.x + button.width <= pill.x || button.y >= pill.y + pill.height).toBe(true)
+})

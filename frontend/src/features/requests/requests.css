@@ -638,6 +638,9 @@
   .lh-row__feedback[data-phase='success'] {
     color: var(--ok-text);
   }
+  .lh-row__check {
+    margin-top: 8px;
+  }
   .lh-row__actions {
     display: flex;
     align-items: center;

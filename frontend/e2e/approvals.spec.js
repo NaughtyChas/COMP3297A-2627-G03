@@ -263,3 +263,87 @@ test('an uncertain decision reconciles before actions return', async ({ page }) 
   await page.getByRole('button', { name: 'Retry', exact: true }).click()
   await expect(row(page, 106)).toBeVisible()
 })
+
+test('Escape on the reject confirmation keeps the request pending', async ({ page }) => {
+  let decisions = 0
+  await openApprovals(page)
+  await page.route(/\/decision\/$/, route => {
+    decisions += 1
+    return route.fallback()
+  })
+  await row(page, 101).getByRole('button', { name: 'Reject', exact: true }).click()
+  await expect(page.getByRole('alertdialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(row(page, 101)).toBeVisible()
+  expect(decisions).toBe(0)
+})
+
+test('the sidebar count follows a refreshed queue', async ({ page }) => {
+  const items = queueResponse.body.data.items
+  const summary = contract.endpoints.find(endpoint => endpoint.key === 'GET /dashboard/').scenarios.kevin_dashboard.response
+  let submitted = false
+  await replayContract(page, { actor: 'kevin' })
+  await page.route('**/api/approvals/', route => route.fulfill({
+    status: queueResponse.status,
+    headers: queueResponse.headers,
+    json: { data: { items: submitted ? items : items.slice(1) } },
+  }))
+  await page.route('**/api/dashboard/', route => route.fulfill({
+    status: summary.status,
+    headers: summary.headers,
+    json: { data: { ...summary.body.data, pending_application_count: submitted ? items.length : items.length - 1 } },
+  }))
+  await page.goto('/')
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/approvals')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+  const link = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: /^Approvals/ })
+  await expect(link).toContainText(String(items.length - 1))
+
+  submitted = true
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await expect(page.getByText(`${items.length} pending requests`)).toBeVisible()
+  await expect(link).toContainText(String(items.length))
+})
+
+test('a long name and department still leave the decision within reach', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 500 })
+  const long = queueResponse.body.data.items.map(item => item.id === 101
+    ? {
+      ...item,
+      reason: 'Family visit. '.repeat(120),
+      applicant_summary: {
+        ...item.applicant_summary,
+        name: 'Alexandra '.repeat(25).trim(),
+        department: 'International Operations '.repeat(10).trim(),
+        staff_id: 'S'.repeat(64),
+      },
+    }
+    : item)
+  await replayContract(page, { actor: 'kevin' })
+  await page.route('**/api/approvals/', route => route.fulfill({
+    status: queueResponse.status,
+    headers: queueResponse.headers,
+    json: { data: { items: long } },
+  }))
+  await page.goto('/')
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/approvals')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+  await expect(page.getByRole('heading', { name: 'Approvals', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+
+  await row(page, 101).getByRole('button', { name: /Alexandra/ }).click()
+  const details = dialog(page, 101)
+  await expect(details).toBeVisible()
+  expect(await details.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+  await expect(details.getByRole('button', { name: 'Approve', exact: true })).toBeInViewport({ ratio: 1 })
+
+  await page.setViewportSize({ width: 390, height: 400 })
+  await details.getByRole('button', { name: 'Approve', exact: true }).scrollIntoViewIfNeeded()
+  await expect(details.getByRole('button', { name: 'Approve', exact: true })).toBeInViewport({ ratio: 1 })
+  expect(await details.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+})

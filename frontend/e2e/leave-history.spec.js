@@ -1,6 +1,6 @@
 import process from 'node:process'
 import { expect, test } from '@playwright/test'
-import { useContract } from './contract.js'
+import { contract, useContract } from './contract.js'
 
 const requestsPath = (process.env.E2E_TARGET || 'preview') === 'preview'
   ? '/static/requests' : '/requests'
@@ -91,4 +91,34 @@ test('a failed history read can be retried, then manually refreshed after a chan
   await page.getByRole('button', { name: 'Refresh', exact: true }).click()
   await expect(page.getByText('No requests yet')).toBeVisible()
   expect(await page.pageErrors()).toEqual([])
+})
+
+test('returning to My leave shows a decision made elsewhere in the meantime', async ({ page }) => {
+  const history = contract.endpoints.find(endpoint => endpoint.key === 'GET /leave-applications/')
+    .scenarios.alice_history.response
+  let decided = false
+  await useContract(page, { actor: 'alice' })
+  await page.route('**/api/leave-applications/', route => route.request().method() === 'GET'
+    ? route.fulfill({
+      status: history.status,
+      headers: history.headers,
+      json: {
+        data: {
+          items: history.body.data.items.map(item => decided && item.id === 101
+            ? { ...item, status: 'APPROVED', can_edit: false }
+            : item),
+        },
+      },
+    })
+    : route.fallback())
+  await page.goto(requestsPath)
+  await expect(row(page, 101)).toContainText('Pending')
+
+  decided = true
+  const nav = page.getByRole('navigation', { name: 'Main navigation' })
+  await nav.getByRole('link', { name: 'Profile' }).click()
+  await expect(page).toHaveURL(/\/profile$/)
+  await nav.getByRole('link', { name: 'My leave' }).click()
+  await expect(row(page, 101)).toContainText('Approved')
+  await expect(row(page, 101).getByRole('button', { name: 'Edit' })).toHaveCount(0)
 })

@@ -22,7 +22,7 @@ function dayStatus(query) {
   if (query.isError) return { text: 'Unavailable', active: false }
   if (query.isPending) return { text: '…', active: false }
   const { away, pending } = absenceCounts(query.data?.items)
-  return { text: away ? `${away} away` : pending ? `${pending} pending` : 'All in', active: away + pending > 0 }
+  return { text: away ? `${away} away` : pending ? `${pending} pending` : 'No leave', active: away + pending > 0 }
 }
 
 /**

@@ -52,6 +52,11 @@ function RequestRow({ item, isHighlighted, action, onOpen, onEdit, onCancel, onC
         {active?.message && (
           <p className="lh-row__feedback" data-phase={active.phase} role={active.phase === 'success' ? 'status' : 'alert'}>{active.message}</p>
         )}
+        {checkingStatus && (
+          <Button className="lh-row__check" size="sm" variant="secondary" isPending={active.phase === 'checking'} isDisabled={busy} onPress={() => onCheckCancel?.(item)}>
+            Check request status
+          </Button>
+        )}
       </div>
       <div className="lh-row__status"><StatusPill status={item.status} /></div>
       <div className="lh-row__actions">
@@ -61,11 +66,7 @@ function RequestRow({ item, isHighlighted, action, onOpen, onEdit, onCancel, onC
             <Icon name="edit" size={16} />
           </Button>
         )}
-        {checkingStatus ? (
-          <Button size="sm" variant="secondary" isPending={active.phase === 'checking'} isDisabled={busy} onPress={() => onCheckCancel?.(item)}>
-            Check request status
-          </Button>
-        ) : item.can_cancel && (
+        {!checkingStatus && item.can_cancel && (
           <Button isIconOnly size="sm" variant="ghost" aria-label="Cancel request" isPending={active?.phase === 'pending'} isDisabled={busy} onPress={() => onCancel?.(item)}>
             <Icon name="cancelLeave" size={16} />
           </Button>
