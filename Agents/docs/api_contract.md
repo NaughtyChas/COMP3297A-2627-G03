@@ -801,7 +801,6 @@ Do not:
 - rely on button disabling;
 - silently retry failed mutations.
 
-This contract establishes the pattern, not a finished leave implementation.
 Feature tests must verify the real model with separate connections to a temporary
 file-backed database. They must cover no overspending, no competing overlaps,
 one-time restoration, conflicting decisions and rollback. A database-busy
@@ -870,11 +869,7 @@ are:
   is the approval queue and decision; 6 is staff leave records by date. Later
   client clarifications override earlier text.
 - Implemented code: `core/errors.py`, `core/transactions.py`,
-  `accounts/permissions.py`, the `accounts` serializers and views, and
-  `config/urls.py`.
-- Leave model and rules: the B02.1 branch (`feature/B02.1-leave-storage-rules`),
-  with its model, rules, serializer and tests. These are not an implemented leave
-  API.
+  `accounts/permissions.py`, the `accounts` and `leave` apps, and `config/urls.py`.
 - [Examples and fixed demo world](../contract/README.md)
 - [Session authentication](https://www.django-rest-framework.org/api-guide/authentication/#sessionauthentication)
 - [SQLite transactions](https://docs.djangoproject.com/en/5.2/ref/databases/#transactions-behavior)

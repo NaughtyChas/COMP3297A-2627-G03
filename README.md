@@ -172,7 +172,7 @@ The application cannot show a generated Approver password again. If you lose it 
 
 ```sh
 docker compose stop app
-docker compose cp app:/data/leaveflow.sqlite3 ./leaveflow-backup.sqlite3
+docker compose cp app:/data/leaveflow.sqlite3 ../leaveflow-backup.sqlite3
 docker compose start app
 ```
 
@@ -180,7 +180,7 @@ To restore a backup:
 
 ```sh
 docker compose stop app
-docker compose cp ./leaveflow-backup.sqlite3 app:/data/leaveflow.sqlite3
+docker compose cp ../leaveflow-backup.sqlite3 app:/data/leaveflow.sqlite3
 docker compose run --rm --no-deps --user root --entrypoint chown app 10001:10001 /data/leaveflow.sqlite3
 docker compose start app
 ```
@@ -259,12 +259,14 @@ Agents/           API contract, requirements and shared team references
 docker/           Container start-up script
 leaveflow.py      One-command local setup and start
 USER_STORIES.md   Requirements as user stories with acceptance criteria
+test_report.md    How the team validated the product
 CONTRIBUTING.md   How the team works: tickets, branches and reviews
 ```
 
 ## Further reading
 
 - [User stories and acceptance criteria](USER_STORIES.md)
+- [Test report](test_report.md)
 - [Contributing](CONTRIBUTING.md)
 - [Developer guide](docs/development.md)
 - [API contract](Agents/docs/api_contract.md)
