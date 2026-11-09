@@ -180,14 +180,22 @@ session with `useSession()`, which returns `user`, `isChecking`, `error`,
   otherwise the profile. Unmatched paths show a "Page not found" screen.
 - `SignInPage` takes an async `onSignIn({ email, password })` that rejects with
   an `ApiError` on failure. Credentials are never stored or logged.
-- `ProfilePage` takes `user`, `isPending`, `error` and `onRetry`. It shows the
-  returned 12/14-day entitlements, not remaining balances, and shows birthdays
-  as the `YYYY-MM-DD` string without timezone conversion.
+- `ProfilePage` takes `user`, `summary`, `isPending`, `error` and `onRetry`. It
+  shows the returned 12/14-day entitlements, and how much of each is left or
+  taken once the dashboard `summary` has loaded. Dates go through
+  `src/lib/leaveFormat.js`, which never converts through a JS timestamp.
+- `RequestPanel` is the shared right-hand view of one request, used by Approvals,
+  My leave and Leave records. `useConfirm()` is the shared confirmation dialog.
+  Label types, statuses and dates with `TypeChip`, `StatusPill` and
+  `leaveFormat.js`, so raw enum values never reach the screen.
+- `features/requests/leaveChecks.js` gives the request form its live rule checks.
+  They only advise. The server decides, so a check never disables Submit.
 
 Development previews run only under `npm run dev` and are excluded from
-production builds. `/_dev/profile`, `/_dev/sign-in` and `/_dev/accounts` show
-each screen's states with fictional data, and `/_dev/components` shows the shared
-components in both themes. `/_dev/session` runs the full flow against an in-memory
+production builds. `/_dev/profile` and `/_dev/sign-in` show each screen's states
+with fictional data, and `/_dev/components` shows the shared components in both
+themes. To see the Accounts and Approvals states, use
+[mock mode](#mock-mode-and-demo-data). `/_dev/session` runs the full flow against an in-memory
 fake service: sign in as `staff@example.com` or `approver@example.com` with
 password `preview-only`. Previews send no real authentication requests.
 
