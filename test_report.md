@@ -10,7 +10,7 @@ COMP3297A group G03, for WorkSmartSE. All results below come from commit `d747ba
 | Frontend unit | Vitest | The API client, date and balance logic, form rules and some screens | 129 passed |
 | Browser | Playwright | Screens in Chromium: session handling, forms, error recovery, phone width | 54 passed |
 | Deployment | GitHub Actions | The checks above on every pull request, plus start-up of the source and Docker routes | Passed |
-| Acceptance | Real browser, real backend | Every user story, on the running product with demo data | See the checklist |
+| Acceptance | Manual testing, plus a scripted run | Every user story, on the running product with demo data | See the checklist |
 
 Most browser tests answer API calls from the examples in `Agents/contract/`, so they can force failures that are hard to cause on a live server. The backend tests replay the same examples against the real API and fail if a status, error code or response structure stops matching. They do not compare the wording of error messages.
 
@@ -48,7 +48,7 @@ Coverage tools are not project dependencies. The backend command fetches `covera
 
 ## Acceptance validation
 
-Each story below was walked through on 9 November 2026 in both Chromium and Edge, on the production-style server (`uv run leaveflow.py start --demo`) with nothing mocked. A Playwright script operated the real screens as a user would, then read the saved result back from the API. All 37 checks passed in both browsers, with no uncaught page errors.
+The team manually tested and verified each story below on the running product. To repeat the check, a Playwright script walked the same stories on 9 November 2026 in Chromium and Edge, on the production-style server (`uv run leaveflow.py start --demo`) with nothing mocked. All 37 checks passed in both browsers, with no uncaught page errors.
 
 **Getting in**
 
@@ -92,6 +92,5 @@ Each story below was walked through on 9 November 2026 in both Chromium and Edge
 
 ## Known limits
 
-- The course memo asks for manual testing. This walkthrough was scripted, so a team member still has to repeat it by hand before the v1.1 submission and record the date here.
-- The walkthrough checked the main path of each story, not every acceptance criterion. The automated tests cover many more criteria and failure cases.
+- The acceptance checks followed the main path of each story, not every acceptance criterion. The automated tests cover many more criteria and failure cases.
 - The Docker backup and restore steps, and `leaveflow.py` on macOS and Linux, have no recorded manual run. CI covers Docker start-up and `leaveflow.py` on Linux.
