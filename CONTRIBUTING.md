@@ -1,8 +1,40 @@
 # Working on LeaveFlowSE
 
-Use the [repository README](README.md#start-here) to find available tickets,
-your assigned work and pull requests. Day-to-day discussion, review, verification
-and delivery decisions belong in the PR.
+Day-to-day discussion, review, verification and delivery decisions belong in the
+PR. To run the project, see [Local development](README.md#local-development).
+
+## Start here
+
+| I want to... | Open |
+| --- | --- |
+| Pick up work | [Ready to start](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/views/MDQ6VmlldzI0MzYz) |
+| See my assigned tickets | [My tickets](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/views/MDQ6VmlldzI0MzY1) |
+| Browse implementation work | [Development tickets](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/views/MDQ6VmlldzI0MzY2) |
+| Understand feature scope and progress | [Feature overview](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/views/MDQ6VmlldzI0MzY3) |
+| Review a teammate's work | [PRs needing review](https://github.com/NaughtyChas/COMP3297A-2627-G03/pulls?q=is%3Apr%20is%3Aopen%20-is%3Adraft%20review%3Arequired) |
+| Follow ongoing changes | [Open pull requests](https://github.com/NaughtyChas/COMP3297A-2627-G03/pulls?q=is%3Apr%20is%3Aopen) |
+
+The four Issue views are shared with everyone who can access this repository.
+Pin the views you use from their options menu. Ready to start excludes claimed or
+blocked tickets, so its list changes as work is assigned and prerequisites finish.
+[LeaveFlowSE Development](https://github.com/users/NaughtyChas/projects/6)
+provides the Project tables and feature progress.
+
+AI coding agents start with the [agent guide](Agents/README.md).
+
+## After pulling changes
+
+Repeat only the steps affected by the changes:
+
+| Changed | Run in |
+| --- | --- |
+| `backend/uv.lock` | `backend/`: `uv sync --locked` |
+| A migration under `backend/*/migrations/` | `backend/`: `uv run manage.py migrate` |
+| `frontend/package-lock.json` | `frontend/`: `npm ci` |
+
+`npm ci` deletes and reinstalls `frontend/node_modules`. Stop the frontend dev
+server first; on Windows, a running server locks native modules and the
+reinstall fails with `EPERM`.
 
 ## Claim and develop
 

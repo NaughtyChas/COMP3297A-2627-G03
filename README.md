@@ -1,268 +1,174 @@
 # LeaveFlowSE
 
-COMP3297A 2026-27, Group G03. A staff leave-management web application for WorkSmartSE.
+LeaveFlowSE is a staff leave-management web application for WorkSmartSE, a company of about 40 people. It replaces paper forms, WhatsApp messages and a shared spreadsheet with one place to apply for leave, decide applications and look up who is away.
 
-## Start here
+Built by Group G03 for COMP3297A Software Engineering at the University of Hong Kong, 2026-27.
 
-| I want to... | Open |
-| --- | --- |
-| Pick up work | [Ready to start](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/views/MDQ6VmlldzI0MzYz) |
-| See my assigned tickets | [My tickets](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/views/MDQ6VmlldzI0MzY1) |
-| Browse implementation work | [Development tickets](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/views/MDQ6VmlldzI0MzY2) |
-| Understand feature scope and progress | [Feature overview](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/views/MDQ6VmlldzI0MzY3) |
-| Review a teammate's work | [PRs needing review](https://github.com/NaughtyChas/COMP3297A-2627-G03/pulls?q=is%3Apr%20is%3Aopen%20-is%3Adraft%20review%3Arequired) |
-| Follow ongoing changes | [Open pull requests](https://github.com/NaughtyChas/COMP3297A-2627-G03/pulls?q=is%3Apr%20is%3Aopen) |
+## What it does
 
-The four Issue views are shared with everyone who can access this repository.
-Pin the views you use from their options menu. My tickets uses the signed-in
-member's account automatically. Ready to start excludes claimed or blocked
-tickets, so its list changes as work is assigned and prerequisites finish.
+**Staff can:**
 
-[LeaveFlowSE Development](https://github.com/users/NaughtyChas/projects/6)
-provides the Project tables and feature progress. Project access is managed
-separately; the shared repository views remain available without it.
+- Sign in with a company email and password
+- See their personal details and yearly entitlements of 12 annual and 14 sick days
+- Check their annual quota, remaining balance, sick days taken and leave history on a dashboard
+- Apply for annual or sick leave, with the rules checked before the application is accepted
+- Edit or cancel a pending application, and cancel approved leave up to the day before it starts
 
-## Work through pull requests
+**The Approver can also:**
 
-1. Read an available ticket and its native dependencies, then assign it to yourself.
-2. Branch from `main` and open a Draft PR when there is useful work to share.
-3. Put `Closes #N` in the **PR description** if that PR is intended to deliver the whole ticket. Use `Refs #N` for partial work and state what remains.
-4. Discuss and review the change in the PR. A teammate approves, applicable checks pass, and a human merges.
+- Create and edit staff accounts
+- See how many applications are waiting
+- Review all pending applications by start date, then approve or reject them with a comment
+- Choose a date and see the leave records of all staff for that date
 
-A Draft can carry `Closes #N` from the start. GitHub creates the relationship
-then, but closes the issue only after the PR merges into `main`. Keep auto-merge
-disabled. The [contributor guide](CONTRIBUTING.md) explains the remaining details.
+The company has exactly one Approver. That account is created at deployment, and it can apply for and decide its own leave.
 
-## Requirements and shared references
-
-AI coding agents start with the [agent guide](Agents/README.md).
-
-- [G03 product requirements and client clarifications](Agents/docs/full_spec.md)
-- [Course deliverables, assessment and deployment requirements](Agents/docs/project_spec.md)
-- [Optional PR writing reference](Agents/docs/PR_template.md)
-
-The product specification and explicit later client clarifications define
-functional scope. The writing reference is guidance, not a mandatory PR format.
-
-## Local development
-
-The foundation uses React/JavaScript + Vite, HeroUI v3 + Tailwind CSS v4,
-React Router, TanStack Query, Django 5.2 + Django REST Framework and SQLite.
-The browser reaches Django through the same-origin `/api` path.
-
-Install Node **24.6+ in the 24.x line**, npm **11**, Python **3.13** and
-[uv](https://docs.astral.sh/uv/getting-started/installation/). The frontend npm
-lockfile and backend uv lockfile pin dependencies. Commands below work in
-PowerShell and POSIX shells, without activating a virtual environment.
-
-### First-time setup
-
-From `backend/`:
-
-```sh
-uv sync --locked
-uv run python configure_local.py
-uv run manage.py migrate
-```
-
-To create the local Approver account, add the `APPROVER_*` values shown under
-[Local source deployment](#local-source-deployment) to `backend/.env`, then run
-`uv run manage.py seed_approver`. For a local walkthrough with the shared demo
-accounts instead, run `uv run manage.py seed_demo`; it prints their sign-in
-details.
-
-From `frontend/`:
-
-```sh
-npm ci
-```
-
-### Start the application
-
-Start the backend from `backend/`:
-
-```sh
-uv run manage.py runserver 127.0.0.1:8000
-```
-
-In a second terminal, start the frontend from `frontend/`:
-
-```sh
-npm run dev
-```
-
-Open **http://127.0.0.1:5173** and sign in. Vite proxies `/api` to Django; do
-not call port 8000 directly from frontend code. The database lives in
-`backend/.data/leaveflow.sqlite3`. Dependencies, local configuration and SQLite
-state are ignored by Git.
-
-To work on a screen whose endpoint is not built yet, run `npm run dev:mock`
-instead of `npm run dev`; no backend is needed. See
-[mock mode and demo data](docs/development.md#mock-mode-and-demo-data).
-
-### After pulling changes
-
-Repeat only the steps affected by the changes:
-
-| Changed | Run in |
-| --- | --- |
-| `backend/uv.lock` | `backend/`: `uv sync --locked` |
-| A migration under `backend/*/migrations/` | `backend/`: `uv run manage.py migrate` |
-| `frontend/package-lock.json` | `frontend/`: `npm ci` |
-
-`npm ci` deletes and reinstalls `frontend/node_modules`. Stop the frontend dev
-server first; on Windows, a running server locks native modules and the
-reinstall fails with `EPERM`.
-
-This is a development foundation. The sign-in and account-management APIs
-are implemented. Their screens and the leave features are delivered by their own
-tickets. See the [development guide](docs/development.md)
-for the project layout, shared helpers and checks, and the
-[API contract](Agents/docs/api_contract.md) for the interfaces both teams maintain.
-
-### Accounts and passwords
-
-`seed_approver` creates the single Approver. Every other account is created by
-the Approver inside the application, with an initial password the Approver
-chooses and passes on themselves; the application sends no email. To reset a
-password, the Approver edits the account and sets a new one, which signs that
-person out of every session. When the Approver changes their own password, the
-session they used stays signed in and their other sessions end. Staff cannot
-change their own password, and there is no forgotten-password flow in this
-release. The
-[API contract](Agents/docs/api_contract.md#implemented-account-management-endpoints)
-describes the endpoints; their screens come with #22.
-
-The Approver account cannot be demoted, deactivated or deleted through the
-application. To start over locally, stop the servers, delete
-`backend/.data/leaveflow.sqlite3`, then repeat `migrate` and `seed_approver`.
-With Docker, `docker compose down -v` deletes the volume, so use it only when
-you want to lose the data.
+[USER_STORIES.md](USER_STORIES.md) has the full requirements, with acceptance criteria for each one.
 
 ## Deployment
 
-Choose local source deployment or Docker. Both serve the built frontend and
-`/api` from one Waitress process at **http://localhost:8000**. Vite's development
-server is not needed. The sign-in and account screens and the leave features still
-arrive in their own tickets. Both routes create the single initial Approver account
-from the `APPROVER_*` settings described below.
+There are two ways to deploy, and both give the same result: one server process at <http://localhost:8000> that serves the application and its API. There is no hosted cloud version, so every deployment runs on a machine you control. Docker needs only Docker. Local source needs no container, and it can also load a demo database.
 
-### Local source deployment
+| | Local source | Docker |
+| --- | --- | --- |
+| Install first | Node 24.6 or later in the 24.x line, npm 11, [uv](https://docs.astral.sh/uv/getting-started/installation/) (uv fetches Python 3.13 if needed) | Docker Desktop, or Docker Engine with the Compose plugin |
+| Operating system | Windows, macOS or Linux | Any that runs Linux containers |
+| Demo database | Yes | No |
+| Database location | `backend/.data/` | The `leaveflow-data` Docker volume |
 
-Install the same Node, npm, Python and uv versions listed under Local development.
-These commands work in PowerShell and POSIX shells. From `frontend/`:
-
-```sh
-npm ci
-npm run build
-```
-
-From `backend/`:
+Either way, start by cloning the repository and opening a terminal in its root folder.
 
 ```sh
-uv sync --locked --no-dev
-uv run --no-dev python configure_local.py
+git clone https://github.com/NaughtyChas/COMP3297A-2627-G03.git
+cd COMP3297A-2627-G03
 ```
 
-The configuration helper creates a random secret in the ignored `backend/.env`.
-If that file already exists, it leaves it alone. Edit it for production:
-
-```dotenv
-DJANGO_SECRET_KEY=<keep the generated random secret>
-DJANGO_DEBUG=false
-DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
-DJANGO_CSRF_TRUSTED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000
-DJANGO_SECURE_COOKIES=false
-SQLITE_PATH=.data/leaveflow.sqlite3
-SQLITE_TIMEOUT=5
-APPROVER_EMAIL=approver@company.com
-APPROVER_PASSWORD=<a strong password>
-APPROVER_NAME=Approver Name
-APPROVER_BIRTHDAY=1980-05-06
-APPROVER_STAFF_ID=A001
-APPROVER_DEPARTMENT=HR
-APPROVER_YEAR_JOINED=2010
-```
-
-Use the actual hostname and origin if serving elsewhere. Hosts have no scheme
-or port; trusted origins include both. `DJANGO_SECURE_COOKIES` defaults to false
-for local HTTP. Set it to true when the browser uses HTTPS, including behind an
-HTTPS reverse proxy. Keep the secret stable across restarts and out of Git.
-Production requires an explicit secret, allowed hosts, trusted origins and
-database path. Relative SQLite paths are resolved from `backend/`.
-
-The `APPROVER_*` values describe the single Approver account. All of them are
-required the first time, the birthday uses `YYYY-MM-DD`, and the password must
-pass Django's password checks. Once the Approver exists, `seed_approver` makes
-no changes and no longer needs these values, so you may remove the password
-from `.env` afterwards.
-
-Sign-in attempts are limited to 10 per minute per client IP. To change this,
-set `LOGIN_THROTTLE_RATE` (for example `20/min`) in `.env` or `.env.docker`.
-
-Then, still in `backend/`:
+### Local source
 
 ```sh
-uv run --no-dev manage.py migrate --noinput
-uv run --no-dev manage.py seed_approver
-uv run --no-dev manage.py collectstatic --noinput
-uv run --no-dev waitress-serve --listen=127.0.0.1:8000 config.wsgi:application
+uv run leaveflow.py setup
+uv run leaveflow.py start
 ```
 
-Open http://localhost:8000 and check that the page reports a connected backend
-and database. Stop with Ctrl+C. The SQLite file is
-`backend/.data/leaveflow.sqlite3`; collected frontend files are in the ignored
-`backend/staticfiles/`. To back up, stop the server and copy the SQLite file to
-a safe location. Restore it only while the server is stopped.
+Then open <http://localhost:8000>. This database is empty apart from the Approver account. `setup` prints that account's email and a generated password at the end, **once**, so save the password before you continue. Then follow [First sign-in](#first-sign-in).
 
-To upgrade, stop Waitress, back up the database, update the source, and repeat
-the build, locked dependency install, migration, `seed_approver` and
-collectstatic commands above. Then start Waitress again. Keep `.env` and the
-database when upgrading.
+Press Ctrl+C in the terminal to stop the server. Run `uv run leaveflow.py start` to start it again.
+
+#### Try it with demo data
+
+To look around without creating anything yourself, use the demo database instead.
+
+```sh
+uv run leaveflow.py setup --demo
+uv run leaveflow.py start --demo
+```
+
+Sign in with any of these fictional accounts. They all use the password `Cedar!River9-Lantern`.
+
+| Name | Email | Role |
+| --- | --- | --- |
+| Kevin Lau | `kevin.lau@example.com` | Approver |
+| Alice Chan | `alice.chan@example.com` | Staff |
+| Brian Wong | `brian.wong@example.com` | Staff |
+| Chloe Lee | `chloe.lee@example.com` | Staff |
+
+They come with 13 sample leave applications across all four statuses. The sample dates are fixed around November 2026 while the application uses the real date, so what counts as past, or can still be cancelled, depends on when you run it.
+
+The demo uses its own file, `backend/.data/leaveflow-demo.sqlite3`, and never touches the empty database. To restore the original demo data, stop the server, delete that file and run `setup --demo` again. The demo password is public, so do not keep real information in this database.
+
+#### What the commands do
+
+`setup` runs these commands in order and prints each one first. If one fails, it stops and shows the error. Fix the problem and run `setup` again: finished steps are safe to repeat, and existing accounts and leave are kept.
+
+| Step | From | Command | Purpose |
+| --- | --- | --- | --- |
+| 1 | `frontend/` | `npm ci`, `npm run build` | Install the locked packages and build the frontend |
+| 2 | `backend/` | `uv sync --locked --no-dev`, `python configure_local.py` | Install the locked packages and create `backend/.env` with a random secret key, if that file is missing |
+| 3 | `backend/` | `manage.py migrate --noinput` | Create or update the database |
+| 4 | `backend/` | `manage.py seed_approver`, or `manage.py seed_demo` with `--demo` | Create the Approver, or the demo accounts and leave |
+| 5 | `backend/` | `manage.py collectstatic --noinput` | Collect the built frontend for the server |
+
+`start` first checks that this route is set up, the port is free and the database is up to date, and it tells you what to do if not. It then runs Waitress on `127.0.0.1`. To use another port, add `--port`, for example `uv run leaveflow.py start --port 8080`.
 
 ### Docker
 
-Install Docker Engine with the Compose plugin, or Docker Desktop with Linux
-containers. No local Node or Python installation is needed. From the repository
-root, copy the example configuration with the command for your shell:
+Run these commands from the repository root.
 
-PowerShell:
+1. Create the configuration file.
 
-```powershell
-Copy-Item .env.docker.example .env.docker
-```
+   ```sh
+   # macOS, Linux, Git Bash
+   cp .env.docker.example .env.docker
+   ```
 
-POSIX:
+   ```powershell
+   # PowerShell
+   Copy-Item .env.docker.example .env.docker
+   ```
 
-```sh
-cp .env.docker.example .env.docker
-```
+2. Generate a secret key.
 
-Generate a random secret:
+   ```sh
+   docker run --rm python:3.13.14-slim-bookworm python -c "import secrets; print(secrets.token_urlsafe(48))"
+   ```
 
-```sh
-docker run --rm python:3.13.14-slim-bookworm python -c "import secrets; print(secrets.token_urlsafe(48))"
-```
+3. Open `.env.docker`, paste the key into `DJANGO_SECRET_KEY`, and fill in `APPROVER_PASSWORD`. Change the other `APPROVER_*` values to the real Approver's details. See [Configuration](#configuration) for the rules.
 
-Paste it into `DJANGO_SECRET_KEY` in `.env.docker`. Set the hosts, origins and
-secure-cookie flag as described above. Fill in `APPROVER_PASSWORD` and adjust the
-other `APPROVER_*` values for the initial Approver; the first start fails until
-they are complete. `.env.docker` is ignored and is never copied into the image.
-Compose fixes `DEBUG=false` and stores SQLite at `/data/leaveflow.sqlite3` on
-the named `leaveflow-data` volume.
+4. Build and start the application. This waits until it passes its health check.
 
-```sh
-docker compose up --build -d
-docker compose ps
-docker compose logs app
-```
+   ```sh
+   docker compose up --build -d --wait
+   ```
 
-Wait for `healthy`, then open http://localhost:8000. The entrypoint runs
-migrations and `seed_approver` before starting Waitress. If startup fails,
-inspect the logs. The healthcheck queries `/api/health/`, including the database schema.
+5. Open <http://localhost:8000> and [sign in](#first-sign-in).
 
-Stop the app with `docker compose down`. This keeps the volume. Do not add `-v`
-unless you intend to delete its data. To back up while the app is stopped:
+If startup fails, `docker compose logs app` shows why. The most common cause is a missing or too-weak `APPROVER_*` value.
+
+To stop the application, run `docker compose down`. Your data stays in the volume. Adding `-v` to that command **deletes all data**.
+
+### First sign-in
+
+Sign in as the Approver, then open **Accounts** to create an account for each staff member. You choose each person's initial password and give it to them yourself, because the application sends no email.
+
+To check that the server and database are up without signing in, open <http://localhost:8000/api/health/>. It returns `{"data": {"status": "ok"}}`.
+
+### Configuration
+
+**Local source** needs no configuration. For this route, `leaveflow.py` sets the debug, host, origin, secure-cookie and database settings itself and ignores any values for them in `backend/.env`. That file holds the secret key, and you can add two optional things to it:
+
+- To choose the Approver's details, add any of the `APPROVER_*` settings below before the first `setup`. If you add `APPROVER_PASSWORD`, `setup` uses it and does not print a password.
+- `SQLITE_TIMEOUT` and `LOGIN_THROTTLE_RATE` work as described below.
+
+**Docker** reads these settings from `.env.docker`, which is not committed to Git.
+
+| Setting | Required | Meaning |
+| --- | --- | --- |
+| `DJANGO_SECRET_KEY` | Yes | A long random secret. Keep it the same across restarts and out of Git. |
+| `DJANGO_ALLOWED_HOSTS` | Yes | Comma-separated hostnames, with no scheme or port. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Yes | Comma-separated origins, with scheme and port, such as `http://localhost:8000`. |
+| `DJANGO_SECURE_COOKIES` | No | `true` when browsers reach the application over HTTPS, including through a reverse proxy. Defaults to `false`. |
+| `SQLITE_TIMEOUT` | No | Seconds a write waits for the database before failing. Defaults to `5`. |
+| `LOGIN_THROTTLE_RATE` | No | Sign-in attempts allowed per client IP address. Defaults to `10/min`. |
+| `APPROVER_EMAIL`, `APPROVER_NAME`, `APPROVER_STAFF_ID`, `APPROVER_DEPARTMENT` | First start | The Approver's details. |
+| `APPROVER_BIRTHDAY` | First start | The Approver's birthday, as `YYYY-MM-DD`. |
+| `APPROVER_YEAR_JOINED` | First start | The year the Approver joined. |
+| `APPROVER_PASSWORD` | First start | At least 8 characters, not common, not all numbers, and not similar to the Approver's other details. |
+
+The `APPROVER_*` values are used once. After the Approver account exists, later starts leave it unchanged and no longer need them, so you can remove the password from the file.
+
+Both routes accept connections from this machine only. To let other machines reach a Docker deployment, run a reverse proxy on the same machine and add the public hostname to both `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS`.
+
+### Back up, restore and upgrade
+
+All data is in one SQLite file. Keep backups outside the repository.
+
+**With local source**, the database is `backend/.data/leaveflow-clean.sqlite3`. Stop the server and copy that file somewhere safe. To restore, stop the server and copy it back.
+
+To upgrade, stop the server, back up the database and run `git pull`. Then run `uv run leaveflow.py setup` and `uv run leaveflow.py start` again. Accounts and leave are kept.
+
+The application cannot show a generated Approver password again. If you lose it and the database has nothing worth keeping, stop the server, delete the file and run `setup` again to get a new Approver and password.
+
+**With Docker**, back up with:
 
 ```sh
 docker compose stop app
@@ -270,33 +176,100 @@ docker compose cp app:/data/leaveflow.sqlite3 ./leaveflow-backup.sqlite3
 docker compose start app
 ```
 
-Keep the backup outside Git. To restore, stop the app and copy the backup back
-with `docker compose cp ./leaveflow-backup.sqlite3 app:/data/leaveflow.sqlite3`.
-Restore the non-root user's ownership before starting it:
+To restore a backup:
 
 ```sh
+docker compose stop app
+docker compose cp ./leaveflow-backup.sqlite3 app:/data/leaveflow.sqlite3
 docker compose run --rm --no-deps --user root --entrypoint chown app 10001:10001 /data/leaveflow.sqlite3
 docker compose start app
 ```
 
-To upgrade, back up first, update the source, then run
-`docker compose up --build -d`. The image is rebuilt and migrations run against
-the existing volume. Take the app offline during upgrades to avoid overlapping
-old and new processes writing to SQLite.
+To upgrade, back up, update the source, then run `docker compose up --build -d --wait`. Migrations run against the existing volume when the application starts.
 
-The image uses versioned Node, Python and uv bases rather than floating `latest`
-tags. Tags can receive upstream rebuilds; digest pinning can be added if exact
-image reproducibility is needed. Releases are manual Git tags and GitHub
-Releases. There is no cloud route or deployment pipeline.
+## Accounts and passwords
 
-## Collaboration setup
+Only the Approver creates accounts, and new accounts are always Staff. Staff cannot change their own password, and there is no forgotten-password flow. To reset a password, the Approver edits the account and sets a new one, which signs that person out everywhere.
 
-Shared Issue views, labels and native Project workflows are configured. The
-parent-issue helper from [PR #33](https://github.com/NaughtyChas/COMP3297A-2627-G03/pull/33)
-is merged and active. Application CI checks the backend, frontend, Vite preview,
-production source deployment and Docker on every pull request and pushes to main.
-It checks browser startup and Docker data persistence after restart. See
-[Local verification](docs/development.md#local-verification) for the same checks
-on your machine. After real Actions acceptance, the owner selects `CI / required`
-as a required check. Remaining merge-rule settings are tracked in
-[#4](https://github.com/NaughtyChas/COMP3297A-2627-G03/issues/4).
+The Approver account cannot be demoted, deactivated or deleted through the application.
+
+## Local development
+
+Development runs the backend and a hot-reloading frontend side by side, with its own database at `backend/.data/leaveflow.sqlite3`, separate from both `leaveflow.py` databases. Install the local source tools listed under [Deployment](#deployment) first.
+
+From `backend/`, once:
+
+```sh
+uv sync --locked
+uv run python configure_local.py
+uv run manage.py migrate
+uv run manage.py seed_demo
+```
+
+`seed_demo` creates four fictional accounts with sample leave and prints their password. It refuses to run unless `DJANGO_DEBUG=true`, which is what `configure_local.py` sets.
+
+From `frontend/`, once:
+
+```sh
+npm ci
+```
+
+Then start each side in its own terminal, and open <http://127.0.0.1:5173>.
+
+```sh
+# From backend/
+uv run manage.py runserver 127.0.0.1:8000
+
+# From frontend/
+npm run dev
+```
+
+To start again with a clean local database, stop the servers, delete `backend/.data/leaveflow.sqlite3`, and repeat `migrate` and `seed_demo`.
+
+### Tests
+
+```sh
+# From backend/
+uv run manage.py test --noinput
+
+# From frontend/
+npm run check          # lint, unit tests and production build
+npm run test:e2e       # browser tests; first run: npx playwright install chromium
+```
+
+GitHub Actions runs these checks on every pull request, along with both deployment routes.
+
+## Built with
+
+| Part | Technology |
+| --- | --- |
+| Frontend | React 19, Vite, HeroUI v3, Tailwind CSS v4, React Router, TanStack Query |
+| Backend | Django 5.2, Django REST Framework, Waitress |
+| Database | SQLite |
+
+The browser talks only to the same origin, through `/api`. Both deployment routes serve the built frontend from Django, with no separate web server.
+
+## Project layout
+
+```text
+backend/          Django project: accounts, leave rules and the API
+frontend/         React application and browser tests
+docs/             Developer guides
+Agents/           API contract, requirements and shared team references
+docker/           Container start-up script
+leaveflow.py      One-command local setup and start
+USER_STORIES.md   Requirements as user stories with acceptance criteria
+CONTRIBUTING.md   How the team works: tickets, branches and reviews
+```
+
+## Further reading
+
+- [User stories and acceptance criteria](USER_STORIES.md)
+- [Contributing](CONTRIBUTING.md)
+- [Developer guide](docs/development.md)
+- [API contract](Agents/docs/api_contract.md)
+- [Product specification and client clarifications](Agents/docs/full_spec.md)
+
+## License
+
+[MIT](LICENSE)
