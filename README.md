@@ -189,7 +189,7 @@ To upgrade, back up, update the source, then run `docker compose up --build -d -
 
 ## Accounts and passwords
 
-Only the Approver creates accounts, and new accounts are always Staff. Staff cannot change their own password, and there is no forgotten-password flow. To reset a password, the Approver edits the account and sets a new one, which signs that person out everywhere.
+Only the Approver creates accounts, and new accounts are always Staff. Staff cannot change their own password, and there is no forgotten-password flow. To reset a password, the Approver edits the account and sets a new one, which signs that person out everywhere. When the Approver changes their own password, the session they used stays signed in and their other sessions end.
 
 The Approver account cannot be demoted, deactivated or deleted through the application.
 
