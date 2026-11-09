@@ -16,8 +16,11 @@ function readableDate(value) {
   return parts ? `${parts.day} ${parts.monthLabel} ${parts.year}` : value
 }
 
-function RequestRow({ item, onEdit, onCancel }) {
-  const hasActions = item.can_edit || item.can_cancel
+function RequestRow({ item, onEdit, onCancel, action, onCheckCancel }) {
+  const active = action?.id === item.id ? action : null
+  const busy = action?.phase === 'pending' || action?.phase === 'checking'
+  const checkingStatus = active?.phase === 'uncertain' || active?.phase === 'checking'
+  const hasActions = item.can_edit || item.can_cancel || checkingStatus
   return (
     <li>
       <Card className="leave-history-card">
@@ -40,14 +43,17 @@ function RequestRow({ item, onEdit, onCancel }) {
           {item.approval_comment && <p className="leave-history-note"><strong>Approval note:</strong> {item.approval_comment}</p>}
           {hasActions && (
             <div className="leave-history-actions">
-              {item.can_edit && <Button size="sm" variant="secondary" isDisabled={!onEdit} onPress={() => onEdit?.(item)}>
+              {item.can_edit && <Button size="sm" variant="secondary" isDisabled={!onEdit || busy} onPress={() => onEdit?.(item)}>
                 Edit
               </Button>}
-              {item.can_cancel && <Button size="sm" variant="ghost" isDisabled={!onCancel} onPress={() => onCancel?.(item)}>
+              {checkingStatus ? <Button size="sm" variant="secondary" isPending={active.phase === 'checking'} isDisabled={!onCheckCancel || busy} onPress={() => onCheckCancel?.(item)}>
+                Check request status
+              </Button> : item.can_cancel && <Button size="sm" variant="ghost" isPending={active?.phase === 'pending'} isDisabled={!onCancel || busy} onPress={() => onCancel?.(item)}>
                 Cancel request
               </Button>}
             </div>
           )}
+          {active?.message && <p className="leave-history-action-feedback" role={active.phase === 'success' ? 'status' : 'alert'}>{active.message}</p>}
         </Card.Content>
       </Card>
     </li>
@@ -55,16 +61,16 @@ function RequestRow({ item, onEdit, onCancel }) {
 }
 
 /** #28 can pass mutation handlers; after success it invalidates leaveHistory(user.id). */
-export default function LeaveHistoryPage({ user, onEdit, onCancel }) {
+export default function LeaveHistoryPage({ user, onEdit, onCancel, action, onCheckCancel }) {
   const history = useQuery({
     queryKey: queryKeys.leaveHistory(user?.id),
     queryFn: fetchLeaveHistory,
     enabled: user?.id != null,
   })
-  return <LeaveHistoryView user={user} history={history} onEdit={onEdit} onCancel={onCancel} />
+  return <LeaveHistoryView user={user} history={history} onEdit={onEdit} onCancel={onCancel} action={action} onCheckCancel={onCheckCancel} />
 }
 
-export function LeaveHistoryView({ user, history, onEdit, onCancel }) {
+export function LeaveHistoryView({ user, history, onEdit, onCancel, action, onCheckCancel }) {
   if (user?.id == null) return null
   const items = history.data ?? []
   const canAct = !history.isPending && !history.isError && items.some(item => item.can_edit || item.can_cancel)
@@ -108,7 +114,7 @@ export function LeaveHistoryView({ user, history, onEdit, onCancel }) {
       ) : (
         <>
           <ul className="leave-history-list">
-            {items.map(item => <RequestRow key={item.id} item={item} onEdit={onEdit} onCancel={onCancel} />)}
+            {items.map(item => <RequestRow key={item.id} item={item} onEdit={onEdit} onCancel={onCancel} action={action} onCheckCancel={onCheckCancel} />)}
           </ul>
         </>
       )}

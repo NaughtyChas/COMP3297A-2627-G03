@@ -21,7 +21,13 @@ function cleanFieldErrors(fields = {}) {
 }
 
 /** Reusable for #28: the caller owns the API write and optional status recheck. */
-export default function LeaveApplicationForm({ initialValues, onSubmit, onCancel, onCheckStatus, submitLabel = 'Submit request' }) {
+export default function LeaveApplicationForm({
+  initialValues, onSubmit, onCancel, onCheckStatus,
+  submitLabel = 'Submit request', pendingLabel = 'Submitting your request…',
+  formDescription = 'Choose full calendar days. Your Approver will see the request after submission.',
+  discardMessage = 'Discard this request?',
+  notConfirmedMessage = 'No matching active request was found. You can submit again.',
+}) {
   const [values, setValues] = useState(() => ({ ...emptyDraft, ...initialValues }))
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
@@ -87,7 +93,7 @@ export default function LeaveApplicationForm({ initialValues, onSubmit, onCancel
       const found = await onCheckStatus(values)
       if (!found) {
         setUncertain(false)
-        setMessage('No matching active request was found. You can submit again.')
+        setMessage(notConfirmedMessage)
       }
     } catch {
       setMessage('Status could not be checked. Please try again before submitting.')
@@ -100,7 +106,7 @@ export default function LeaveApplicationForm({ initialValues, onSubmit, onCancel
     <Card className="leave-form-card">
       <Card.Header>
         <h2 id="leave-form-title">Leave details</h2>
-        <Card.Description>Choose full calendar days. Your Approver will see the request after submission.</Card.Description>
+        <Card.Description>{formDescription}</Card.Description>
       </Card.Header>
       <Card.Content>
         <Form noValidate validationBehavior="native" validationErrors={errors} aria-labelledby="leave-form-title" aria-busy={pending || checking} onSubmit={submit} className="leave-form">
@@ -153,15 +159,15 @@ export default function LeaveApplicationForm({ initialValues, onSubmit, onCancel
             {uncertain ? (
               <Button type="button" isPending={checking} isDisabled={checking || !onCheckStatus} onPress={checkStatus}>Check request status</Button>
             ) : (
-              <Button type="submit" isPending={pending} isDisabled={pending}>{pending ? 'Submitting…' : submitLabel}</Button>
+              <Button type="submit" isPending={pending} isDisabled={pending}>{pending ? pendingLabel : submitLabel}</Button>
             )}
             {onCancel && <Button type="button" variant="secondary" isDisabled={pending || checking} onPress={() => {
               const dirty = fieldNames.some(key => values[key] !== (initialValues?.[key] ?? emptyDraft[key]))
-              if (dirty && !window.confirm('Discard this request?')) return
+              if (dirty && !window.confirm(discardMessage)) return
               onCancel()
             }}>Back</Button>}
           </div>
-          {pending && <p role="status">Submitting your request…</p>}
+          {pending && <p role="status">{pendingLabel}</p>}
         </Form>
       </Card.Content>
     </Card>
