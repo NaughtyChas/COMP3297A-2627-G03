@@ -205,7 +205,7 @@ There are 18 endpoint files and one shared error file, with 166 scenarios in tot
 | [health.get.json](health.get.json) | GET /health/ | implemented | #2 | 2 |
 | [leave-applications.cancel.json](leave-applications.cancel.json) | POST /leave-applications/{id}/cancel/ | implemented | #13 / #14 | 11 |
 | [leave-applications.create.json](leave-applications.create.json) | POST /leave-applications/ | implemented | #10 / #11 | 23 |
-| [leave-applications.decision.json](leave-applications.decision.json) | POST /leave-applications/{id}/decision/ | implemented | #15 | 15 |
+| [leave-applications.decision.json](leave-applications.decision.json) | POST /leave-applications/{id}/decision/ | implemented | #15 | 17 |
 | [leave-applications.get.json](leave-applications.get.json) | GET /leave-applications/{id}/ | implemented | #17 / #13 | 10 |
 | [leave-applications.list.json](leave-applications.list.json) | GET /leave-applications/ | implemented | #17 | 7 |
 | [leave-applications.update.json](leave-applications.update.json) | PATCH /leave-applications/{id}/ | implemented | #10 / #13 | 25 |

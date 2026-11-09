@@ -12,24 +12,25 @@ export function decisionErrorMessage(failure) {
 
 export default function DecisionForm({ application, request, onSaved, onFailure }) {
   const [comment, setComment] = useState('')
-  const [error, setError] = useState('')
+  const [failure, setFailure] = useState(null)
   const [saving, setSaving] = useState(false)
   const busy = useRef(false)
   const commentId = useId()
   const errorId = `${commentId}-error`
   const hintId = `${commentId}-hint`
   const commentNeeded = application.days > 4
+  const error = failure ? decisionErrorMessage(failure) : ''
 
   async function decide(decision) {
     if (busy.current) return
     busy.current = true
     setSaving(true)
-    setError('')
+    setFailure(null)
     try {
       await submitDecision(application, decision, comment, request)
       await onSaved(decision)
-    } catch (failure) {
-      if (!await onFailure?.(failure)) setError(decisionErrorMessage(failure))
+    } catch (problem) {
+      if (!await onFailure?.(problem)) setFailure(problem)
     } finally {
       busy.current = false
       setSaving(false)
@@ -41,9 +42,9 @@ export default function DecisionForm({ application, request, onSaved, onFailure 
     <TextField
       className="approvals-comment"
       isDisabled={saving}
-      isInvalid={Boolean(error)}
+      isInvalid={failure?.code === 'validation_error'}
       value={comment}
-      onChange={value => { setComment(value); setError('') }}
+      onChange={value => { setComment(value); setFailure(null) }}
       aria-describedby={error ? errorId : commentNeeded ? hintId : undefined}
     >
       <Label>Comment</Label>

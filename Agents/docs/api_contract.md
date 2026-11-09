@@ -88,6 +88,7 @@ Each endpoint lists the ones it can return.
 | 400 | `validation_error` | Invalid fields or a business rule failed; the keys are listed per endpoint |
 | 404 | `not_found` | The requested record does not exist |
 | 409 | `state_conflict` | The requested change is no longer allowed for the record's current state |
+| 409 | `application_changed` | The application was edited after the Approver opened it |
 | 401 | `invalid_credentials` | Unknown email, wrong password or inactive account |
 | 429 | `throttled` | Login limit reached; the `Retry-After` header gives seconds |
 | 503 | `not_ready` | Health's real account-table probe failed |
@@ -481,18 +482,25 @@ missing record returns 404 `not_found`.
 | --- | --- |
 | `decision` | Required string, `APPROVED` or `REJECTED`; no null |
 | `comment` | Optional string, trimmed, max 1000, default `""`; no null |
+| `reviewed_updated_at` | Required ISO 8601 timestamp, the `updated_at` of the record the Approver reviewed; no null |
 
 Only these fields are writable. `approval_comment` is response-only. A leave
 longer than 4 days requires a nonempty trimmed `comment` for both approval and
 rejection, and an absent or blank one fails on `comment`. Up to 4 days may use
 `""`. No date, reason or quota changes are accepted.
 
-Order of checks: access (403), then request fields (400 on `decision` or `comment`), then the record's existence (404), then its state (409), and only then the long-leave comment rule (400 on `comment`).
+Order of checks: access (403), then request fields (400 on `decision`, `comment` or `reviewed_updated_at`), then the record's existence (404), then its state (409 `state_conflict`), then its revision (409 `application_changed`), and only then the long-leave comment rule (400 on `comment`).
 
 **State guard:** The record must still be `PENDING`. Any other status, or a
 repeated decision, returns 409 `state_conflict`. After the body is parsed and
 access is checked, the state is checked before the conditional comment rule.
 Submission date rules are not reapplied at decision time.
+
+**Revision guard:** `reviewed_updated_at` must be the same moment as the record's
+current `updated_at`. Otherwise the applicant edited the record after the Approver
+opened it, and the response is 409 `application_changed` with no change. Any edit
+counts, even one that leaves the values the same. The client should reload the
+queue so the Approver can review the latest details and decide again.
 
 **Success:** 200 `{"data": LeaveWithApplicant}` with the chosen status, the
 normalized `approval_comment`, a new `updated_at` and flags specific to the
@@ -506,8 +514,10 @@ viewer. Approval keeps the reservation; rejection releases it once.
 | 403 | `permission_denied` | The user is Staff | None |
 | 404 | `not_found` | The record does not exist | None |
 | 409 | `state_conflict` | The record is no longer `PENDING`, including a repeated decision | None |
+| 409 | `application_changed` | The record was edited after the Approver opened it | None |
 | 400 | `validation_error` | `decision` is missing or invalid | `decision` |
 | 400 | `validation_error` | `comment` is null or oversized | `comment` |
+| 400 | `validation_error` | `reviewed_updated_at` is missing, null or not a timestamp | `reviewed_updated_at` |
 | 400 | `validation_error` | The leave is longer than 4 days and the comment is absent or blank | `comment` |
 
 Common errors also apply.
@@ -870,6 +880,13 @@ are:
 - [SQLite transactions](https://docs.djangoproject.com/en/5.2/ref/databases/#transactions-behavior)
 
 ## Changelog
+
+### 2026-11-09 (decision revision check)
+
+Breaking request change. `POST /leave-applications/{id}/decision/` now requires
+`reviewed_updated_at` and can return 409 `application_changed`, so an Approver
+cannot decide on details the applicant edited after the queue loaded. The frontend
+caller changes in the same PR. Affects #15, #30.
 
 ### 2026-11-09
 

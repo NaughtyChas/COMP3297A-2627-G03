@@ -400,6 +400,7 @@ Comments are optional up to 4 days and required above that, for approvals and re
 5. Given another screen has already decided the application, or the applicant has cancelled it, when Kevin decides, then the decision is refused, nothing changes, and the queue refreshes.
 6. Given the application is backdated sick leave, when Kevin decides it after the 7-day limit has passed, then the decision is still accepted, because the date rules apply at submission and editing only.
 7. Given Kevin is typing a comment on one application and decides another, then the comment he is typing is not lost.
+8. Given the applicant edited the application after Kevin opened the queue, when he decides on the old details, then the decision is refused, nothing changes, and the queue shows the latest details so he can decide again.
 
 ### US-21: Decide my own leave
 

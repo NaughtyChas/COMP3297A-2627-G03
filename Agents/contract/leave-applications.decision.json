@@ -26,6 +26,10 @@
     {
       "status": 409,
       "code": "state_conflict"
+    },
+    {
+      "status": 409,
+      "code": "application_changed"
     }
   ],
   "scenarios": {
@@ -33,7 +37,8 @@
       "as": "kevin",
       "request": {
         "decision": "APPROVED",
-        "comment": "Coverage arranged."
+        "comment": "Coverage arranged.",
+        "reviewed_updated_at": "2026-10-30T09:00:00+08:00"
       },
       "params": {
         "id": 107
@@ -72,7 +77,8 @@
       "as": "kevin",
       "request": {
         "decision": "REJECTED",
-        "comment": "Coverage unavailable."
+        "comment": "Coverage unavailable.",
+        "reviewed_updated_at": "2026-10-30T09:00:00+08:00"
       },
       "params": {
         "id": 107
@@ -110,7 +116,8 @@
     "self_approval": {
       "as": "kevin",
       "request": {
-        "decision": "APPROVED"
+        "decision": "APPROVED",
+        "reviewed_updated_at": "2026-11-01T09:00:00+08:00"
       },
       "params": {
         "id": 110
@@ -148,7 +155,8 @@
     "backdated_pending_decision": {
       "as": "kevin",
       "request": {
-        "decision": "APPROVED"
+        "decision": "APPROVED",
+        "reviewed_updated_at": "2026-11-02T09:00:00+08:00"
       },
       "params": {
         "id": 106
@@ -187,7 +195,8 @@
       "as": "anonymous",
       "request": {
         "decision": "APPROVED",
-        "comment": "Coverage arranged."
+        "comment": "Coverage arranged.",
+        "reviewed_updated_at": "2026-10-30T09:00:00+08:00"
       },
       "params": {
         "id": 107
@@ -210,7 +219,8 @@
       "as": "alice",
       "request": {
         "decision": "APPROVED",
-        "comment": "Coverage arranged."
+        "comment": "Coverage arranged.",
+        "reviewed_updated_at": "2026-10-30T09:00:00+08:00"
       },
       "params": {
         "id": 107
@@ -233,7 +243,8 @@
       "as": "kevin",
       "request": {
         "decision": "APPROVED",
-        "comment": "Coverage arranged."
+        "comment": "Coverage arranged.",
+        "reviewed_updated_at": "2026-11-02T10:00:00+08:00"
       },
       "params": {
         "id": 999
@@ -255,7 +266,8 @@
     "decision_required": {
       "as": "kevin",
       "request": {
-        "comment": "Coverage arranged."
+        "comment": "Coverage arranged.",
+        "reviewed_updated_at": "2026-10-30T09:00:00+08:00"
       },
       "params": {
         "id": 107
@@ -281,7 +293,8 @@
     "invalid_decision": {
       "as": "kevin",
       "request": {
-        "decision": "CANCELLED"
+        "decision": "CANCELLED",
+        "reviewed_updated_at": "2026-10-30T09:00:00+08:00"
       },
       "params": {
         "id": 107
@@ -307,7 +320,8 @@
     "long_approval_comment_required": {
       "as": "kevin",
       "request": {
-        "decision": "APPROVED"
+        "decision": "APPROVED",
+        "reviewed_updated_at": "2026-10-30T09:00:00+08:00"
       },
       "params": {
         "id": 107
@@ -334,7 +348,8 @@
       "as": "kevin",
       "request": {
         "decision": "REJECTED",
-        "comment": "   "
+        "comment": "   ",
+        "reviewed_updated_at": "2026-10-30T09:00:00+08:00"
       },
       "params": {
         "id": 107
@@ -361,7 +376,8 @@
       "as": "kevin",
       "request": {
         "decision": "APPROVED",
-        "comment": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        "comment": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "reviewed_updated_at": "2026-10-30T09:00:00+08:00"
       },
       "params": {
         "id": 107
@@ -388,7 +404,8 @@
       "as": "kevin",
       "request": {
         "decision": "APPROVED",
-        "comment": null
+        "comment": null,
+        "reviewed_updated_at": "2026-10-30T09:00:00+08:00"
       },
       "params": {
         "id": 107
@@ -415,7 +432,8 @@
       "as": "kevin",
       "request": {
         "decision": "APPROVED",
-        "comment": "Coverage arranged."
+        "comment": "Coverage arranged.",
+        "reviewed_updated_at": "2026-10-21T09:00:00+08:00"
       },
       "params": {
         "id": 102
@@ -438,7 +456,8 @@
       "as": "kevin",
       "request": {
         "decision": "APPROVED",
-        "comment": "Coverage arranged."
+        "comment": "Coverage arranged.",
+        "reviewed_updated_at": "2026-10-29T09:00:00+08:00"
       },
       "params": {
         "id": 105
@@ -450,6 +469,57 @@
             "code": "state_conflict",
             "message": "The application no longer permits this action.",
             "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "application_changed": {
+      "as": "kevin",
+      "request": {
+        "decision": "APPROVED",
+        "comment": "Coverage arranged.",
+        "reviewed_updated_at": "2026-10-29T09:00:00+08:00"
+      },
+      "params": {
+        "id": 107
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "application_changed",
+            "message": "This application changed after you opened it. Review the latest details, then decide again.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "reviewed_revision_required": {
+      "as": "kevin",
+      "request": {
+        "decision": "APPROVED",
+        "comment": "Coverage arranged."
+      },
+      "params": {
+        "id": 107
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "validation_error",
+            "message": "Check the submitted fields.",
+            "fields": {
+              "reviewed_updated_at": [
+                "This field is required."
+              ]
+            }
           }
         },
         "headers": {
