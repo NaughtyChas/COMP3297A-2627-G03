@@ -11,16 +11,18 @@ const ACTIVE = new Set(['PENDING', 'APPROVED'])
 // Native date inputs report each typed year digit, so "0202" passes on the way to "2026".
 const EARLIEST_YEAR = 1900
 
-/** Distinct people whose leave on this date is still pending or approved. */
-export function awayCount(items) {
-  return new Set((items ?? []).filter(item => ACTIVE.has(item.status)).map(item => item.applicant)).size
+/** Distinct people with approved leave on this date, and others who are only waiting for a decision. */
+export function absenceCounts(items) {
+  const people = status => new Set((items ?? []).filter(item => item.status === status).map(item => item.applicant))
+  const away = people('APPROVED')
+  return { away: away.size, pending: [...people('PENDING')].filter(person => !away.has(person)).length }
 }
 
 function dayStatus(query) {
-  if (query.isError) return { text: 'Unavailable', away: 0 }
-  if (query.isPending) return { text: '…', away: 0 }
-  const away = awayCount(query.data?.items)
-  return { text: away ? `${away} away` : 'All in', away }
+  if (query.isError) return { text: 'Unavailable', active: false }
+  if (query.isPending) return { text: '…', active: false }
+  const { away, pending } = absenceCounts(query.data?.items)
+  return { text: away ? `${away} away` : pending ? `${pending} pending` : 'All in', active: away + pending > 0 }
 }
 
 /**
@@ -71,7 +73,7 @@ function WeekStrip({ week, date, today, onSelect }) {
             key={day}
             aria-pressed={day === date}
             aria-label={`${formatLongDate(day)}${isToday ? ', today' : ''}, ${status.text}`}
-            data-away={status.away > 0}
+            data-away={status.active}
             data-today={isToday}
             onClick={() => onSelect(day)}
           >
@@ -117,7 +119,7 @@ export default function StaffLeaveRecordsPage({
   const fieldError = error?.code === 'validation_error' ? error.fields?.date?.[0] : null
   const showError = error && !fieldError
   const items = data?.items ?? []
-  const away = awayCount(items)
+  const { away, pending } = absenceCounts(items)
   const opened = items.find(item => item.id === openId) ?? null
   const first = week[0]?.date
   const last = week[week.length - 1]?.date
@@ -150,7 +152,7 @@ export default function StaffLeaveRecordsPage({
       <div className="rec-card rec-day-card">
         <header className="rec-day-card__head">
           <h2><time dateTime={date}>{formatLongDate(date)}</time></h2>
-          {data && <p>{away === 0 ? 'Nobody away' : `${away} ${away === 1 ? 'person' : 'people'} away`} · {items.length} {items.length === 1 ? 'record' : 'records'}</p>}
+          {data && <p>{away === 0 ? 'Nobody away' : `${away} ${away === 1 ? 'person' : 'people'} away`}{pending > 0 && ` · ${pending} pending`} · {items.length} {items.length === 1 ? 'record' : 'records'}</p>}
         </header>
         {isPending ? <SkeletonRows rows={3} />
           : showError ? <EmptyState

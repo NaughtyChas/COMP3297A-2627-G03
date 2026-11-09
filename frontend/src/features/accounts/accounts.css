@@ -253,6 +253,11 @@
   .ac-form__fields > [data-field='password'] {
     grid-column: 1 / -1;
   }
+  .ac-form__locked {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
   .ac-form__actions {
     display: flex;
     justify-content: flex-end;

@@ -33,7 +33,8 @@ function Figure({ value, unit }) {
 function AnnualTile({ data, history }) {
   const { annual_leave_quota: quota, annual_leave_balance: balance, year } = data
   const reserved = Math.max(quota - balance, 0)
-  // The server's balance is the truth. Pending days only split what it has already reserved.
+  // The server's balance is the truth. Pending days only split what it has already reserved,
+  // and until the history has loaded that split is unknown.
   const pending = history ? Math.min(pendingAnnualDays(history, year), reserved) : 0
   const approved = reserved - pending
   return (
@@ -45,8 +46,10 @@ function AnnualTile({ data, history }) {
       <Figure value={balance} unit={`of ${quota} days left`} />
       <Meter total={quota} tone="annual" parts={[{ kind: 'used', value: approved }, { kind: 'pending', value: pending }]} />
       <ul className="ov-legend">
-        <li data-kind="used">{approved} approved</li>
-        <li data-kind="pending">{pending} pending</li>
+        {history ? <>
+          <li data-kind="used">{approved} approved</li>
+          <li data-kind="pending">{pending} pending</li>
+        </> : <li data-kind="used">{reserved} approved or pending</li>}
         <li data-kind="empty">{balance} left</li>
       </ul>
     </section>

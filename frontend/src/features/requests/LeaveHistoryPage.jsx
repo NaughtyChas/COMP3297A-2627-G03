@@ -23,10 +23,18 @@ function StatusChips({ value, counts, onChange }) {
   )
 }
 
-function RequestRow({ item, isHighlighted, action, onOpen, onEdit, onCancel, onCheckCancel }) {
+/** What a running or unconfirmed cancellation allows on one request. */
+function actionState(action, item) {
   const active = action?.id === item.id ? action : null
-  const busy = action?.phase === 'pending' || action?.phase === 'checking'
-  const checkingStatus = active?.phase === 'uncertain' || active?.phase === 'checking'
+  return {
+    active,
+    busy: action?.phase === 'pending' || action?.phase === 'checking',
+    checkingStatus: active?.phase === 'uncertain' || active?.phase === 'checking',
+  }
+}
+
+function RequestRow({ item, isHighlighted, action, onOpen, onEdit, onCancel, onCheckCancel }) {
+  const { active, busy, checkingStatus } = actionState(action, item)
   return (
     <li className="lh-row" data-request-id={item.id} data-highlight={isHighlighted || undefined}>
       <DateTile date={item.start_date} />
@@ -67,15 +75,22 @@ function RequestRow({ item, isHighlighted, action, onOpen, onEdit, onCancel, onC
   )
 }
 
-function OwnerFooter({ item, onEdit, onCancel, onClose }) {
+function OwnerFooter({ item, action, onEdit, onCancel, onCheckCancel, onClose }) {
+  const { active, busy, checkingStatus } = actionState(action, item)
   const waiting = item.status === 'PENDING'
   return (
     <div className="lh-owner">
-      <p>{waiting ? 'Waiting for a decision from your Approver.' : item.can_cancel ? 'You can still cancel this leave.' : 'Nothing more to do on this request.'}</p>
-      {(item.can_edit || item.can_cancel) && (
+      {active?.message
+        ? <p data-phase={active.phase} role={active.phase === 'success' ? 'status' : 'alert'}>{active.message}</p>
+        : <p>{waiting ? 'Waiting for a decision from your Approver.' : item.can_cancel ? 'You can still cancel this leave.' : 'Nothing more to do on this request.'}</p>}
+      {(item.can_edit || item.can_cancel || checkingStatus) && (
         <div className="lh-owner__actions">
-          {item.can_cancel && <Button variant="secondary" onPress={() => { onClose(); onCancel?.(item) }}>Cancel request</Button>}
-          {item.can_edit && <Button onPress={() => onEdit?.(item)}>Edit</Button>}
+          {checkingStatus ? (
+            <Button variant="secondary" isPending={active.phase === 'checking'} isDisabled={busy} onPress={() => onCheckCancel?.(item)}>Check request status</Button>
+          ) : item.can_cancel && (
+            <Button variant="secondary" isDisabled={busy} onPress={() => { onClose(); onCancel?.(item) }}>Cancel request</Button>
+          )}
+          {item.can_edit && <Button isDisabled={busy || checkingStatus} onPress={() => onEdit?.(item)}>Edit</Button>}
         </div>
       )}
     </div>
@@ -158,7 +173,7 @@ export function LeaveHistoryView({ user, history, onEdit, onCancel, action, onCh
       <RequestPanel
         request={opened}
         onClose={closePanel}
-        footer={opened && <OwnerFooter item={opened} onEdit={onEdit} onCancel={onCancel} onClose={closePanel} />}
+        footer={opened && <OwnerFooter item={opened} action={action} onEdit={onEdit} onCancel={onCancel} onCheckCancel={onCheckCancel} onClose={closePanel} />}
       />
     </section>
   )

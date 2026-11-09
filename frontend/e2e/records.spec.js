@@ -36,10 +36,10 @@ test('today opens at once and renders every status returned by the contract', as
   await expect(page.getByText('Approver: Approved.')).toBeVisible()
 })
 
-test('only pending and approved leave counts as away, once per person', async ({ page }) => {
+test('approved leave counts as away and pending leave is counted apart', async ({ page }) => {
   await openRecords(page)
-  await expect(page.getByText('2 people away · 3 records')).toBeVisible()
-  await expect(dayButton(page, /10 November 2026, today, 2 away/)).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('1 person away · 1 pending · 3 records')).toBeVisible()
+  await expect(dayButton(page, /10 November 2026, today, 1 away/)).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('a second date replaces the list with an explicit empty result', async ({ page }) => {

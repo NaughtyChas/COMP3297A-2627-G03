@@ -5,6 +5,7 @@ import { formatDate, formatDays, formatPeriod, leaveLabel } from '../lib/leaveFo
 import Icon from './Icon'
 import StatusPill from './StatusPill'
 import UserAvatar from './UserAvatar'
+import { useScreenHidden } from './screenHidden'
 
 function Tile({ label, value, detail }) {
   return (
@@ -23,12 +24,13 @@ function Tile({ label, value, detail }) {
 export default function RequestPanel({ request, person, isOwn = false, onClose, children, footer }) {
   // The last request stays in place while the panel slides away.
   const [shown, setShown] = useState(request)
+  const hidden = useScreenHidden()
   if (request && request !== shown) setShown(request)
   const item = request ?? shown
   const who = person ?? item?.applicant_summary
 
   return (
-    <Drawer.Backdrop isOpen={Boolean(request)} onOpenChange={open => { if (!open) onClose() }}>
+    <Drawer.Backdrop isOpen={Boolean(request) && !hidden} onOpenChange={open => { if (!open) onClose() }}>
       <Drawer.Content placement="right">
         <Drawer.Dialog className="lf-panel" aria-label={item ? `Request #${item.id}` : 'Request'}>
           {item && <>

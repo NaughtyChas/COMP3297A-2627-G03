@@ -162,6 +162,22 @@ test('refresh after another decision preserves an unsaved comment', async ({ pag
   await expect(comment(panel(page, 107))).toHaveValue('Keep this draft')
 })
 
+test('a failed session check hides an open panel, and retry brings it back with the draft', async ({ page }) => {
+  await openApprovals(page)
+  await row(page, 107).getByRole('button', { name: /Brian Wong/ }).click()
+  await comment(panel(page, 107)).fill('Keep this draft')
+  await page.route('**/api/auth/me/', route => route.fulfill({
+    status: 500,
+    json: { error: { code: 'server_error', message: 'Failed.', fields: {} } },
+  }))
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  await expect(page.getByRole('heading', { name: 'Unable to check your session' })).toBeVisible()
+  await expect(panel(page, 107)).toHaveCount(0)
+  await page.unroute('**/api/auth/me/')
+  await page.getByRole('button', { name: 'Try again', exact: true }).click()
+  await expect(comment(panel(page, 107))).toHaveValue('Keep this draft')
+})
+
 test('Refresh reads the queue again and picks up a new request', async ({ page }) => {
   const items = queueResponse.body.data.items
   let arrived = false
@@ -208,6 +224,10 @@ test('after a decision in the panel, Review next moves to the next request', asy
   await expect(details).toContainText(`${items.length - 1} left`)
   await details.getByRole('button', { name: 'Review next', exact: true }).click()
   await expect(panel(page, 110)).toBeVisible()
+  // The pressed button is gone, so focus must land back in the panel for the keyboard to work.
+  await expect.poll(() => panel(page, 110).evaluate(node => node.contains(document.activeElement))).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(panel(page, 110)).toHaveCount(0)
 })
 
 test('an uncertain decision reconciles before actions return', async ({ page }) => {

@@ -650,6 +650,10 @@
     font-size: 13px;
     color: var(--muted);
   }
+  .lh-owner p[data-phase='error'],
+  .lh-owner p[data-phase='uncertain'] {
+    color: var(--bad-text);
+  }
   .lh-owner__actions {
     display: flex;
     justify-content: flex-end;

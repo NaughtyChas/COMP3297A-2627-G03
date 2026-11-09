@@ -92,9 +92,13 @@ test('a failed history read can be retried while the totals stay', async ({ page
   const recent = tile(page, 'Recent requests')
   await expect(recent.getByRole('alert')).toContainText('Leave history unavailable')
   await expect(tile(page, 'Annual leave')).toContainText(/7\s*of 12 days left/)
+  // Without the history the split is unknown, so the tile does not claim one.
+  await expect(tile(page, 'Annual leave')).toContainText('5 approved or pending')
+  await expect(tile(page, 'Annual leave')).not.toContainText('0 pending')
   fail = false
   await recent.getByRole('button', { name: 'Try again' }).click()
   await expect(recent.getByRole('listitem')).toHaveCount(5)
+  await expect(tile(page, 'Annual leave')).toContainText('2 approved')
 })
 
 test('a failed queue read on the Overview can be retried and leaves the totals alone', async ({ page }) => {

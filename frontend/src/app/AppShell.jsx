@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button, Drawer, Dropdown, Label, buttonVariants, useOverlayState } from '@heroui/react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 
-import { Icon, UserAvatar } from '../components'
+import { Icon, UserAvatar, useScreenHidden } from '../components'
 import { businessToday, formatBusinessDate } from '../lib/businessDate'
 import { screenForPath } from './navigation'
 import { appPaths, isScreenAvailable } from './routes'
@@ -204,9 +204,10 @@ export default function AppShell({
   const profileTo = navigation.find(item => item.key === 'profile')?.to
   const canCreateRequest = Boolean(user) && isScreenAvailable('requestNew') && pathname !== appPaths.requestNew
 
+  const screenHidden = useScreenHidden()
   useEffect(() => {
     closeDrawer()
-  }, [pathname, closeDrawer])
+  }, [pathname, screenHidden, closeDrawer])
 
   // The drawer exists only in the narrow layout. Unmounting it on wider screens
   // removes an open drawer at once instead of waiting on its exit animation.

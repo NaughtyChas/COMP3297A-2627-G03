@@ -12,11 +12,11 @@ const fields = [
 ]
 
 /** Fills the account drawer. Creates when `account` is absent, edits otherwise. */
-export default function CreateAccountForm({ onCreate, onCancel, account }) {
+export default function CreateAccountForm({ onCreate, onCancel, account, draft }) {
   const editing = Boolean(account)
   const { minYear, maxYear, maxBirthday } = accountDateLimits()
-  const [values, setValues] = useState(() => Object.fromEntries(fields.filter(([key]) => key !== 'password').map(([key]) => [key, account?.[key] == null ? '' : String(account[key])])))
-  const [changePassword, setChangePassword] = useState(false)
+  const [values, setValues] = useState(() => draft?.current?.values ?? Object.fromEntries(fields.filter(([key]) => key !== 'password').map(([key]) => [key, account?.[key] == null ? '' : String(account[key])])))
+  const [changePassword, setChangePassword] = useState(() => draft?.current?.changePassword ?? false)
   const visibleFields = fields.filter(([key]) => key !== 'password' || !editing || changePassword)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(null)
@@ -24,6 +24,8 @@ export default function CreateAccountForm({ onCreate, onCancel, account }) {
   const feedback = useRef(null)
   const [confirm, confirmDialog] = useConfirm()
   useEffect(() => { if (error) feedback.current?.focus() }, [error])
+  // The drawer closes while a failed session check hides the screen; the input must survive that.
+  useEffect(() => { if (draft) draft.current = { values, changePassword } }, [draft, values, changePassword])
 
   async function submit(event) {
     event.preventDefault()

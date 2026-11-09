@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Drawer } from '@heroui/react'
 import { apiRequest, resetCsrf } from '../../api/client'
 import { queryKeys } from '../../api/query'
-import { Icon, UserAvatar } from '../../components'
+import { Icon, UserAvatar, useScreenHidden } from '../../components'
 import { useSession } from '../auth/SessionProvider'
 import { AuthenticatedLayout } from '../auth/SessionScreens'
 import AccountsPage, { AccountDetails } from './AccountsPage'
@@ -11,8 +11,9 @@ import CreateAccountForm from './CreateAccountForm'
 import { validateCurrentUser } from '../auth/sessionApi'
 
 /** The right-hand drawer holds one account's details, or the create and edit form. */
-function AccountDrawer({ selected, viewer, form, onEdit, onClose, onSave, onFormCancel }) {
-  const isOpen = Boolean(form || selected)
+function AccountDrawer({ selected, viewer, form, draft, canEdit, onEdit, onClose, onSave, onFormCancel }) {
+  const hidden = useScreenHidden()
+  const isOpen = Boolean(form || selected) && !hidden
   return (
     // The form can hold unsaved input, so only its own buttons may close it.
     <Drawer.Backdrop
@@ -24,7 +25,7 @@ function AccountDrawer({ selected, viewer, form, onEdit, onClose, onSave, onForm
       <Drawer.Content placement="right">
         <Drawer.Dialog className="lf-panel" aria-label={form ? 'Account form' : 'Account details'}>
           {form ? (
-            <CreateAccountForm key={form.id || 'create'} account={form.id ? form : undefined} onCreate={onSave} onCancel={onFormCancel} />
+            <CreateAccountForm key={form.id || 'create'} account={form.id ? form : undefined} draft={draft} onCreate={onSave} onCancel={onFormCancel} />
           ) : selected ? <>
             <div className="lf-panel__head">
               <div className="ac-drawer__who">
@@ -40,7 +41,9 @@ function AccountDrawer({ selected, viewer, form, onEdit, onClose, onSave, onForm
             </div>
             <div className="lf-panel__body"><AccountDetails account={selected} /></div>
             <div className="lf-panel__footer ac-form__actions">
-              <Button onPress={onEdit}>Edit</Button>
+              {canEdit
+                ? <Button onPress={onEdit}>Edit</Button>
+                : <p className="ac-form__locked">Reload accounts before making further changes.</p>}
             </div>
           </> : null}
         </Drawer.Dialog>
@@ -55,6 +58,7 @@ function AccountList({ viewer }) {
   const [notice, setNotice] = useState('')
   const [uncertain, setUncertain] = useState(false)
   const [checking, setChecking] = useState(false)
+  const draft = useRef(null)
   const client = useQueryClient()
   const accounts = useQuery({
     queryKey: queryKeys.accounts(viewer.id),
@@ -64,6 +68,12 @@ function AccountList({ viewer }) {
       return result.items
     },
   })
+
+  function openForm(account) {
+    draft.current = null
+    setForm(account)
+    setNotice('')
+  }
 
   async function save(payload) {
     let saved
@@ -127,13 +137,15 @@ function AccountList({ viewer }) {
       notice={notice && <p className="ac-notice" role="status">{notice}</p>}
       actions={uncertain
         ? <Button isDisabled={checking} onPress={reconcile}>Reload accounts</Button>
-        : showActions && <Button onPress={() => { setSelectedId(null); setForm({}); setNotice('') }}>Create staff account</Button>}
+        : showActions && <Button onPress={() => { setSelectedId(null); openForm({}) }}>Create staff account</Button>}
     />
     <AccountDrawer
       selected={selected}
       viewer={viewer}
       form={form}
-      onEdit={() => { setForm(selected); setNotice('') }}
+      draft={draft}
+      canEdit={!uncertain}
+      onEdit={() => openForm(selected)}
       onClose={() => { setForm(null); setSelectedId(null) }}
       onSave={save}
       onFormCancel={() => setForm(null)}

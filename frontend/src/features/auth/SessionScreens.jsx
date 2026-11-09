@@ -1,20 +1,17 @@
-import { lazy, Suspense } from 'react'
 import { Button, Card } from '@heroui/react'
 import { Navigate } from 'react-router'
 
 import AppShell from '../../app/AppShell'
 import { visibleScreens } from '../../app/navigation'
-import { SkeletonRows } from '../../components'
+import { ScreenHiddenContext } from '../../components'
 import { DashboardSummary } from '../dashboard/DashboardSummary'
 import { useDashboardQuery } from '../dashboard/dashboardQuery'
 import ProfilePage from '../profile/ProfilePage'
+import EditRequestPage from '../requests/EditRequestPage'
 import LeaveHistoryActions from '../requests/LeaveHistoryActions'
+import NewRequestPage from '../requests/NewRequestPage'
 import SignInPage from './SignInPage'
 import { useSession } from './SessionProvider'
-
-// The request form carries the calendar, the largest part of the bundle. Load it on first use.
-const NewRequestPage = lazy(() => import('../requests/NewRequestPage'))
-const EditRequestPage = lazy(() => import('../requests/EditRequestPage'))
 
 function SessionStatus() {
   const { error, retry, isSigningOut } = useSession()
@@ -57,15 +54,17 @@ export function AuthenticatedLayout({ children }) {
       {/* Routine rechecks keep this mounted. A failed one hides it, with its
           state intact, until a retry succeeds. A new id or role remounts it. */}
       <div key={`${user.id}:${user.role}`} hidden={!!error} inert={!!error}>
-        <AppShell
-          user={user}
-          navigation={navigation}
-          onSignOut={signOut}
-          badges={{ approvals: dashboard.data?.pending_application_count }}
-        >
-          {notice && <p className="session-notice" role="status">{notice}</p>}
-          <Suspense fallback={<SkeletonRows rows={4} />}>{children}</Suspense>
-        </AppShell>
+        <ScreenHiddenContext value={Boolean(error)}>
+          <AppShell
+            user={user}
+            navigation={navigation}
+            onSignOut={signOut}
+            badges={{ approvals: dashboard.data?.pending_application_count }}
+          >
+            {notice && <p className="session-notice" role="status">{notice}</p>}
+            {children}
+          </AppShell>
+        </ScreenHiddenContext>
       </div>
       {error && <SessionStatus />}
     </>

@@ -114,6 +114,29 @@ test('other history actions stay disabled while a cancellation is pending', asyn
   await expect(row(page, 101).getByRole('status')).toContainText('Request cancelled')
 })
 
+test('the request panel also waits for the status check after an uncertain cancellation', async ({ page }) => {
+  let posts = 0
+  await useContract(page, { actor: 'alice' })
+  await page.route('**/api/leave-applications/101/cancel/', route => {
+    posts += 1
+    return route.fulfill({ status: 503, json: { error: { code: 'unavailable', message: 'Try later.', fields: {} } } })
+  })
+  await page.goto(requestsPath)
+  await cancelButton(page, 101).click()
+  await confirmCancel(page)
+  await expect(row(page, 101).getByRole('button', { name: 'Check request status' })).toBeVisible()
+
+  await row(page, 101).getByRole('button', { name: /Annual leave/ }).click()
+  const details = page.getByRole('dialog', { name: 'Request #101', exact: true })
+  await expect(details.getByRole('button', { name: 'Cancel request' })).toHaveCount(0)
+  await expect(details.getByRole('button', { name: 'Edit', exact: true })).toBeDisabled()
+  await details.getByRole('button', { name: 'Check request status' }).click()
+  await expect(details.getByRole('alert')).toContainText('The request is still active.')
+  await expect(details.getByRole('button', { name: 'Cancel request' })).toBeEnabled()
+  await expect(details.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled()
+  expect(posts).toBe(1)
+})
+
 test('an uncertain cancellation keeps its status-check action visible until the check completes', async ({ page }) => {
   await useContract(page, { actor: 'alice' })
   await page.route('**/api/leave-applications/101/cancel/', route => route.fulfill({

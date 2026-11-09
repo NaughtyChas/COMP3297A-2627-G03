@@ -1,6 +1,8 @@
 import { useCallback, useState } from 'react'
 import { AlertDialog, Button } from '@heroui/react'
 
+import { useScreenHidden } from './screenHidden'
+
 /**
  * `const [confirm, dialog] = useConfirm()`: render `dialog`, then `await confirm({ title, body,
  * confirmLabel, cancelLabel, danger })`, which resolves to true or false.
@@ -9,6 +11,7 @@ export function useConfirm() {
   const [request, setRequest] = useState(null)
   // The text stays in place while the dialog animates out.
   const [shown, setShown] = useState(null)
+  const hidden = useScreenHidden()
   if (request && request !== shown) setShown(request)
 
   const confirm = useCallback(options => new Promise(resolve => {
@@ -21,7 +24,7 @@ export function useConfirm() {
   }
 
   const dialog = (
-    <AlertDialog.Backdrop isOpen={Boolean(request)} onOpenChange={open => { if (!open) settle(false) }}>
+    <AlertDialog.Backdrop isOpen={Boolean(request) && !hidden} onOpenChange={open => { if (!open) settle(false) }}>
       <AlertDialog.Container size="sm">
         <AlertDialog.Dialog className="lf-confirm">
           <AlertDialog.Header>

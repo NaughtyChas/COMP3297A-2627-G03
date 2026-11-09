@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import StaffLeaveRecordsPage, { awayCount } from './StaffLeaveRecordsPage'
+import StaffLeaveRecordsPage, { absenceCounts } from './StaffLeaveRecordsPage'
 
 const days = ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15']
 const item = (id, status, applicant = id) => ({
@@ -25,9 +25,10 @@ describe('StaffLeaveRecordsPage', () => {
     expect(html).toContain('4 records')
   })
 
-  it('counts each person once and only for pending or approved leave', () => {
-    expect(awayCount([item(1, 'PENDING', 7), item(2, 'APPROVED', 7), item(3, 'CANCELLED', 8), item(4, 'REJECTED', 9)])).toBe(1)
-    expect(awayCount(undefined)).toBe(0)
+  it('counts approved leave as away, pending separately, and each person once', () => {
+    expect(absenceCounts([item(1, 'PENDING', 7), item(2, 'APPROVED', 7), item(3, 'CANCELLED', 8), item(4, 'REJECTED', 9)])).toEqual({ away: 1, pending: 0 })
+    expect(absenceCounts([item(1, 'PENDING', 7), item(2, 'PENDING', 7), item(3, 'APPROVED', 8)])).toEqual({ away: 1, pending: 1 })
+    expect(absenceCounts(undefined)).toEqual({ away: 0, pending: 0 })
   })
 
   it('distinguishes a day with nobody away from an unavailable day', () => {

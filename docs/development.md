@@ -186,6 +186,8 @@ session with `useSession()`, which returns `user`, `isChecking`, `error`,
   `src/lib/leaveFormat.js`, which never converts through a JS timestamp.
 - `RequestPanel` is the shared right-hand view of one request, used by Approvals,
   My leave and Leave records. `useConfirm()` is the shared confirmation dialog.
+  Dialogs render outside the screen, so any new one must also close while
+  `useScreenHidden()` is true, or it stays open over a failed session check.
   Label types, statuses and dates with `TypeChip`, `StatusPill` and
   `leaveFormat.js`, so raw enum values never reach the screen.
 - `features/requests/leaveChecks.js` gives the request form its live rule checks.
