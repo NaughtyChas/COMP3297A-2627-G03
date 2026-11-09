@@ -155,7 +155,7 @@ Her remaining annual balance is 12 - 3 - 2 = **7 days**.
 
 *Source: Full Spec §3. Tickets: #17, #25.*
 
-1. Given Alice is signed in, when she views her leave history from the dashboard, then each application shows its type, start date, end date, number of days and current status.
+1. Given Alice is signed in, when she views her dashboard, then her five newest applications show their type, start date, end date, number of days and current status, with a link to all of them.
 2. Given Kevin has decided an application and left a comment, when Alice views it, then she sees the decision and the comment.
 3. Given Alice has applications in several statuses and years, then all of them appear, including Rejected and Cancelled ones. **[Proposed: P3]**
 4. Given other staff have applications, then Alice's history never shows them. This applies to Kevin's own history too.
