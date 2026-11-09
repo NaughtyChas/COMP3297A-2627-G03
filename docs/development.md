@@ -24,7 +24,7 @@ interfaces that the frontend and backend teams maintain together.
 | Server data | `frontend/src/api/query.js`: shared `QueryClient` and `queryKeys` | Every page registers its keys there |
 | App shell | `frontend/src/app/`: shared session, the screen registry in `routes.js` and the layout; `/` redirects to the home screen | Every page registers its screen there |
 | Mock mode | `npm run dev:mock` answers `/api` from `Agents/contract/` examples, with a panel to choose who is signed in and which example each endpoint returns | Every contract change adds its examples |
-| Demo data | `manage.py seed_demo` creates the contract's demo accounts in a local database; `npm run verify` screenshots a path and checks it for errors | Leave tickets add their records to `seed_demo` |
+| Demo data | `manage.py seed_demo` creates the contract's demo accounts and leave records in a local database; `leaveflow.py setup --demo` loads the same data into a separate demo database; `npm run verify` screenshots a path and checks it for errors | Contract changes update `leave/demo.py` |
 | Contract tests | `core.testing.contract.assert_scenario()` replays a contract example against the backend; `frontend/e2e/contract.js` serves examples to Playwright tests | Backend tickets test their examples with it |
 | Leave reads | `leave/accounting.py` (annual balance via `rules.remaining_quota`, sick days taken, pending count), `leave/eligibility.py` (`can_edit`, `can_cancel`), `leave/output_serializers.py` (`LeaveSerializer`), `leave/read_views.py` (dashboard, history, detail) | #11, #13, #14, #15 reuse the serializer, eligibility and accounting |
 | Leave queries | `leave/queries.py`: `pending_applications()` (the one definition of the approval queue and count) and `applications_covering(day)`; `leave/output_serializers.py`: `LeaveWithApplicantSerializer` | #15 reuses the queue query and the applicant summary serializer |
@@ -290,20 +290,19 @@ screenshots in `frontend/test-results/`, and service logs in `ci-artifacts/`.
 
 CI's `check` job runs these same backend commands and the three parts of
 `npm run check` separately: `npm run lint`, `npm test`, and `npm run build`.
-It runs the Chromium smoke through Vite preview, then through the production
-source deployment using Waitress, migrations and `collectstatic`. Both use
-`DEBUG=false` and separate temporary SQLite databases. The `docker` job builds
+It runs the Chromium smoke through Vite preview, then through the local source
+route with `leaveflow.py setup` and `start`, once for the empty database and
+once with `--demo`. All of them use `DEBUG=false` and separate SQLite databases.
+The `docker` job builds
 and starts Compose, probes health, SPA deep links, built JavaScript and JSON
 API 404s, and runs the same browser smoke. It also verifies uid 10001 and a
 database marker after restart. Logs are always captured; failures upload logs,
 browser reports and traces for seven days. The disposable volume is removed.
 These checks prove startup, not the later business features.
 
-To smoke-test the source deployment locally, first follow the README's source
-deployment steps, including the build, locked install, migrations and
-`collectstatic`. Use a disposable `SQLITE_PATH` for the smoke and set
-`DJANGO_CSRF_TRUSTED_ORIGINS=http://127.0.0.1:8010` in that environment. Leave
-Waitress stopped; Playwright starts and stops it on port 8010. From `frontend/`:
+To smoke-test the source route locally, first run `uv run leaveflow.py setup`
+from the repository root. Leave the server stopped; Playwright starts and stops
+it on port 8010, using the route's own database. From `frontend/`:
 
 ```powershell
 $env:E2E_TARGET = 'source'
