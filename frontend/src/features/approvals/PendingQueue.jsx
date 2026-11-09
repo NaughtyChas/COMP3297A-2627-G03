@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router'
 
 import { queryKeys } from '../../api/query'
-import { EmptyState, Icon, PageHeader, RequestPanel, SkeletonRows, TypeChip, UserAvatar, icons, useConfirm } from '../../components'
+import { EmptyState, Icon, PageHeader, RequestDialog, SkeletonRows, TypeChip, UserAvatar, icons, useConfirm } from '../../components'
 import { businessToday } from '../../lib/businessDate'
 import { formatDays, formatPeriod, startUrgency } from '../../lib/leaveFormat'
 import DecisionForm from './DecisionForm'
@@ -132,7 +132,7 @@ export default function PendingQueue({ viewerId, loadQueue, request }) {
     }
     if (error.code === 'application_changed') {
       const result = await queue.refetch()
-      // Still waiting: the panel now shows the latest details and explains the refusal.
+      // Still waiting: the dialog now shows the latest details and explains the refusal.
       if (result.data?.some(item => item.id === id)) return false
       close()
       setNotice(NO_LONGER_PENDING)
@@ -233,7 +233,7 @@ export default function PendingQueue({ viewerId, loadQueue, request }) {
           ))}
         </div>
       )}
-      <RequestPanel
+      <RequestDialog
         request={decided?.item ?? opened}
         isOwn={(decided?.item ?? opened)?.applicant === viewerId}
         onClose={close}

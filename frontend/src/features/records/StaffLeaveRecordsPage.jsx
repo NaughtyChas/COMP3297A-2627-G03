@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button, FieldError, Input, Label, TextField } from '@heroui/react'
 
-import { EmptyState, Icon, PageHeader, RequestPanel, SkeletonRows, StatusPill, TypeChip, UserAvatar, icons } from '../../components'
+import { EmptyState, Icon, PageHeader, RequestDialog, SkeletonRows, StatusPill, TypeChip, UserAvatar, icons } from '../../components'
 import { parseDate, shiftDate } from '../../lib/businessDate'
 import { formatDate, formatDays, formatLongDate, formatPeriod, parseDateParts } from '../../lib/leaveFormat'
 import './records.css'
@@ -172,7 +172,7 @@ export default function StaffLeaveRecordsPage({
                 </ul>
               ) : null}
       </div>
-      <RequestPanel request={opened} onClose={() => setOpenId(null)} />
+      <RequestDialog request={opened} onClose={() => setOpenId(null)} />
     </section>
   )
 }

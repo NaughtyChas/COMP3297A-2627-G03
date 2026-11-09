@@ -184,8 +184,8 @@ session with `useSession()`, which returns `user`, `isChecking`, `error`,
   shows the returned 12/14-day entitlements, and how much of each is left or
   taken once the dashboard `summary` has loaded. Dates go through
   `src/lib/leaveFormat.js`, which never converts through a JS timestamp.
-- `RequestPanel` is the shared right-hand view of one request, used by Approvals,
-  My leave and Leave records. `useConfirm()` is the shared confirmation dialog.
+- `RequestDialog` is the shared view of one request, used by Approvals, My leave
+  and Leave records. `useConfirm()` is the shared confirmation dialog.
   Dialogs render outside the screen, so any new one must also close while
   `useScreenHidden()` is true, or it stays open over a failed session check.
   Label types, statuses and dates with `TypeChip`, `StatusPill` and

@@ -114,7 +114,7 @@ test('other history actions stay disabled while a cancellation is pending', asyn
   await expect(row(page, 101).getByRole('status')).toContainText('Request cancelled')
 })
 
-test('the request panel also waits for the status check after an uncertain cancellation', async ({ page }) => {
+test('the request dialog also waits for the status check after an uncertain cancellation', async ({ page }) => {
   let posts = 0
   await useContract(page, { actor: 'alice' })
   await page.route('**/api/leave-applications/101/cancel/', route => {

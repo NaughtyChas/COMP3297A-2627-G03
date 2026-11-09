@@ -94,13 +94,13 @@ test('the week strip and arrows move between days and weeks', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Today', exact: true })).toBeDisabled()
 })
 
-test('a record opens read-only in the shared panel', async ({ page }) => {
+test('a record opens read-only in the shared dialog', async ({ page }) => {
   await openRecords(page)
   await page.locator('.rec-list > li').filter({ hasText: 'Chloe Lee' }).getByRole('button', { name: /Chloe Lee/ }).click()
-  const panel = page.getByRole('dialog', { name: 'Request #111', exact: true })
-  await expect(panel).toContainText('Medical procedure.')
-  await expect(panel).toContainText('Finance')
-  await expect(panel.getByRole('button', { name: 'Approve' })).toHaveCount(0)
+  const dialog = page.getByRole('dialog', { name: 'Request #111', exact: true })
+  await expect(dialog).toContainText('Medical procedure.')
+  await expect(dialog).toContainText('Finance')
+  await expect(dialog.getByRole('button', { name: 'Approve' })).toHaveCount(0)
 })
 
 test('request errors offer retry', async ({ page }) => {

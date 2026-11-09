@@ -12,8 +12,8 @@ export function decisionErrorMessage(failure) {
 }
 
 /**
- * The panel footer on a pending request. The queue owns the comment draft, so it survives a
- * closed panel and a queue refresh, and the queue owns the write.
+ * The dialog footer on a pending request. The queue owns the comment draft, so it survives a
+ * closed dialog and a queue refresh, and the queue owns the write.
  */
 export default function DecisionForm({ application, comment, failure, saving, onCommentChange, onDecide }) {
   const commentId = useId()
@@ -25,12 +25,6 @@ export default function DecisionForm({ application, comment, failure, saving, on
   return (
     <fieldset className="ap-decision" disabled={saving}>
       <legend className="sr-only">Review decision</legend>
-      {commentNeeded && !error && (
-        <p className="ap-decision__needed" id={hintId}>
-          <Icon name="warnFill" size={16} />
-          A comment is required for leave longer than 4 days.
-        </p>
-      )}
       <TextField
         className="ap-decision__comment"
         isDisabled={saving}
@@ -42,7 +36,9 @@ export default function DecisionForm({ application, comment, failure, saving, on
         <Label>Comment</Label>
         <TextArea rows={2} maxLength={1000} placeholder={commentNeeded ? 'Required for this length' : 'Optional'} />
       </TextField>
-      {error && <p id={errorId} className="ap-decision__error" role="alert">{error}</p>}
+      {error
+        ? <p id={errorId} className="ap-decision__error" role="alert">{error}</p>
+        : commentNeeded && <p id={hintId} className="ap-decision__needed">A comment is required for leave longer than 4 days.</p>}
       {saving && <p className="sr-only" role="status">Saving…</p>}
       <div className="ap-decision__actions">
         <Button variant="secondary" isDisabled={saving} onPress={() => onDecide('REJECTED')}>Reject</Button>

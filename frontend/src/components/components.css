@@ -391,7 +391,36 @@
     border-radius: 0;
   }
 
-  /* ---- Request panel and other right-hand drawers: inset 8px, radius 18 ---- */
+  /* ---- Request dialog: as tall as its content. The top stays put when the footer changes. ---- */
+  .modal__container.lf-request-wrap {
+    width: 100%;
+    padding: clamp(16px, 10vh, 96px) 16px 16px;
+  }
+  .modal__dialog.lf-request {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    width: min(520px, 100%);
+    max-width: none;
+    max-height: 100%;
+    padding: 0;
+    overflow: hidden;
+    border-radius: var(--radius-drawer);
+  }
+  /* On a phone it is a sheet above the thumb, and the keyboard pushes it up. */
+  @media (max-width: 640px) {
+    .modal__container.lf-request-wrap {
+      justify-content: flex-end;
+      padding: 40px 0 0;
+    }
+    .modal__dialog.lf-request {
+      width: 100%;
+      border-bottom-right-radius: 0;
+      border-bottom-left-radius: 0;
+    }
+  }
+
+  /* ---- Right-hand drawers: inset 8px, radius 18 ---- */
   .drawer__dialog.lf-panel,
   .drawer__dialog.lf-panel[data-placement='right'] {
     display: flex;
@@ -448,7 +477,8 @@
     outline-offset: 1px;
   }
   .lf-panel__title,
-  .drawer__heading.lf-panel__title {
+  .drawer__heading.lf-panel__title,
+  .modal__heading.lf-panel__title {
     grid-column: 1 / -1;
     margin: 0;
     font-size: 20px;
@@ -479,32 +509,6 @@
     min-height: 0;
     padding: 2px 20px 20px;
     overflow-y: auto;
-  }
-  .lf-panel__tiles {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin: 0;
-  }
-  .lf-panel__tile {
-    padding: 10px 12px;
-    border-radius: var(--radius-row);
-    background: var(--sunken);
-  }
-  .lf-panel__tile dt {
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .lf-panel__tile dd {
-    margin: 2px 0 0;
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .lf-panel__tile small {
-    display: block;
-    font-size: 12px;
-    font-weight: 400;
-    color: var(--muted);
   }
   .lf-panel__section h3 {
     margin: 0 0 2px;

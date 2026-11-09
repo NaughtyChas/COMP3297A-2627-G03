@@ -153,19 +153,9 @@
     border: 0;
   }
   .ap-decision__needed {
-    display: flex;
-    align-items: center;
-    gap: 8px;
     margin: 0;
-    padding: 8px 10px;
-    border-radius: var(--radius-seg);
-    background: var(--attention-soft);
-    color: var(--attention-text);
     font-size: 13px;
-    font-weight: 550;
-  }
-  .ap-decision__needed svg {
-    flex: none;
+    color: var(--muted);
   }
   .ap-decision__comment {
     display: flex;

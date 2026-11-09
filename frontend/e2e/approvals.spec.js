@@ -16,7 +16,7 @@ async function openApprovals(page, options = {}) {
 }
 
 const row = (page, id) => page.getByRole('region', { name: `Request #${id}`, exact: true })
-const panel = (page, id) => page.getByRole('dialog', { name: `Request #${id}`, exact: true })
+const dialog = (page, id) => page.getByRole('dialog', { name: `Request #${id}`, exact: true })
 const comment = scope => scope.getByRole('textbox', { name: 'Comment', exact: true })
 
 async function confirmReject(page) {
@@ -27,18 +27,18 @@ test.afterEach(async ({ page }) => {
   expect(await page.pageErrors()).toEqual([])
 })
 
-test('backend comment validation opens the panel and is linked to the textarea', async ({ page }) => {
+test('backend comment validation opens the dialog and is linked to the textarea', async ({ page }) => {
   await openApprovals(page, {
     overrides: { 'POST /leave-applications/{id}/decision/': 'long_approval_comment_required' },
   })
   await row(page, 106).getByRole('button', { name: 'Approve', exact: true }).click()
-  const details = panel(page, 106)
+  const details = dialog(page, 106)
   const error = details.getByRole('alert')
   await expect(error).toHaveText('A comment is required for leave longer than 4 days.')
   await expect(comment(details)).toHaveAttribute('aria-describedby', await error.getAttribute('id'))
 })
 
-test('leave over four days opens the panel instead of deciding from the row', async ({ page }) => {
+test('leave over four days opens the dialog instead of deciding from the row', async ({ page }) => {
   let decisions = 0
   await openApprovals(page)
   await page.route(/\/api\/leave-applications\/107\/decision\/$/, route => {
@@ -47,7 +47,7 @@ test('leave over four days opens the panel instead of deciding from the row', as
   })
   await expect(row(page, 107)).toContainText('Comment needed')
   await row(page, 107).getByRole('button', { name: 'Approve', exact: true }).click()
-  const details = panel(page, 107)
+  const details = dialog(page, 107)
   await expect(details).toContainText('A comment is required for leave longer than 4 days.')
   await details.getByRole('button', { name: 'Reject', exact: true }).click()
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
@@ -68,7 +68,7 @@ test('rejecting asks first, and keeping the request sends nothing', async ({ pag
   expect(decisions).toBe(0)
 })
 
-test('a decision on edited details is refused and the panel shows the latest details', async ({ page }) => {
+test('a decision on edited details is refused and the dialog shows the latest details', async ({ page }) => {
   const original = queueResponse.body.data.items
   const edited = original.map(item => item.id === 101
     ? { ...item, end_date: '2026-11-16', days: 7, reason: 'Longer trip.', updated_at: '2026-11-02T09:30:00.123456+08:00' }
@@ -97,7 +97,7 @@ test('a decision on edited details is refused and the panel shows the latest det
   })
   await expect(row(page, 101)).toContainText('12 Nov 2026')
   await row(page, 101).getByRole('button', { name: /Alice Chan/ }).click()
-  const details = panel(page, 101)
+  const details = dialog(page, 101)
   await comment(details).fill('Keep this draft')
   await details.getByRole('button', { name: 'Approve', exact: true }).click()
 
@@ -149,9 +149,9 @@ test('refresh after another decision preserves an unsaved comment', async ({ pag
     window.dispatchEvent(new PopStateEvent('popstate'))
   })
   await row(page, 107).getByRole('button', { name: /Brian Wong/ }).click()
-  await comment(panel(page, 107)).fill('Keep this draft')
-  await panel(page, 107).getByRole('button', { name: 'Close request details' }).click()
-  await expect(panel(page, 107)).toHaveCount(0)
+  await comment(dialog(page, 107)).fill('Keep this draft')
+  await dialog(page, 107).getByRole('button', { name: 'Close request details' }).click()
+  await expect(dialog(page, 107)).toHaveCount(0)
   const readsBefore = queueReads
 
   await row(page, 106).getByRole('button', { name: 'Approve', exact: true }).click()
@@ -159,23 +159,23 @@ test('refresh after another decision preserves an unsaved comment', async ({ pag
   await expect.poll(() => queueReads).toBeGreaterThan(readsBefore)
 
   await row(page, 107).getByRole('button', { name: /Brian Wong/ }).click()
-  await expect(comment(panel(page, 107))).toHaveValue('Keep this draft')
+  await expect(comment(dialog(page, 107))).toHaveValue('Keep this draft')
 })
 
-test('a failed session check hides an open panel, and retry brings it back with the draft', async ({ page }) => {
+test('a failed session check hides an open dialog, and retry brings it back with the draft', async ({ page }) => {
   await openApprovals(page)
   await row(page, 107).getByRole('button', { name: /Brian Wong/ }).click()
-  await comment(panel(page, 107)).fill('Keep this draft')
+  await comment(dialog(page, 107)).fill('Keep this draft')
   await page.route('**/api/auth/me/', route => route.fulfill({
     status: 500,
     json: { error: { code: 'server_error', message: 'Failed.', fields: {} } },
   }))
   await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
   await expect(page.getByRole('heading', { name: 'Unable to check your session' })).toBeVisible()
-  await expect(panel(page, 107)).toHaveCount(0)
+  await expect(dialog(page, 107)).toHaveCount(0)
   await page.unroute('**/api/auth/me/')
   await page.getByRole('button', { name: 'Try again', exact: true }).click()
-  await expect(comment(panel(page, 107))).toHaveValue('Keep this draft')
+  await expect(comment(dialog(page, 107))).toHaveValue('Keep this draft')
 })
 
 test('Refresh reads the queue again and picks up a new request', async ({ page }) => {
@@ -199,7 +199,7 @@ test('Refresh reads the queue again and picks up a new request', async ({ page }
   await expect(row(page, 107)).toBeVisible()
 })
 
-test('after a decision in the panel, Review next moves to the next request', async ({ page }) => {
+test('after a decision in the dialog, Review next moves to the next request', async ({ page }) => {
   const items = queueResponse.body.data.items
   let decided = false
   await replayContract(page, { actor: 'kevin' })
@@ -218,16 +218,16 @@ test('after a decision in the panel, Review next moves to the next request', asy
     window.dispatchEvent(new PopStateEvent('popstate'))
   })
   await row(page, 106).getByRole('button', { name: /Alice Chan/ }).click()
-  const details = panel(page, 106)
+  const details = dialog(page, 106)
   await details.getByRole('button', { name: 'Approve', exact: true }).click()
   await expect(details).toContainText('Approved.')
   await expect(details).toContainText(`${items.length - 1} left`)
   await details.getByRole('button', { name: 'Review next', exact: true }).click()
-  await expect(panel(page, 110)).toBeVisible()
-  // The pressed button is gone, so focus must land back in the panel for the keyboard to work.
-  await expect.poll(() => panel(page, 110).evaluate(node => node.contains(document.activeElement))).toBe(true)
+  await expect(dialog(page, 110)).toBeVisible()
+  // The pressed button is gone, so focus must land back in the dialog for the keyboard to work.
+  await expect.poll(() => dialog(page, 110).evaluate(node => node.contains(document.activeElement))).toBe(true)
   await page.keyboard.press('Escape')
-  await expect(panel(page, 110)).toHaveCount(0)
+  await expect(dialog(page, 110)).toHaveCount(0)
 })
 
 test('an uncertain decision reconciles before actions return', async ({ page }) => {

@@ -3,7 +3,7 @@ import { Button } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 
 import { queryKeys } from '../../api/query'
-import { DateTile, EmptyState, Icon, PageHeader, RequestPanel, STATUS_LABELS, SkeletonRows, StatusPill, icons } from '../../components'
+import { DateTile, EmptyState, Icon, PageHeader, RequestDialog, STATUS_LABELS, SkeletonRows, StatusPill, icons } from '../../components'
 import { businessToday } from '../../lib/businessDate'
 import { formatDate, formatDays, formatPeriod, leaveLabel } from '../../lib/leaveFormat'
 import { fetchLeaveHistory } from './historyQuery'
@@ -170,7 +170,7 @@ export function LeaveHistoryView({ user, history, onEdit, onCancel, action, onCh
           )}
         </>
       )}
-      <RequestPanel
+      <RequestDialog
         request={opened}
         onClose={closePanel}
         footer={opened && <OwnerFooter item={opened} action={action} onEdit={onEdit} onCancel={onCancel} onCheckCancel={onCheckCancel} onClose={closePanel} />}
