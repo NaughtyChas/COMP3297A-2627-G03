@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { ApiError, apiRequest } from '../../api/client'
 import { queryKeys } from '../../api/query'
 import { PageHeader } from '../../components'
+import { fetchLeaveHistory } from '../requests/historyQuery'
+import { RecentLeaveView } from './RecentLeave'
 import './dashboard.css'
 
 const personalItems = [
@@ -44,14 +46,25 @@ export function DashboardSummary({ user }) {
     ),
     enabled: user?.id != null,
   })
+  const history = useQuery({
+    queryKey: queryKeys.leaveHistory(user?.id),
+    queryFn: fetchLeaveHistory,
+    enabled: user?.id != null,
+  })
 
-  return <DashboardSummaryView user={user} dashboard={dashboard} />
+  return <DashboardSummaryView user={user} dashboard={dashboard} history={history} />
 }
 
-export function DashboardSummaryView({ user, dashboard }) {
+export function DashboardSummaryView({ user, dashboard, history }) {
   if (user?.id == null) return null
 
+  function refresh() {
+    dashboard.refetch()
+    history?.refetch()
+  }
+
   const items = user.role === 'APPROVER' ? [...personalItems, pendingItem] : personalItems
+  const refreshing = dashboard.isFetching || Boolean(history?.isFetching)
   let content
 
   if (dashboard.isPending) {
@@ -106,17 +119,17 @@ export function DashboardSummaryView({ user, dashboard }) {
   }
 
   return (
-    <section className="dashboard-page" aria-label="Overview" aria-busy={dashboard.isFetching}>
+    <section className="dashboard-page" aria-label="Overview" aria-busy={refreshing}>
       <PageHeader title="Overview" description="Your leave at a glance." />
       <section aria-labelledby="dashboard-summary-title">
         <div className="dashboard-toolbar">
           <h2 className="dashboard-heading" id="dashboard-summary-title">Leave summary</h2>
           <div className="dashboard-refresh">
-            {dashboard.isFetching && !dashboard.isPending && (
+            {refreshing && !dashboard.isPending && (
               <span role="status" className="dashboard-refresh-status">Updating…</span>
             )}
             {!dashboard.isPending && !dashboard.isError && (
-              <Button size="sm" variant="secondary" isDisabled={dashboard.isFetching} onPress={() => dashboard.refetch()}>
+              <Button size="sm" variant="secondary" isDisabled={refreshing} onPress={refresh}>
                 Refresh
               </Button>
             )}
@@ -124,6 +137,7 @@ export function DashboardSummaryView({ user, dashboard }) {
         </div>
         {content}
       </section>
+      {history && <RecentLeaveView history={history} />}
     </section>
   )
 }

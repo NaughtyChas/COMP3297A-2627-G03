@@ -27,6 +27,49 @@ test('Approver sees the company Pending count and their own leave totals', async
   expect(await page.pageErrors()).toEqual([])
 })
 
+test('Overview lists recent requests with their status and links to all of them', async ({ page }) => {
+  await useContract(page, { actor: 'alice' })
+  await page.goto('/')
+
+  const recent = page.getByRole('region', { name: 'Recent requests' })
+  const rows = recent.getByRole('listitem')
+  await expect(rows).toHaveCount(5)
+  await expect(recent).toContainText('Latest 5 of 7')
+  await expect(rows.first()).toContainText('Sick leave')
+  await expect(rows.first()).toContainText('24 Oct 2026 – 26 Oct 2026 · 3 days')
+  await expect(rows.first()).toContainText('Pending')
+  await recent.getByRole('link', { name: 'All requests' }).click()
+  await expect(page).toHaveURL(/\/requests$/)
+  await expect(page.getByRole('heading', { name: 'My leave', exact: true })).toBeVisible()
+  expect(await page.pageErrors()).toEqual([])
+})
+
+test('a new account sees an explanation instead of an empty list', async ({ page }) => {
+  await useContract(page, { actor: 'alice', overrides: { 'GET /leave-applications/': 'new_account_empty' } })
+  await page.goto('/')
+
+  const recent = page.getByRole('region', { name: 'Recent requests' })
+  await expect(recent).toContainText('No requests yet')
+  await expect(recent.getByRole('listitem')).toHaveCount(0)
+  await expect(recent.getByRole('link', { name: 'All requests' })).toBeVisible()
+})
+
+test('a failed history read can be retried while the totals stay', async ({ page }) => {
+  await useContract(page, { actor: 'alice' })
+  let fail = true
+  await page.route('**/api/leave-applications/', route => fail
+    ? route.fulfill({ status: 503, json: { error: { code: 'unavailable', message: 'Unavailable', fields: {} } } })
+    : route.fallback())
+  await page.goto('/')
+
+  const recent = page.getByRole('region', { name: 'Recent requests' })
+  await expect(recent.getByRole('alert')).toContainText('Leave history unavailable')
+  await expect(page.locator('.dashboard-card[data-tone="remaining"] .dashboard-value')).toContainText(/7\s*days/)
+  fail = false
+  await recent.getByRole('button', { name: 'Try again' }).click()
+  await expect(recent.getByRole('listitem')).toHaveCount(5)
+})
+
 test('a failed dashboard read can be retried without showing invented totals', async ({ page }) => {
   await useContract(page, { actor: 'alice' })
   let fail = true
