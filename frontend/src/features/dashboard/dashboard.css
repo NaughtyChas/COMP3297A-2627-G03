@@ -23,6 +23,16 @@
   .dashboard-state .card__content { align-items: flex-start; gap: 16px; padding: 24px; }
   .dashboard-state h3 { margin: 0; font-size: 16px; font-weight: 600; }
   .dashboard-state p { margin: 6px 0 0; color: var(--muted); line-height: 1.5; }
+  .dashboard-recent { margin-top: 28px; }
+  .dashboard-recent-count { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .dashboard-recent-link { color: var(--ink); font-size: 14px; font-weight: 600; }
+  .dashboard-history-content { padding: 4px 20px; }
+  .dashboard-history { margin: 0; padding: 0; list-style: none; }
+  .dashboard-history li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 0; }
+  .dashboard-history li + li { border-top: 1px solid var(--line); }
+  .dashboard-history li > div { min-width: 0; }
+  .dashboard-history h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .dashboard-history p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
   .dashboard-skeleton-label { width: 55%; height: 13px; }
   .dashboard-skeleton-value { width: 45%; height: 38px; margin-top: 18px; }
   .dashboard-skeleton-detail { width: 85%; height: 12px; margin-top: auto; }
