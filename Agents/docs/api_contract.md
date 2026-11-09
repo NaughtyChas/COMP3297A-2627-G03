@@ -1,9 +1,7 @@
 # Shared API contract
 
 This file is the single source of truth for the interface between the LeaveFlowSE
-frontend and backend. It lists what is already implemented (foundation, sign-in
-and account management) and what is planned (leave applications, approvals, the
-dashboard and staff leave records).
+frontend and backend. Every endpoint it describes is implemented.
 
 The [G03 Full Spec](full_spec.md) and explicit client follow-ups decide product
 behaviour. Everything below that the client did not ask for is a team convention
@@ -99,8 +97,8 @@ Each endpoint lists the ones it can return.
 Reads and login responses must not cache private data. The successful auth,
 account and CSRF responses below send `Cache-Control: no-store`. Implemented
 error responses do not all send it, and health has no explicit cache header; this
-is a known gap, not finished behaviour. Every response from a planned endpoint,
-including errors, must send `Cache-Control: no-store`.
+is a known gap, not finished behaviour. Every response from a leave, dashboard,
+approval or staff-record endpoint, including errors, sends `Cache-Control: no-store`.
 
 ## Implemented endpoints
 
@@ -522,8 +520,8 @@ approval queue and the staff leave records.
 
 ## Leave data shapes
 
-These are planned team technical agreements, aligned with the #10 leave model
-(B02.1 branch). They are not client clarifications.
+These are team technical agreements, aligned with the #10 leave model. They are
+not client clarifications.
 
 ### Leave object
 
@@ -640,11 +638,10 @@ restriction.
 
 `leave.rules.reserved_days()` and `remaining_quota()` take the calendar year of the period's `start_date`, and the dashboard reads through them, so reads and writes share one implementation. Accepting the target year stays open with this explicit default, while per-calendar-year quota is already a client requirement.
 
-## Planned endpoints
+## Leave write endpoints
 
-Every endpoint in this section is planned and not yet implemented. Paths are
-relative to `/api`. Every response from them, including errors, must send
-`Cache-Control: no-store`. The JSON file linked in each section has complete
+These endpoints create, edit and cancel leave. Paths are relative to `/api`.
+Every response from them, including errors, sends `Cache-Control: no-store`. The JSON file linked in each section has complete
 example exchanges.
 
 The **Errors** tables list only what is specific to the endpoint, and common
@@ -873,6 +870,11 @@ are:
 - [SQLite transactions](https://docs.djangoproject.com/en/5.2/ref/databases/#transactions-behavior)
 
 ## Changelog
+
+### 2026-11-09
+
+Clarification only. Every endpoint is implemented, so the contract no longer
+calls any of them planned. No request or response shape changed. Affects #32.
 
 ### 2026-11-03 (signed-out logout example)
 
