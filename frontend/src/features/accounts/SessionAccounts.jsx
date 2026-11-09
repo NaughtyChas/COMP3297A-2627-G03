@@ -46,6 +46,8 @@ function AccountList({ viewer }) {
     setSelectedId(saved.id)
     setForm(null)
     setNotice('Account saved.')
+    // The queue and date records show profile details, so they reload when next opened.
+    await client.invalidateQueries({ queryKey: ['users', viewer.id], refetchType: 'none' })
     await accounts.refetch()
   }
 
