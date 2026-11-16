@@ -435,6 +435,167 @@
           "Cache-Control": "no-store"
         }
       }
+    },
+    "alice_history_v11": {
+      "status": "planned",
+      "tickets": [
+        "#73"
+      ],
+      "note": "History includes Auto-approved and Special records in the usual order.",
+      "as": "alice",
+      "setup": {
+        "extra_leave": [
+          203,
+          205
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "items": [
+              {
+                "id": 106,
+                "applicant": 2,
+                "type": "SICK",
+                "start_date": "2026-10-24",
+                "end_date": "2026-10-26",
+                "days": 3,
+                "reason": "",
+                "status": "PENDING",
+                "approval_comment": "",
+                "created_at": "2026-11-02T09:00:00+08:00",
+                "updated_at": "2026-11-02T09:00:00+08:00",
+                "can_edit": true,
+                "can_cancel": true
+              },
+              {
+                "id": 205,
+                "applicant": 2,
+                "type": "SPECIAL",
+                "start_date": "2026-11-09",
+                "end_date": "2026-11-09",
+                "days": 1,
+                "reason": "Wedding.",
+                "status": "PENDING",
+                "approval_comment": "",
+                "created_at": "2026-11-01T09:00:00+08:00",
+                "updated_at": "2026-11-01T09:00:00+08:00",
+                "can_edit": true,
+                "can_cancel": true
+              },
+              {
+                "id": 113,
+                "applicant": 2,
+                "type": "ANNUAL",
+                "start_date": "2027-01-05",
+                "end_date": "2027-01-06",
+                "days": 2,
+                "reason": "",
+                "status": "APPROVED",
+                "approval_comment": "Approved.",
+                "created_at": "2026-11-01T09:00:00+08:00",
+                "updated_at": "2026-11-01T09:00:00+08:00",
+                "can_edit": false,
+                "can_cancel": true
+              },
+              {
+                "id": 203,
+                "applicant": 2,
+                "type": "ANNUAL",
+                "start_date": "2026-11-05",
+                "end_date": "2026-11-05",
+                "days": 1,
+                "reason": "",
+                "status": "AUTO_APPROVED",
+                "approval_comment": "",
+                "created_at": "2026-10-31T09:00:00+08:00",
+                "updated_at": "2026-10-31T09:00:00+08:00",
+                "can_edit": false,
+                "can_cancel": true
+              },
+              {
+                "id": 101,
+                "applicant": 2,
+                "type": "ANNUAL",
+                "start_date": "2026-11-10",
+                "end_date": "2026-11-12",
+                "days": 3,
+                "reason": "",
+                "status": "PENDING",
+                "approval_comment": "",
+                "created_at": "2026-10-30T09:00:00+08:00",
+                "updated_at": "2026-10-30T09:00:00+08:00",
+                "can_edit": true,
+                "can_cancel": true
+              },
+              {
+                "id": 103,
+                "applicant": 2,
+                "type": "SICK",
+                "start_date": "2026-11-01",
+                "end_date": "2026-11-03",
+                "days": 3,
+                "reason": "Recovery.",
+                "status": "APPROVED",
+                "approval_comment": "Approved.",
+                "created_at": "2026-10-29T09:00:00+08:00",
+                "updated_at": "2026-10-30T09:00:00+08:00",
+                "can_edit": false,
+                "can_cancel": false
+              },
+              {
+                "id": 105,
+                "applicant": 2,
+                "type": "ANNUAL",
+                "start_date": "2026-11-10",
+                "end_date": "2026-11-11",
+                "days": 2,
+                "reason": "",
+                "status": "CANCELLED",
+                "approval_comment": "",
+                "created_at": "2026-10-27T09:00:00+08:00",
+                "updated_at": "2026-10-29T09:00:00+08:00",
+                "can_edit": false,
+                "can_cancel": false
+              },
+              {
+                "id": 104,
+                "applicant": 2,
+                "type": "ANNUAL",
+                "start_date": "2026-11-15",
+                "end_date": "2026-11-19",
+                "days": 5,
+                "reason": "Family visit.",
+                "status": "REJECTED",
+                "approval_comment": "Coverage is unavailable.",
+                "created_at": "2026-10-25T09:00:00+08:00",
+                "updated_at": "2026-10-26T09:00:00+08:00",
+                "can_edit": false,
+                "can_cancel": false
+              },
+              {
+                "id": 102,
+                "applicant": 2,
+                "type": "ANNUAL",
+                "start_date": "2026-11-20",
+                "end_date": "2026-11-21",
+                "days": 2,
+                "reason": "",
+                "status": "APPROVED",
+                "approval_comment": "Approved.",
+                "created_at": "2026-10-20T09:00:00+08:00",
+                "updated_at": "2026-10-21T09:00:00+08:00",
+                "can_edit": false,
+                "can_cancel": true
+              }
+            ]
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
     }
   }
 }

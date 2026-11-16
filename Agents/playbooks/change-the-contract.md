@@ -6,6 +6,34 @@ error code. The rules it applies are in the contract's
 [Changing this contract](../docs/api_contract.md#changing-this-contract)
 section.
 
+## Planned parts are provisional
+
+A section or scenario marked planned was written before the code existed, so
+expect it to be wrong in places. The backend ticket that implements it may
+change it as the real business logic requires, without pausing the feature
+work and without agreeing the proposal in advance:
+
+- From steps 1 and 2, still collect the evidence, list the affected tickets and
+  classify the change as additive or breaking. Skip the pause.
+- Skip step 3, the advance agreement.
+- Do step 4 in your ticket PR: update the contract text, the JSON examples, the
+  examples README and the changelog together.
+- Do step 5 without waiting for a go-ahead first: mention the affected owners
+  in the PR description. Their OK before merging is needed only when the change
+  is breaking and they already have merged code or an open PR that uses the
+  changed behaviour. Frontend PRs say which planned scenarios they rely on, so
+  check those, and recheck just before merging.
+
+Frontend work that is not in a PR yet is not protected. Compare it with the
+latest contract on `main` before opening your PR and again before merging, and
+adapt it. Publishing still needs the person's go-ahead (rule 7 of the
+contract's Changing this contract section).
+
+When your code matches a planned scenario, delete its `"status"` and
+`"tickets"` so the replay test checks it.
+
+Everything else (implemented behaviour) follows the full playbook.
+
 ## 1. Stop and collect evidence
 
 Pause the feature work. Write down:

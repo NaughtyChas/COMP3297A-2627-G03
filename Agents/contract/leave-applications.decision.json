@@ -526,6 +526,90 @@
           "Cache-Control": "no-store"
         }
       }
+    },
+    "auto_approved_not_pending": {
+      "status": "planned",
+      "tickets": [
+        "#73"
+      ],
+      "note": "Auto-approved leave needs no decision; the Approver cancels it instead.",
+      "as": "kevin",
+      "setup": {
+        "extra_leave": [
+          201
+        ]
+      },
+      "params": {
+        "id": 201
+      },
+      "request": {
+        "decision": "APPROVED",
+        "comment": "",
+        "reviewed_updated_at": "2026-10-28T09:00:00+08:00"
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "state_conflict",
+            "message": "The application no longer permits this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "special_approved": {
+      "status": "planned",
+      "tickets": [
+        "#73"
+      ],
+      "note": "Special leave is decided like other leave and still charges no quota.",
+      "as": "kevin",
+      "setup": {
+        "extra_leave": [
+          205
+        ]
+      },
+      "params": {
+        "id": 205
+      },
+      "request": {
+        "decision": "APPROVED",
+        "comment": "",
+        "reviewed_updated_at": "2026-11-01T09:00:00+08:00"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 205,
+            "applicant": 2,
+            "type": "SPECIAL",
+            "start_date": "2026-11-09",
+            "end_date": "2026-11-09",
+            "days": 1,
+            "reason": "Wedding.",
+            "status": "APPROVED",
+            "approval_comment": "",
+            "created_at": "2026-11-01T09:00:00+08:00",
+            "updated_at": "2026-11-02T10:00:00+08:00",
+            "can_edit": false,
+            "can_cancel": false,
+            "applicant_summary": {
+              "id": 2,
+              "name": "Alice Chan",
+              "staff_id": "S101",
+              "department": "Engineering"
+            }
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
     }
   }
 }

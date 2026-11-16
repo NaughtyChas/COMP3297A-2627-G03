@@ -2,7 +2,8 @@
 
 This file is the single source of truth for the interface between the LeaveFlowSE
 frontend and backend. The endpoint sections describe the implemented v1.0
-interface. The v1.1 proposal below is not implemented or agreed yet.
+interface. The [v1.1 revision](#v11-revision-provisional) below is the agreed,
+provisional target and is planned, not implemented.
 
 The [G03 Full Spec](full_spec.md) and explicit client follow-ups decide product
 behaviour. Everything below that the client did not ask for is a team convention
@@ -10,53 +11,179 @@ and is labelled as one. Complete request and response examples are in
 [`../contract/`](../contract/README.md). To change anything here, follow
 [Changing this contract](#changing-this-contract).
 
-## v1.1 interface proposal
+## v1.1 revision (provisional)
 
-Product authority: [Requirement Change Memo v1](full_spec.md#v11-requirement-changes).
-Apply the [client answers](full_spec.md#v11-client-clarification) when approving
-the target contract. Existing JSON examples and endpoint sections remain the
-v1.0 baseline until the contract ticket updates them together. This preparation
-entry changes no executable API agreement.
+Product authority: [Requirement Change Memo v1](full_spec.md#v11-requirement-changes)
+and the [client answers](full_spec.md#v11-client-clarification). Tickets: #69
+(this agreement), #70 to #73 (backend), #74 to #76 (frontend). Executable
+examples are the scenarios marked `"status": "planned"` in
+[`../contract/`](../contract/README.md#planned-v11-scenarios).
 
-The proposed wire values are `SPECIAL` and `AUTO_APPROVED`; the user-facing
-status must read "Auto-approved", distinct from "Approved". These are team
-technical choices, not literals prescribed by the client. The extension is
-breaking for current consumers: their enum validators reject these values,
-and submission currently accepts only a Pending success.
+### Status: a starting point, expected to change
 
-The contract ticket must settle these changes as one reviewed revision:
+This revision was written before any v1.1 code existed, so it is a best
+guess. Its aim is a stable, additive shape: two new enum values, no new
+endpoints, no new error codes and no new response fields. The rules that decide
+an outcome may still need adjusting once the backend is written.
 
-- Create and Pending edit accept Special with a mandatory nonblank reason,
-  the end-date backdating check and no Annual/Sick quota charge. Define the
-  exact error keys using the existing error model.
-- Create may return Pending or Auto-approved after server validation and the
-  automatic decision in the same transaction. Status stays read-only. Pending edits rerun the same eligibility check and can become Auto-approved;
-  no scheduler is requested.
-- Active Annual reservations and personal overlap checks include Auto-approved.
-  Special never consumes either quota. Queue/count remain Pending-only.
-- Every leave response, validator, mock and fixture accepts the same enums.
-  Automated decisions use the distinct state, not an artificial Approver
-  comment. Preserve existing records and manual approval semantics.
-- Reuse `POST /leave-applications/{id}/cancel/` if feasible, with a narrow
-  Approver exception for future auto-approved applications only. Define lookup,
-  authorization, date/status guard order, response shape and viewer-specific
-  `can_cancel` consistently. The same cancellation rules cover Special. Do not broaden the
-  owner-only detail GET or cancellation of other people's manual approvals.
-- Staff-date records provide an entry for the Approver to cancel an eligible
-  record. Keep the minimal applicant summary; do not expose birthdays or add
-  a private all-staff API for client-side eligibility checks.
-- Define which private queries each success invalidates, including history,
-  balance, queue/count and staff-date queries. After an uncertain response,
-  re-read before permitting a repeat write.
-- Keep automatic eligibility, cross-employee overlap reads and persistence in
-  `business_write()`. Test distinct people, inclusive overlap and concurrent
-  writes with the real SQLite transaction mechanism.
+- **Backend owners may change it.** If the real business logic needs a
+  different rule, check order, message or example, change it in your ticket PR.
+  Do not stop and wait first, and do not open a separate contract PR. Still
+  write down the evidence, the affected tickets and whether the change is
+  additive or breaking (rule 4 in
+  [Changing this contract](#changing-this-contract)). In the same PR, update
+  this section, the affected JSON examples, the examples README and the
+  changelog, and describe the change under "API contract change". Product
+  behaviour must still follow the Full Spec and the client answers.
+- **Agreement is needed only when someone already depends on it.** If the
+  change is breaking and a frontend ticket has already merged code or opened a
+  PR that uses the changed behaviour, mention that owner and get their OK in the
+  PR before merging. Recheck those dependencies just before merging. If no
+  published frontend code uses it yet, mentioning them is enough.
+- **Frontend owners** build against the planned examples and must not depend
+  on example wording, IDs or anything not written here. Your PR says which
+  planned scenarios it relies on, so the backend owner knows to ask you. Work
+  that is not in a PR yet is not protected: compare it with the latest contract
+  on `main` before opening your PR and again before merging, and adapt it.
+- Publishing (pushing, opening PRs, labels, mentions) still needs the person's
+  own go-ahead, as in rule 7.
+- When the backend matches a planned scenario, its ticket deletes that
+  scenario's `"status"` and `"tickets"` so the replay test starts checking it.
 
-Affected surfaces: create, Pending edit, cancel, all leave-returning reads and
-decisions, dashboard, approval queue and staff-date records. Auth and account
-payloads need no new feature. Add new-state/type examples with coherent balances
-to the catalogue before frontend mock work relies on the revision. Mark an
-endpoint implemented only after real backend integration is verified.
+### Wire values
+
+| Field | v1.0 values | Added in v1.1 |
+| --- | --- | --- |
+| `type` | `ANNUAL`, `SICK` | `SPECIAL` |
+| `status` | `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED` | `AUTO_APPROVED` |
+
+Show `AUTO_APPROVED` as "Auto-approved", never as "Approved". An automatic
+decision leaves `approval_comment` as `""`; there is no system comment and no
+extra field naming who decided. Consumers should show an unknown enum value as
+its raw text instead of failing, so a later addition is not breaking.
+
+`APPROVED` and `AUTO_APPROVED` together are an *approved absence*. Wherever
+v1.0 treats Approved leave as holding its days (reservations, personal overlap,
+cancellation before the start date), Auto-approved behaves the same.
+
+### Create and Pending edit
+
+`POST /leave-applications/` and `PATCH /leave-applications/{id}/` keep their
+request fields. `type` also accepts `SPECIAL`. All v1.0 validation stays, plus
+these Special rules (400 `validation_error`):
+
+| Rule | Error key |
+| --- | --- |
+| Special leave whose reason is empty after trimming, at any length | `reason` |
+| Special leave whose `end_date` is earlier than the business date minus 7 days | `end_date` |
+
+Special leave may start in the past (within that limit), today or later. It
+reserves no Annual or Sick quota, but it blocks overlapping personal leave like
+any Pending or approved record. Annual leave with insufficient balance is still
+refused at submission (`non_field_errors`), including on a Pending edit.
+
+After validation, inside the same `business_write()`, the server sets the
+status. The client never sends it.
+
+| Type | `AUTO_APPROVED` when all are true, otherwise `PENDING` |
+| --- | --- |
+| `ANNUAL` | At most 2 days. Balance sufficient (already guaranteed by validation). On every requested day, at most 1 *other* person has approved-absence leave of any type. |
+| `SPECIAL` | Exactly 1 day. The day is within 7 days before or after the applicant's birthday in that year, inclusive. `start_date` is after the business date. At most 1 other person has approved-absence leave that day. |
+| `SICK` | Never automatic. |
+
+- Count distinct other applicants per day, including the Approver, over
+  `APPROVED` and `AUTO_APPROVED` records only. Pending, Rejected and Cancelled
+  never count. A different colleague on each of two days is allowed.
+- A 29 February birthday falls on 28 February in non-leap years (team
+  convention; the client accepts 28 February or 1 March). Cross-year periods
+  stay invalid, so the window is never wrapped across a year.
+- Eligibility never depends on the occasion or the reason text.
+- A Pending edit is validated as a whole (excluding its own old reservation and
+  dates), then the same decision runs. An eligible edit is saved as
+  `AUTO_APPROVED`; otherwise it stays `PENDING`. Nothing re-evaluates stored
+  records later, and the migration does not rewrite v1.0 records.
+
+**Success:** create is 201 and edit is 200, `{"data": Leave}`, with `status`
+either `PENDING` or `AUTO_APPROVED`. Clients read the returned status instead
+of assuming Pending. An Auto-approved result has `can_edit` false, and
+`can_cancel` true while its start date is in the future.
+
+### Edit and decision guards
+
+Only `PENDING` records are editable or decidable. `AUTO_APPROVED`, like
+`APPROVED`, returns 409 `state_conflict` from `PATCH` and from
+`POST /leave-applications/{id}/decision/`. The approval queue and
+`pending_application_count` stay Pending-only and include Pending Special leave.
+
+### Cancellation
+
+`POST /leave-applications/{id}/cancel/` stays the only cancel endpoint, with the
+same request and response shape. The rules are the same for every type.
+
+- **Owner:** as in v1.0, with Auto-approved added: `PENDING` at any date, or
+  `APPROVED`/`AUTO_APPROVED` with `start_date` after the business date.
+- **Approver on another person's record:** only `AUTO_APPROVED` with
+  `start_date` after the business date.
+- **Staff on another person's record:** never.
+
+Order of checks: session (403 `not_authenticated`), record exists (404
+`not_found`), then:
+
+| Viewer and record | Result |
+| --- | --- |
+| Owner, eligible | 200 |
+| Owner, not eligible | 409 `state_conflict` |
+| Approver, another person's future `AUTO_APPROVED` | 200 |
+| Approver, another person's `PENDING` or `APPROVED` | 403 `permission_denied` |
+| Approver, another person's started `AUTO_APPROVED`, `REJECTED` or `CANCELLED` | 409 `state_conflict` |
+| Staff, another person's record | 403 `permission_denied` |
+
+The 409 on final states makes a lost race (someone cancelled first) read as a
+state change, not a permission error. Success is 200 `{"data": Leave}`,
+`CANCELLED`, both flags false, `approval_comment` kept and the reservation
+released once. Write it as one conditional update on the old status and date
+inside `business_write()`.
+
+### Viewer flags
+
+`can_edit` is unchanged: owner and `PENDING`. `can_cancel` follows the table
+above for the viewer reading the record. In `GET /staff-leave/` the Approver
+sees `can_cancel: true` on another person's future Auto-approved record, which
+is the entry point for cancelling it from `/records`. Flags remain hints; every
+write rechecks.
+
+### Reads and balances
+
+- Every leave-returning endpoint may return the new values: history, detail,
+  staff-date records, the queue and decision responses. Shapes are unchanged,
+  and `applicant_summary` still excludes birthdays.
+- `annual_leave_balance` counts `ANNUAL` records that are `PENDING`, `APPROVED`
+  or `AUTO_APPROVED`. Special leave never changes a balance. Sick leave is never
+  automatic, so `sick_days_taken` is unchanged.
+- No birthday or colleague-absence data is sent for browser-side eligibility
+  checks. The frontend may explain the rules, but the response status is the
+  only outcome.
+
+### After success, refresh
+
+Create, edit and cancel (including the Approver's cancel) invalidate the same
+private queries as in v1.0: dashboard, leave history, the affected application,
+the approval queue and the staff leave records. After an uncertain write
+result, re-read before letting the user retry.
+
+### Backend notes
+
+Read colleagues' absences, decide the status and save in one
+`business_write()`, so two concurrent applications for the same day cannot both
+be auto-approved from the same stale count. Test distinct people, inclusive per-day overlap, the birthday window
+edges and concurrent writes with the real SQLite transaction mechanism (see
+[Business writes and SQLite](#business-writes-and-sqlite)).
+
+### Not included
+
+Special leave quotas, occasion lists, attachments, notifications, reports,
+background re-evaluation, editing Auto-approved or Approved leave, and the
+Approver cancelling another person's Pending or manually Approved leave.
 
 ## Transport, identity and errors
 
@@ -591,17 +718,17 @@ edit and cancel responses use this one object.
 | --- | --- |
 | `id` | Positive integer leave record ID |
 | `applicant` | Positive integer account ID, matching the #10 leave model's serializer |
-| `type` | `ANNUAL` or `SICK` |
+| `type` | `ANNUAL` or `SICK`; v1.1 adds `SPECIAL` (planned, see [v1.1 revision](#v11-revision-provisional)) |
 | `start_date` | `YYYY-MM-DD` date, inclusive |
 | `end_date` | `YYYY-MM-DD` date, inclusive; same year as `start_date` |
 | `days` | Integer of at least 1; `(end_date - start_date).days + 1`; derived by the server |
 | `reason` | String, max 1000; `""` when absent |
-| `status` | `PENDING`, `APPROVED`, `REJECTED` or `CANCELLED` |
+| `status` | `PENDING`, `APPROVED`, `REJECTED` or `CANCELLED`; v1.1 adds `AUTO_APPROVED` (planned) |
 | `approval_comment` | String, max 1000; `""` before a decision or when the optional comment was omitted; kept on cancellation |
 | `created_at` | Timezone-aware ISO 8601 timestamp, immutable |
 | `updated_at` | Timezone-aware ISO 8601 timestamp of the last persisted change, including status changes |
 | `can_edit` | Boolean: the viewer owns the record and its status is `PENDING` |
-| `can_cancel` | Boolean: the viewer owns the record and either its status is `PENDING`, or its status is `APPROVED` and `start_date` is after the Hong Kong business date |
+| `can_cancel` | Boolean. v1.0: the viewer owns the record and either its status is `PENDING`, or its status is `APPROVED` and `start_date` is after the Hong Kong business date. v1.1 (planned): follows [Cancellation](#cancellation) for the current viewer, including future Auto-approved leave and the Approver exception |
 
 Pending leave stays cancellable after its dates pass. Approved leave is not
 cancellable on its start date or later. The Approver owns only their own
@@ -723,7 +850,8 @@ in [Validation rules](#validation-rules). No query fields.
 
 **Success:** 201 `{"data": Leave}`. The leave is `PENDING`, `approval_comment`
 is `""`, the timestamps are current and both action flags are true. It reserves
-the quota for its type and year.
+the quota for its type and year. In v1.1 (planned) the result may instead be
+`AUTO_APPROVED`; see [Create and Pending edit](#create-and-pending-edit).
 
 **Errors:**
 
@@ -765,7 +893,8 @@ same-state lost-update detection. This is how #13's rule that stale requests
 must not change a record is met: a request is refused when the record's current
 state no longer allows it, and a balance is never restored twice.
 
-**Success:** 200 `{"data": Leave}`, still `PENDING`. It preserves `id`,
+**Success:** 200 `{"data": Leave}`, still `PENDING` (v1.1, planned: or
+`AUTO_APPROVED` when the edited application is eligible). It preserves `id`,
 `applicant` and `created_at`, and updates `updated_at` and the accounting. An
 empty `{}` body still revalidates.
 
@@ -788,7 +917,9 @@ approval queue and the staff leave records.
 
 ### `POST /leave-applications/{id}/cancel/`
 
-Cancel the signed-in user's own leave application.
+Cancel the signed-in user's own leave application. v1.1 (planned) also lets the
+Approver cancel another person's future Auto-approved leave; see
+[Cancellation](#cancellation).
 
 **Tickets:** #13, #14. **Used by:** cancellation from `/requests` (#25) and the
 edit page (#28); the change also shows in `/dashboard` (#24), `/approvals` (#30)
@@ -910,6 +1041,14 @@ are:
    build on it.
 7. **Publish only when asked.** Opening the PR, adding labels and mentioning
    people happen only when the teammate asks for them.
+8. **Planned means provisional.** The implementing ticket may change anything
+   still marked planned in its own PR without stopping first, as described in
+   [the v1.1 revision status](#status-a-starting-point-expected-to-change) and
+   the playbook. Rules 1 to 4, the mention in rule 5, and rules 6 and 7 still
+   apply. Rule 5's OK is needed for a breaking change only when merged code or
+   an open PR on the other side already uses the changed behaviour; recheck
+   this before merging. Unpublished work rechecks the latest contract itself
+   before opening its PR and again before merging.
 
 ## References
 
@@ -924,6 +1063,19 @@ are:
 - [SQLite transactions](https://docs.djangoproject.com/en/5.2/ref/databases/#transactions-behavior)
 
 ## Changelog
+
+### 2026-11-16 (v1.1 revision, provisional)
+
+Breaking, planned. Replaced the proposal with the
+[v1.1 revision](#v11-revision-provisional): new `SPECIAL` type and
+`AUTO_APPROVED` status, automatic decisions on create and Pending edit, and the
+Approver's cancellation of future Auto-approved leave through the existing
+cancel endpoint. No new endpoints, fields or error codes. Added 28 scenarios
+marked `"status": "planned"`, five supplementary records arranged by
+`setup.extra_leave`, and moved two existing create examples from Nov 6-7 to
+Nov 4-6 so they stay Pending under both versions. The backend replay and the
+mock default selection skip planned scenarios. The revision is provisional:
+backend owners may adjust it in their ticket PRs. Affects #70 to #76.
 
 ### 2026-11-16 (client clarification)
 

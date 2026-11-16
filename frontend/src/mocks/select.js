@@ -59,7 +59,9 @@ export function selectScenario(catalogue, request, state) {
     const denied = entries.find(([, scenario]) => scenario.response.body?.error?.code === deniedCode)
     if (denied) return result(...denied)
   }
-  const success = entries.find(([, scenario]) => !scenario.setup && successful(scenario)
+  // Setup and planned scenarios are replayed only when chosen as an override.
+  const success = entries.find(([, scenario]) => !scenario.setup && scenario.status !== 'planned'
+    && successful(scenario)
     && (scenario.as === actor || (endpoint.access === 'public' && !scenario.as))
     && Object.entries(scenario.params ?? {}).every(([key, value]) => params[key] === String(value))
     && matchesQuery(scenario.query, query))
