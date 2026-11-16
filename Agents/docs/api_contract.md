@@ -1,13 +1,62 @@
 # Shared API contract
 
 This file is the single source of truth for the interface between the LeaveFlowSE
-frontend and backend. Every endpoint it describes is implemented.
+frontend and backend. The endpoint sections describe the implemented v1.0
+interface. The v1.1 proposal below is not implemented or agreed yet.
 
 The [G03 Full Spec](full_spec.md) and explicit client follow-ups decide product
 behaviour. Everything below that the client did not ask for is a team convention
 and is labelled as one. Complete request and response examples are in
 [`../contract/`](../contract/README.md). To change anything here, follow
 [Changing this contract](#changing-this-contract).
+
+## v1.1 interface proposal
+
+Product authority: [Requirement Change Memo v1](full_spec.md#v11-requirement-changes).
+Apply the [client answers](full_spec.md#v11-client-clarification) when approving
+the target contract. Existing JSON examples and endpoint sections remain the
+v1.0 baseline until the contract ticket updates them together. This preparation
+entry changes no executable API agreement.
+
+The proposed wire values are `SPECIAL` and `AUTO_APPROVED`; the user-facing
+status must read "Auto-approved", distinct from "Approved". These are team
+technical choices, not literals prescribed by the client. The extension is
+breaking for current consumers: their enum validators reject these values,
+and submission currently accepts only a Pending success.
+
+The contract ticket must settle these changes as one reviewed revision:
+
+- Create and Pending edit accept Special with a mandatory nonblank reason,
+  the end-date backdating check and no Annual/Sick quota charge. Define the
+  exact error keys using the existing error model.
+- Create may return Pending or Auto-approved after server validation and the
+  automatic decision in the same transaction. Status stays read-only. Pending edits rerun the same eligibility check and can become Auto-approved;
+  no scheduler is requested.
+- Active Annual reservations and personal overlap checks include Auto-approved.
+  Special never consumes either quota. Queue/count remain Pending-only.
+- Every leave response, validator, mock and fixture accepts the same enums.
+  Automated decisions use the distinct state, not an artificial Approver
+  comment. Preserve existing records and manual approval semantics.
+- Reuse `POST /leave-applications/{id}/cancel/` if feasible, with a narrow
+  Approver exception for future auto-approved applications only. Define lookup,
+  authorization, date/status guard order, response shape and viewer-specific
+  `can_cancel` consistently. The same cancellation rules cover Special. Do not broaden the
+  owner-only detail GET or cancellation of other people's manual approvals.
+- Staff-date records provide an entry for the Approver to cancel an eligible
+  record. Keep the minimal applicant summary; do not expose birthdays or add
+  a private all-staff API for client-side eligibility checks.
+- Define which private queries each success invalidates, including history,
+  balance, queue/count and staff-date queries. After an uncertain response,
+  re-read before permitting a repeat write.
+- Keep automatic eligibility, cross-employee overlap reads and persistence in
+  `business_write()`. Test distinct people, inclusive overlap and concurrent
+  writes with the real SQLite transaction mechanism.
+
+Affected surfaces: create, Pending edit, cancel, all leave-returning reads and
+decisions, dashboard, approval queue and staff-date records. Auth and account
+payloads need no new feature. Add new-state/type examples with coherent balances
+to the catalogue before frontend mock work relies on the revision. Mark an
+endpoint implemented only after real backend integration is verified.
 
 ## Transport, identity and errors
 
@@ -875,6 +924,21 @@ are:
 - [SQLite transactions](https://docs.djangoproject.com/en/5.2/ref/databases/#transactions-behavior)
 
 ## Changelog
+
+### 2026-11-16 (client clarification)
+
+Updated the target proposal with the client reply: per-day overlap checks,
+refusal of insufficient balance, automatic approval on valid Pending edits,
+occasion-independent Special eligibility and cancellation across all types.
+Use the Full Spec baseline for the permitted leap-day convention and scope.
+This remains documentation preparation; executable v1.0 examples are unchanged.
+
+### 2026-11-13 (v1.1 preparation)
+
+Planning only; no executable interface or JSON example changed. Added the
+proposed breaking extension and client-decision gates. Endpoint sections and
+examples still describe v1.0. Record ticket numbers and the approved revision
+when the v1.1 tickets are published.
 
 ### 2026-11-09 (decision revision check)
 

@@ -6,6 +6,13 @@ These files will feed the frontend mock mode using Mock Service Worker, or MSW,
 and backend contract tests. Those consumers are not implemented in this folder.
 A file marked `planned` describes agreed behaviour that still needs implementation.
 
+These executable examples currently describe v1.0. The
+[v1.1 interface proposal](../docs/api_contract.md#v11-interface-proposal) is
+pending interface review; it has no executable
+examples yet. Update endpoint sections, JSON scenarios, the demo world and
+replay expectations together in the contract ticket. Preserve old Approved
+records as historical manual decisions; do not rerun automation on stored data.
+
 Each endpoint file covers one HTTP method and path. Shared protocol failures live
 in [common.errors.json](common.errors.json), including the unmatched API route.
 Endpoint files list their own errors. Login and logout also keep CSRF examples

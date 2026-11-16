@@ -25,6 +25,11 @@ The company has exactly one Approver. That account is created at deployment, and
 
 [USER_STORIES.md](USER_STORIES.md) has the full requirements, with acceptance criteria for each one.
 
+The current implementation is the v1.0 baseline. The user stories now include
+the v1.1 target from the [requirement-change memo](Agents/docs/full_spec.md#v11-requirement-changes),
+including the recorded client clarification. Special leave and automatic approval are not
+implemented yet. Existing deployment commands still apply to the current code.
+
 ## Deployment
 
 There are two ways to deploy, and both give the same result: one server process at <http://localhost:8000> that serves the application and its API. There is no hosted cloud version, so every deployment runs on a machine you control. Docker needs only Docker. Local source needs no container, and it can also load a demo database.

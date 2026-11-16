@@ -2,7 +2,7 @@
 
 WorkSmartSE has about 40 staff. Today, someone who wants time off fills in a paper form or sends a WhatsApp message, the Approver replies, and the result goes into a spreadsheet. Nobody can see their real balance without asking, and two overlapping requests are only noticed if someone remembers.
 
-LeaveFlowSE replaces that with one web application. This document describes what it must do, from the point of view of the people using it. It covers all six sections of the G03 Full Specification and all four of the client's follow-up clarifications. [The coverage table](#requirements-coverage) at the end maps every requirement to its stories.
+LeaveFlowSE replaces that with one web application. These stories describe the v1.1 target, covering the G03 Full Specification, its four follow-up clarifications and the [Requirement Change Memo v1](Agents/docs/full_spec.md#v11-requirement-changes). They are requirements, not a completion report. [The coverage table](#requirements-coverage) maps sources to stories. Existing ticket numbers refer to v1.0 history; v1.1 tickets have not been published yet.
 
 ## How to read this document
 
@@ -20,16 +20,19 @@ Alice, Kevin and their colleagues Brian Wong and Chloe Lee are also the accounts
 
 Criteria marked **[Proposed]** rest on a team interpretation the client has not confirmed yet. [Open interpretations](#open-interpretations) lists them.
 
+The [client answers](Agents/docs/full_spec.md#v11-client-clarification) govern the new flows. Team convention: use 28 February for leap-day birthdays in non-leap years. Cross-year leave remains outside scope.
+
 ### What each status means
 
-Every application is in one of four states. This table is the shared meaning behind the stories that follow.
+The target has five states. Balance reservations below apply to Annual and Sick only; Special never consumes either quota. Its active dates still prevent personal overlaps, using the documented active-state interpretation.
 
 | Status | Meaning | Holds days from the balance | Blocks overlapping dates | Applicant can edit | Applicant can cancel |
 | --- | --- | --- | --- | --- | --- |
 | Pending | Waiting for the Approver | Yes | Yes | Yes | Yes |
 | Approved | Accepted by the Approver | Yes | Yes | No | Only until the day before it starts |
+| Auto-approved | Accepted automatically under the memo | Yes for Annual; no quota for Special | Yes | No | Until the day before it starts |
 | Rejected | Refused by the Approver | No | No | No | No |
-| Cancelled | Withdrawn by the applicant | No | No | No | No |
+| Cancelled | Cancelled by an authorized person | No | No | No | No |
 
 ## Stories at a glance
 
@@ -42,6 +45,7 @@ Every application is in one of four states. This table is the shared meaning beh
 | [5. Changing your mind](#5-changing-your-mind) | US-16 Edit a pending application, US-17 Cancel a pending application, US-18 Cancel approved future leave |
 | [6. Making the decision](#6-making-the-decision) | US-19 Review the queue, US-20 Approve or reject, US-21 Decide my own leave |
 | [7. Looking up a date](#7-looking-up-a-date) | US-22 Leave records for a date |
+| [8. Requirement changes](#8-requirement-changes) | US-23 Short annual auto-approval, US-24 Special leave, US-25 Approver cancellation |
 
 ---
 
@@ -171,7 +175,7 @@ Her remaining annual balance is 12 - 3 - 2 = **7 days**.
 1. Given 4 applications are Pending across all staff, including Kevin's own, when Kevin opens his dashboard, then it shows 4 waiting.
 2. Given the number shown is 4, when Kevin opens his approval queue, then the queue has the same 4 applications.
 3. Given Kevin approves or rejects one, or a Pending application is cancelled, when he next views the dashboard, then the number has gone down by one.
-4. Given someone submits an application, when Kevin next views the dashboard, then the number has gone up by one.
+4. Given someone submits an application that becomes Pending, when Kevin next views the dashboard, then the number has gone up by one. Auto-approved submissions leave the number unchanged.
 5. Given Alice is a Staff user, then her dashboard shows no such number.
 
 ---
@@ -196,7 +200,7 @@ Annual leave must start at least one day after the day of application.
 | 2 Nov | 2 Nov (today) | Refused |
 | 2 Nov | 30 Oct (past) | Refused |
 
-1. Given Alice chooses Annual leave with valid dates, when she submits, then the application is saved as Pending.
+1. Given Alice chooses Annual leave with valid dates, when she submits, then it is Auto-approved if US-23's conditions hold, otherwise Pending. Invalid applications remain refused.
 2. Given each row of the table above, when Alice submits that start date, then the result is as shown.
 3. Given Alice leaves the type, start date or end date empty, when she submits, then the application is refused and the missing field is identified.
 
@@ -273,7 +277,8 @@ Suppose Alice already has an application from 10 to 12 Nov.
 
 1. Given each row of the table above, when Alice submits, then the result is as shown.
 2. Given the existing application is Annual and the new one is Sick, or the other way round, then the overlap rule still applies.
-3. Given Brian has leave on the same dates, then Alice's application is not affected. The rule covers only the applicant's own leave.
+3. Given Brian has leave on the same dates, then that alone does not violate Alice's personal-overlap rule. Other employees' approved leave can instead affect automatic approval under US-23 and US-24.
+4. Given either application is Special, the personal-overlap check still applies. Auto-approved records also block the applicant's own overlapping dates under the documented active-state interpretation.
 
 ### US-14: Stay within my balance
 
@@ -281,7 +286,7 @@ Suppose Alice already has an application from 10 to 12 Nov.
 
 *Source: Full Spec §2, §4, rule (c). Tickets: #10, #11, #27.*
 
-Each leave type has its own balance for the calendar year: 12 annual days and 14 sick days, minus the days held by Pending and Approved applications of that type.
+Annual and Sick have separate yearly balances: 12 and 14 days respectively, minus active reservations of that type. Auto-approved Annual leave holds days just as Pending and Approved Annual leave do. Special has no charge against either balance. Insufficient balance is refused before saving, as confirmed by the client.
 
 | Type | Days left | Days requested | Result |
 | --- | --- | --- | --- |
@@ -305,6 +310,9 @@ Each leave type has its own balance for the calendar year: 12 annual days and 14
 3. Given that submission, when she views her history, then the new application is listed as Pending.
 4. Given that submission, when Kevin views his queue, then the application is there and his waiting number has gone up by one.
 5. Given the connection fails while she is submitting, then the system does not submit it again by itself, and it checks whether the application was saved before offering another attempt.
+6. Given submission returns Auto-approved, then the confirmation and history show that distinct status, Annual balance includes its days, and neither the Pending queue nor waiting count increases.
+7. Given the successful submission is Special, then neither Annual balance nor Sick quota usage changes, whichever approval flow applies.
+8. Given the response is lost after automatic approval, then status recovery can find the saved record and does not offer an unverified duplicate submission.
 
 ---
 
@@ -319,15 +327,18 @@ Plans change. Until Kevin decides, Alice can still fix or withdraw her applicati
 *Source: Full Spec §4, "After an application is submitted" (b). Tickets: #13, #25, #28.*
 
 1. Given Alice has a Pending application, when she opens it for editing, then the form shows its current type, dates and reason.
-2. Given she changes it, when she saves valid details, then it stays Pending and shows the new details everywhere, including Kevin's queue.
+2. Given she changes it, when she saves valid details, then it shows the new details everywhere. The complete edit is validated and automatic approval is checked again; it becomes Auto-approved if eligible, otherwise remains Pending.
 3. Given the rules in US-09 to US-14, when she saves an edit that breaks any of them, then the edit is refused with the same error as a new application, and the stored application does not change.
 4. Given her application covers 10 to 12 Nov, when she changes it to 11 to 13 Nov, then its old dates do not count as an overlap against itself.
 5. Given she has 1 annual day left and a 3-day Pending annual application, when she extends it to 4 days, then it is accepted, because her own 3 held days are released while the edit is checked. Her balance becomes 0.
 6. Given she shortens a 3-day application to 1 day, then her balance goes up by 2.
 7. Given she changes an application from Annual to Sick, then the days return to the annual balance and are held from the sick balance.
 8. Given Kevin decided the application while she was editing, when she saves, then the edit is refused and she is told it has changed.
-9. Given an application is Approved, Rejected or Cancelled, then she cannot edit it.
+9. Given an application is Approved, Auto-approved, Rejected or Cancelled, then she cannot edit it.
 10. Given the application belongs to someone else, then nobody can edit it, including Kevin.
+11. Given a Pending edit changes Annual or Sick to Special, then the old reservation is released and Special requires a reason without holding quota. Changing Special to Annual or Sick rechecks and reserves that type's available balance. The saved edit uses the same automatic decision rules as creation.
+
+12. Given an eligible Pending edit becomes Auto-approved, then it leaves the approval queue, the Pending count decreases once, and history and action controls show the new state. A lost save response is recovered without requiring the record to remain Pending.
 
 ### US-17: Cancel a pending application
 
@@ -359,6 +370,7 @@ Plans change. Until Kevin decides, Alice can still fix or withdraw her applicati
 3. Given she has already cancelled, when she tries again, then it is refused and her balance does not go up a second time.
 4. Given Kevin views the leave records for those dates afterwards, then the application shows as Cancelled.
 5. Given leave is Rejected or already Cancelled, then it cannot be cancelled.
+6. Given Alice's Annual leave is Auto-approved, then the same future-date boundaries apply and cancellation releases its Annual reservation once. The same cancellation boundaries apply to Special, without changing either quota.
 
 ---
 
@@ -374,7 +386,7 @@ Kevin's queue replaces the messages he used to chase. It shows everything waitin
 
 1. Given applications are Pending for 24 Oct, 5 Nov, 10 Nov and 16 Nov, when Kevin opens the queue, then they appear in that order, whichever was submitted first.
 2. Given an application is in the queue, then Kevin sees the applicant's name, staff ID and department, plus the type, dates, number of days and reason.
-3. Given applications are Approved, Rejected or Cancelled, then they do not appear in the queue.
+3. Given applications are Approved, Auto-approved, Rejected or Cancelled, then they do not appear in the queue. Pending Special applications do appear.
 4. Given the queue is empty, then it says nothing is waiting.
 5. Given Alice is a Staff user, then she cannot open the queue or see its data.
 
@@ -401,6 +413,7 @@ Comments are optional up to 4 days and required above that, for approvals and re
 6. Given the application is backdated sick leave, when Kevin decides it after the 7-day limit has passed, then the decision is still accepted, because the date rules apply at submission and editing only.
 7. Given Kevin is typing a comment on one application and decides another, then the comment he is typing is not lost.
 8. Given the applicant edited the application after Kevin opened the queue, when he decides on the old details, then the decision is refused, nothing changes, and the queue shows the latest details so he can decide again.
+9. Given a Pending Special application, then Kevin can approve or reject it using the same comment threshold, and neither decision changes Annual or Sick usage. A backdated Special application does not expire while awaiting a decision.
 
 ### US-21: Decide my own leave
 
@@ -411,7 +424,8 @@ Comments are optional up to 4 days and required above that, for approvals and re
 1. Given Kevin submits an application, then all the rules in US-09 to US-14 apply to him as to anyone else.
 2. Given his application is Pending, when he opens the queue, then it appears in start-date order and is marked as his own.
 3. Given it is in the queue, when he approves or rejects it, then the same comment rule and balance effects apply as in US-20.
-4. Given his application is Pending or is Approved and has not started, then he can edit or cancel it under the same rules as in US-16 to US-18.
+4. Given his application is Pending, Approved or Auto-approved, then the same distinct edit and cancellation rules in US-16 to US-18 apply to him. Only Pending records can be edited.
+5. Given Kevin submits Annual or Special leave, then the same automatic rules apply to his application as to other employees.
 
 ---
 
@@ -448,12 +462,63 @@ Suppose the system holds these applications:
 6. Given Kevin chooses a past date, a future date or a date in another year, then the search works the same way.
 7. Given Kevin opens the page, then it shows today's records and how many people are away on each day of this week, and he can move to any other date.
 8. Given Alice is a Staff user, then she cannot open this page or see other people's records.
+9. Given a matching record is Special or Auto-approved, then it is returned and displayed with its distinct type/status. Under the documented active-state interpretation, Auto-approved people count as away once per employee, including when records of different types exist.
+10. Given Kevin selects an eligible auto-approved record, then he can reach the cancellation action in US-25 from the records page.
+
+---
+
+## 8. Requirement changes
+
+### US-23: Automatically approve short annual leave
+
+**As a** staff member, **I want** eligible short Annual leave to be approved at submission, **so that** I do not wait for a manual decision.
+
+*Source: Requirement Change Memo v1, Issue 1.*
+
+1. Given an otherwise valid Annual application of 1 or 2 days, sufficient balance and no more than 1 other employee with overlapping approved leave on each requested day, when submitted, then it is saved as Auto-approved, visibly distinct from Approved.
+2. Given a valid 3-day application, or an overlap count above the limit, then it is Pending rather than refused for failing the automatic test.
+3. Given Sick leave of any length, then it is never automatically approved.
+4. Given existing other leave is Pending, Rejected or Cancelled, then it does not contribute to the approved-overlap test. Count distinct other employees per day, including the Approver and all leave types. Include Auto-approved records under the documented active-state interpretation.
+5. Given applications arrive concurrently, then eligibility is checked against consistent committed state with persistence in one transaction, so racing requests cannot both use the same remaining automatic-approval capacity.
+6. Given an application is invalid under the existing date, personal-overlap or balance rules, then it is refused before routing.
+7. Given an old manually Approved record, then upgrading does not retrospectively change it to Auto-approved.
+
+### US-24: Apply for Special leave
+
+**As a** staff member or the Approver, **I want** to request Special leave with a reason, **so that** eligible special occasions can be recorded without consuming Annual or Sick quota.
+
+*Source: Requirement Change Memo v1, Issue 2.*
+
+1. Given a Special application, then a nonblank reason is always required, including for 1 day. Missing or whitespace-only reasons are refused without saving.
+2. Given a backdated Special period ends exactly 7 calendar days before submission, then it is within the date limit; an end 8 days before is refused. The limit concerns the end, not the start. Other existing rules still apply.
+3. Given Special is submitted, edited, approved, rejected or cancelled, then it never consumes or restores Annual or Sick quota. A zero remaining quota does not by itself prevent Special leave.
+4. Given a valid 1-day request within the birthday window, submitted at least 1 day ahead with at most 1 other employee's approved overlapping leave, then it is Auto-approved. Check distinct other employees per requested day and use the inclusive birthday window.
+5. Given a valid request is longer than 1 day, outside the birthday window, submitted without a day's notice, or above the overlap limit, then it is Pending for manual approval. This includes valid retroactive applications.
+6. Given the birthday-window boundaries, then tests cover the birthday, 7 and 8 days on either side, 29 February using 28 February in non-leap years. Cross-year leave is outside scope.
+7. Given Special is requested for marriage or another occasion, then the same automatic conditions apply regardless of the reason text.
+8. Given Special appears in confirmation, profile-related figures, history, the approval queue or date records, then its type/status are accepted consistently, and no fictional Special quota or Annual/Sick deduction is displayed.
+
+### US-25: Cancel auto-approved leave as the Approver
+
+**As** the Approver, **I want** to cancel an auto-approved application before it starts, **so that** I can handle a request that needs to be withdrawn after automatic approval.
+
+*Source: Requirement Change Memo v1, Issue 1 and client answer 6.*
+
+1. Given another employee's auto-approved Annual application starts tomorrow or later, then Kevin can find it in date records, confirm cancellation and change it to Cancelled.
+2. Given it starts today or earlier, then cancellation is refused and nothing changes.
+3. Given another employee's Pending or manually Approved application, then this new permission does not allow Kevin to cancel it.
+4. Given an ordinary Staff user attempts to cancel someone else's application directly, then the backend refuses it, regardless of visible controls.
+5. Given a successful cancellation, then the applicant's Annual balance releases those days once and refreshed records/history reflect Cancelled. Repeated or racing cancellations cannot release twice.
+6. Given the record is auto-approved Special, then the same permission and boundaries apply to auto-approved Special, without changing either quota.
+7. Given cancellation has an uncertain network result, then the latest record is checked before offering another write. A stale action is refused safely.
 
 ---
 
 ## Open interpretations
 
 The Full Specification leaves these points open. The team has chosen a working answer so the product behaves consistently, but they are not client decisions. Each one stays open until the client confirms it, and this document changes if the client decides otherwise.
+
+The new client answers are recorded in [Full Spec](Agents/docs/full_spec.md#v11-client-clarification). They do not explicitly resolve P1-P4; preserve those existing working interpretations.
 
 | ID | Question | Current team interpretation | Stories |
 | --- | --- | --- | --- |
@@ -509,3 +574,10 @@ Every requirement in the G03 Full Specification and follow-up clarifications map
 | Follow-up 4(b) | Initial password method left to the team | US-03 |
 | Follow-up 4(c) | The Approver can edit all account details | US-04 |
 | Follow-up 4(d) | All account fields are mandatory | US-03, US-04 |
+| Change Memo Issue 1 | Short Annual auto-approval and fallback; Sick never auto-approved | US-09, US-23 |
+| Change Memo Issue 1 | Distinct Auto-approved state, correct reservation and visibility | US-14, US-15, US-19, US-22, US-23 |
+| Change Memo Issue 1 | Applicant cancellation of auto-approved future leave | US-18 |
+| Change Memo Issue 1 | Approver cancellation before auto-approved leave starts | US-25 |
+| Change Memo Issue 2 | Special type, no Annual/Sick charge, required reason and end-date backdating | US-16, US-20, US-24 |
+| Change Memo Issue 2 | One-day birthday-window automatic approval and manual fallback | US-24 |
+| Client reply 1-6 | Daily counts, rejected over-quota requests, edit automation, birthday convention, occasion-independent Special and common cancellation rules | US-14, US-16, US-18, US-23, US-24, US-25 |

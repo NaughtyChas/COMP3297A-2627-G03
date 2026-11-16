@@ -18,15 +18,19 @@ ticket or PR, so every agent converges on the same answer.
 
 | Question | Read |
 | --- | --- |
-| What must the product do? | [Full Spec](docs/full_spec.md). Later client clarifications win. |
+| What must the product do? | [Full Spec](docs/full_spec.md), including the v1.1 changes and client clarification. Later explicit client clarifications win. |
 | What are the course deliverables? | [Project spec](docs/project_spec.md) |
-| What does each API request and response look like? | [API contract](docs/api_contract.md) and its examples in [`contract/`](contract/README.md) |
+| What does each API request and response look like? | [API contract](docs/api_contract.md) and its examples in [`contract/`](contract/README.md). Check the release status before using a proposed v1.1 interface. |
 | How is the code organised, and how do I check it? | [Development guide](../docs/development.md) |
 | What does my ticket cover? | `gh issue view N`, including its parent and Blocked by links |
 
 When sources conflict, the Full Spec wins on product behaviour and the API
 contract wins on request and response shapes. Report any conflict you find
 rather than choosing silently.
+
+The official PDFs are retained in [`docs/sources/`](docs/sources/README.md).
+The v1.1 stories describe the target release, not completed implementation.
+Use the recorded client answers and labelled team conventions. The current executable examples still describe v1.0.
 
 ## Code of conduct
 
@@ -70,6 +74,6 @@ rather than choosing silently.
 
 ## Files under `Agents/`
 
-Shared, committed files: this guide, `docs/` (the four specs and references),
+Shared, committed files: this guide, the approved references and source PDFs in `docs/`,
 `contract/` and `playbooks/`. Anything else you create under `Agents/` stays
 local and is ignored by Git, so it is a safe place for personal notes.

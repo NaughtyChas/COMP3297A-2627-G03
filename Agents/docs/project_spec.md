@@ -14,7 +14,7 @@ This is a compact reference to the **course-level project requirements**: what m
 - **Client clarifications** are recorded under [Follow-up Specs in `full_spec.md`](./full_spec.md#follow-up-specs). Read them alongside the original G03 specification; explicit later clarifications take precedence for the points they address.
 - This file covers the **course deliverables, assessment, repository, deployment and academic requirements**.
 
-The original course PDF and official course updates take precedence over this summary if they differ. This file does not introduce extra product features or prescribe a particular architecture, technology stack, AI workflow, or task breakdown.
+The [original course PDF](sources/01-project-specification.pdf) and official course updates take precedence over this summary if they differ. The [Requirement Change Memo v1](full_spec.md#v11-requirement-changes) supplies the two v1.1 product changes. This file does not introduce extra product features or prescribe a particular architecture, technology stack, AI workflow, or task breakdown.
 
 ## Project setting
 
@@ -58,6 +58,22 @@ Dates and times below are those published in the original course PDF; official s
 | **27 Nov 2026, 23:59** | Individual Contribution & AI-Usage Report | Each member submits their **own** report through Moodle (not a team submission).                                                                                                                                      |
 
 **Client Meeting #2 timeslots:** released **4 Nov 2026, 09:00**; select a slot by **9 Nov 2026, 23:59**.
+
+## Test report requirements
+
+The [official Test Report Guidelines](sources/03-project-test-plan-memo.pdf)
+require a concise account of testing actually performed, not a theoretical test
+plan. Submit one `test_report.md` or `test_report.pdf` in the repository root,
+no longer than the equivalent of two printed pages. Include:
+
+- A brief testing strategy describing the levels used.
+- One or two screenshots or pasted terminal outputs showing successful unit
+  test execution, with a test coverage summary.
+- A simple checklist of core user stories manually tested and verified.
+
+Exhaustive manual test-case tables are not required. Update the evidence for the
+final release; earlier results must retain their original commit and date and
+must not be presented as v1.1 validation. The current report is a v1.0 baseline.
 
 ## Assessment: 35 marks total
 

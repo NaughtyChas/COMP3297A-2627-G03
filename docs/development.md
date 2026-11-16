@@ -1,5 +1,12 @@
 # Developing LeaveFlowSE
 
+For v1.1 work, read the [requirement changes and client clarification](../Agents/docs/full_spec.md#v11-requirement-changes)
+and [interface proposal](../Agents/docs/api_contract.md#v11-interface-proposal)
+first. Existing examples and executable fixtures describe v1.0 until the
+corresponding ticket updates them. Coordinate shared rule, enum and serializer
+edits between owners. Frontend tickets include real backend integration.
+The memo requires no framework, database or dependency migration.
+
 The foundation uses React/JavaScript, Vite, HeroUI v3, Tailwind CSS v4,
 React Router, TanStack Query, Django 5.2, Django REST Framework and SQLite.
 Use Node 24.6 or later in the 24.x line, npm 11, Python 3.13 and uv. Exact

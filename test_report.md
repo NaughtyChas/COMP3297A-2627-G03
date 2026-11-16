@@ -1,5 +1,10 @@
 # LeaveFlowSE test report
 
+This is historical v1.0 evidence. No v1.1 implementation or acceptance run is
+reported here yet. Replace it with final-release evidence following the
+[report requirements](Agents/docs/project_spec.md#test-report-requirements)
+before Deliverable #3 submission.
+
 COMP3297A group G03, for WorkSmartSE. All results below come from commit `d747bad2`, run on 9 November 2026 on Windows 11 with Python 3.13 and Node 24.6.
 
 ## Testing strategy
