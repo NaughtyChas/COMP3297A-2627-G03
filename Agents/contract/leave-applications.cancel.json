@@ -264,6 +264,229 @@
           "Cache-Control": "no-store"
         }
       }
+    },
+    "auto_approved_cancelled_by_owner": {
+      "status": "planned",
+      "tickets": [
+        "#72"
+      ],
+      "note": "Owner cancels future Auto-approved leave like Approved leave; the annual day is released.",
+      "as": "alice",
+      "setup": {
+        "extra_leave": [
+          203
+        ]
+      },
+      "params": {
+        "id": 203
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 203,
+            "applicant": 2,
+            "type": "ANNUAL",
+            "start_date": "2026-11-05",
+            "end_date": "2026-11-05",
+            "days": 1,
+            "reason": "",
+            "status": "CANCELLED",
+            "approval_comment": "",
+            "created_at": "2026-10-31T09:00:00+08:00",
+            "updated_at": "2026-11-02T10:00:00+08:00",
+            "can_edit": false,
+            "can_cancel": false
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "approver_cancels_auto_approved": {
+      "status": "planned",
+      "tickets": [
+        "#72"
+      ],
+      "note": "The Approver may cancel another person's Auto-approved leave before it starts.",
+      "as": "kevin",
+      "setup": {
+        "extra_leave": [
+          201
+        ]
+      },
+      "params": {
+        "id": 201
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 201,
+            "applicant": 3,
+            "type": "ANNUAL",
+            "start_date": "2026-11-09",
+            "end_date": "2026-11-09",
+            "days": 1,
+            "reason": "",
+            "status": "CANCELLED",
+            "approval_comment": "",
+            "created_at": "2026-10-28T09:00:00+08:00",
+            "updated_at": "2026-11-02T10:00:00+08:00",
+            "can_edit": false,
+            "can_cancel": false
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "approver_cannot_cancel_manual_approval": {
+      "status": "planned",
+      "tickets": [
+        "#72"
+      ],
+      "note": "Another person's manually Approved leave stays owner-only.",
+      "as": "kevin",
+      "params": {
+        "id": 102
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "permission_denied",
+            "message": "You do not have permission to perform this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "approver_auto_approved_started": {
+      "status": "planned",
+      "tickets": [
+        "#72"
+      ],
+      "note": "Auto-approved leave that has started cannot be cancelled by anyone.",
+      "as": "kevin",
+      "setup": {
+        "extra_leave": [
+          204
+        ]
+      },
+      "params": {
+        "id": 204
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "state_conflict",
+            "message": "The application no longer permits this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "approver_record_already_final": {
+      "status": "planned",
+      "tickets": [
+        "#72"
+      ],
+      "note": "Rejected or Cancelled records report the state, not a permission problem, so a lost race reads correctly.",
+      "as": "kevin",
+      "params": {
+        "id": 105
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "state_conflict",
+            "message": "The application no longer permits this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "staff_cannot_cancel_others_auto_approved": {
+      "status": "planned",
+      "tickets": [
+        "#72"
+      ],
+      "note": "Only the owner and the Approver may cancel Auto-approved leave.",
+      "as": "alice",
+      "setup": {
+        "extra_leave": [
+          201
+        ]
+      },
+      "params": {
+        "id": 201
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "permission_denied",
+            "message": "You do not have permission to perform this action.",
+            "fields": {}
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
+    },
+    "special_pending_cancelled": {
+      "status": "planned",
+      "tickets": [
+        "#72"
+      ],
+      "note": "Special leave follows the same cancellation rules; no quota changes.",
+      "as": "alice",
+      "setup": {
+        "extra_leave": [
+          205
+        ]
+      },
+      "params": {
+        "id": 205
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "id": 205,
+            "applicant": 2,
+            "type": "SPECIAL",
+            "start_date": "2026-11-09",
+            "end_date": "2026-11-09",
+            "days": 1,
+            "reason": "Wedding.",
+            "status": "CANCELLED",
+            "approval_comment": "",
+            "created_at": "2026-11-01T09:00:00+08:00",
+            "updated_at": "2026-11-02T10:00:00+08:00",
+            "can_edit": false,
+            "can_cancel": false
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
     }
   }
 }

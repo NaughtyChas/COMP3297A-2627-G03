@@ -5,13 +5,14 @@ This folder contains JSON examples of API requests and responses. Read
 These files will feed the frontend mock mode using Mock Service Worker, or MSW,
 and backend contract tests. Those consumers are not implemented in this folder.
 A file marked `planned` describes agreed behaviour that still needs implementation.
+A single scenario can also be marked planned; see
+[Planned v1.1 scenarios](#planned-v11-scenarios).
 
-These executable examples currently describe v1.0. The
-[v1.1 interface proposal](../docs/api_contract.md#v11-interface-proposal) is
-pending interface review; it has no executable
-examples yet. Update endpoint sections, JSON scenarios, the demo world and
-replay expectations together in the contract ticket. Preserve old Approved
-records as historical manual decisions; do not rerun automation on stored data.
+Unmarked scenarios describe the implemented v1.0 behaviour and are replayed by
+the backend tests. The [v1.1 revision](../docs/api_contract.md#v11-revision-provisional)
+adds planned scenarios. It is provisional: the backend tickets may adjust them.
+Preserve old Approved records as historical manual decisions; do not rerun
+automation on stored data.
 
 Each endpoint file covers one HTTP method and path. Shared protocol failures live
 in [common.errors.json](common.errors.json), including the unmatched API route.
@@ -62,10 +63,13 @@ Scenarios use the following optional fields when needed.
 | `request_headers` | These values change request headers. The login and logout CSRF examples use `null` to remove `X-CSRFToken`. |
 | `setup` | This describes a fixture or fault that a test or mock must arrange before the request. |
 | `cookie_effects` | This describes cookie changes and session invalidation to check after the response. |
-| `note` | This explains a shared error's scope or trigger. It is not an HTTP field. |
+| `note` | This explains a shared error's scope or trigger, or why a planned scenario has its outcome. It is not an HTTP field. |
+| `status` | `"planned"` marks a scenario that is not implemented yet. Backend replay skips it and the mock never picks it by default; choose it as an override. Absent means it follows the file's status. |
+| `tickets` | The tickets that implement a planned scenario. |
 
-The remaining setup cases are `inactive_account`, `created_account` and
-`prior_login_attempts_from_same_ip`. The remaining `fault` values are
+The remaining setup cases are `inactive_account`, `created_account`,
+`prior_login_attempts_from_same_ip` and `extra_leave` (a list of
+[supplementary record](#supplementary-v11-records) IDs to add to the baseline). The remaining `fault` values are
 `account_table_probe_fails` and `account_save_integrity_race`. A normal request
 does not cause these faults unless the consumer explicitly arranges them.
 
@@ -169,13 +173,13 @@ The date-query examples return all matching statuses, not just Approved.
 
 | Scenario | Expected accounting/state after success |
 | --- | --- |
-| Create Alice annual 114 for Nov 6-7 | 2026 annual balance 5; queue length 5 |
+| Create Alice annual 114 for Nov 4-6 | 2026 annual balance 4; queue length 5 |
 | Create Alice future Sick 114 for Nov 25-26 | Sick balance 6; sick days taken still 2 |
 | Create Alice 2027 annual 114 for Jan 10-19 | 2027 annual balance 0; 2026 balance stays 7 |
 | Create Chloe Sick 114 ending exactly seven days ago | Sick balance 9; sick days taken stays 0; queue length 5 |
 | Create Chloe annual 114 starting tomorrow | Annual balance 9; queue length 5 |
 | Create Alice annual 114 for Nov 23-26 without a reason | Annual balance 3; queue length 5 |
-| Create Alice annual 114 while supplying protected fields | Same result as Nov 6-7 creation; applicant stays 2 and status stays PENDING |
+| Create Alice annual 114 while supplying protected fields | Same result as Nov 4-6 creation; applicant stays 2 and status stays PENDING |
 | Extend Alice 101 from 3 to 4 days | 2026 annual balance 6; queue length 4 |
 | Submit an empty edit for Alice 101 | Annual balance stays 7; queue length stays 4; date rules still pass |
 | Change Alice 101 from Annual to Sick | Annual balance 10; Sick balance 5 |
@@ -192,9 +196,67 @@ Every rejected/stale write leaves the world unchanged. In particular, a second
 cancel/rejection cannot release any reservation twice. Failed examples refer
 to baseline final-state records rather than secretly applying earlier scenarios.
 
+## Planned v1.1 scenarios
+
+These scenarios carry `"status": "planned"` and the tickets that implement them.
+They follow the [v1.1 revision](../docs/api_contract.md#v11-revision-provisional),
+which is provisional: a backend ticket may change a planned scenario in its own
+PR when the real logic needs it, following the contract's rules for planned
+changes. When the backend matches a scenario, that
+ticket deletes the scenario's `status` and `tickets`, and adds the
+`extra_leave` fixture to `leave/demo.py` and the replay test when first needed.
+
+Two v1.0 create examples (`created` and `applicant_and_status_ignored`) now use
+Nov 4-6 instead of Nov 6-7. Three days are never automatic, so they stay
+Pending in both versions; Nov 6-7 is now the planned `annual_auto_approved`.
+
+### Supplementary v1.1 records
+
+The baseline stays as above. A scenario adds these records only when its
+`setup.extra_leave` lists them. Each was valid, and decided by the v1.1 rules,
+when created, given the records that existed at that time. IDs start at 201 so
+they never collide with records a scenario creates. A scenario starts from
+records 101 to 113 plus only the records its `setup.extra_leave` lists. The next
+generated ID is one greater than the highest inserted ID: 114 without
+supplementary records, 202 after `[201]` and 203 after `[202]`.
+
+| ID | Applicant | Type | Start | End | Days | Status | Reason | Approval comment | Created | Updated |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 201 | 3 | ANNUAL | 2026-11-09 | 2026-11-09 | 1 | AUTO_APPROVED | "" | "" | 2026-10-28 | 2026-10-28 |
+| 202 | 3 | ANNUAL | 2026-11-11 | 2026-11-11 | 1 | AUTO_APPROVED | "" | "" | 2026-10-28 | 2026-10-28 |
+| 203 | 2 | ANNUAL | 2026-11-05 | 2026-11-05 | 1 | AUTO_APPROVED | "" | "" | 2026-10-31 | 2026-10-31 |
+| 204 | 4 | ANNUAL | 2026-10-30 | 2026-10-30 | 1 | AUTO_APPROVED | "" | "" | 2026-10-20 | 2026-10-20 |
+| 205 | 2 | SPECIAL | 2026-11-09 | 2026-11-09 | 1 | PENDING | Wedding. | "" | 2026-11-01 | 2026-11-01 |
+
+Timestamps are 09:00 Hong Kong time. With a record added, the affected figures
+become: Alice annual balance 6 (203); Brian 4 (201), 3 (201 and 202); Chloe 9
+(204); queue length 5 (205). Special leave (205) changes no balance.
+
+### Planned mutation checks
+
+| Scenario | Setup | Expected accounting/state after success |
+| --- | --- | --- |
+| Alice annual Nov 6-7 (`annual_auto_approved`) | none | Auto-approved; annual balance 5; queue stays 4 |
+| Kevin annual Nov 9-10 (`annual_auto_one_colleague_each_day`), new ID 202 | 201 | Auto-approved; one other person per day; Kevin balance 9; queue stays 4 |
+| Kevin annual Nov 11 (`annual_manual_two_colleagues_same_day`), new ID 203 | 202 | Pending (111 and 202 on the same day); Kevin balance 10; queue 5 |
+| Alice Special 2027-03-10 (`special_birthday_auto_approved`) | none | Auto-approved; no balance changes; queue stays 4 |
+| Alice Special Nov 9 (`special_outside_birthday_window`) | none | Pending; no balance changes; queue 5 |
+| Alice Special 2027-03-13 to 14 (`special_two_days`) | none | Pending; no balance changes; queue 5 |
+| Chloe Special Oct 26 (`special_backdated_within_seven_days`) | none | Pending though in the birthday window (not submitted in advance); queue 5 |
+| Shorten Alice 101 to Nov 10-11 (`pending_edit_auto_approved`) | none | Auto-approved; annual balance 8; queue 3 |
+| Change Alice 101 to Special (`pending_edit_to_special`) | none | Pending; annual balance 10; queue stays 4 |
+| Alice cancels 203 (`auto_approved_cancelled_by_owner`) | 203 | Annual balance 6 to 7 |
+| Kevin cancels Brian's 201 (`approver_cancels_auto_approved`) | 201 | Brian balance 4 to 5 |
+| Alice cancels Special 205 (`special_pending_cancelled`) | 205 | No balance changes; queue 5 to 4 |
+| Kevin approves Special 205 (`special_approved`) | 205 | No balance changes; queue 5 to 4 |
+
+Rejected planned writes (`special_reason_required`, `special_end_eight_days_ago`,
+`auto_approved_not_editable`, the cancel 403/409 cases and
+`auto_approved_not_pending`) leave the world unchanged.
+
 ## Files
 
-There are 18 endpoint files and one shared error file, with 166 scenarios in total.
+There are 18 endpoint files and one shared error file, with 196 scenarios in total, 28 of them planned.
 
 | File | Method and path | Status | Related tickets | Scenarios |
 | --- | --- | --- | --- | --- |
@@ -202,21 +264,21 @@ There are 18 endpoint files and one shared error file, with 166 scenarios in tot
 | [accounts.get.json](accounts.get.json) | GET /accounts/{id}/ | implemented | #8 | 5 |
 | [accounts.list.json](accounts.list.json) | GET /accounts/ | implemented | #8 | 3 |
 | [accounts.update.json](accounts.update.json) | PATCH /accounts/{id}/ | implemented | #8 | 13 |
-| [approvals.list.json](approvals.list.json) | GET /approvals/ | implemented | #15 | 3 |
+| [approvals.list.json](approvals.list.json) | GET /approvals/ | implemented | #15 | 4 (1 planned) |
 | [auth.login.json](auth.login.json) | POST /auth/login/ | implemented | #7 | 8 |
 | [auth.logout.json](auth.logout.json) | POST /auth/logout/ | implemented | #7 | 3 |
 | [auth.me.json](auth.me.json) | GET /auth/me/ | implemented | #7 | 3 |
 | [common.errors.json](common.errors.json) | * * | implemented | #2 / #7 | 7 |
 | [csrf.get.json](csrf.get.json) | GET /csrf/ | implemented | #2 | 1 |
-| [dashboard.get.json](dashboard.get.json) | GET /dashboard/ | implemented | #17 / #18 | 5 |
+| [dashboard.get.json](dashboard.get.json) | GET /dashboard/ | implemented | #17 / #18 | 7 (2 planned) |
 | [health.get.json](health.get.json) | GET /health/ | implemented | #2 | 2 |
-| [leave-applications.cancel.json](leave-applications.cancel.json) | POST /leave-applications/{id}/cancel/ | implemented | #13 / #14 | 11 |
-| [leave-applications.create.json](leave-applications.create.json) | POST /leave-applications/ | implemented | #10 / #11 | 23 |
-| [leave-applications.decision.json](leave-applications.decision.json) | POST /leave-applications/{id}/decision/ | implemented | #15 | 17 |
-| [leave-applications.get.json](leave-applications.get.json) | GET /leave-applications/{id}/ | implemented | #17 / #13 | 10 |
-| [leave-applications.list.json](leave-applications.list.json) | GET /leave-applications/ | implemented | #17 | 7 |
-| [leave-applications.update.json](leave-applications.update.json) | PATCH /leave-applications/{id}/ | implemented | #10 / #13 | 25 |
-| [staff-leave.list.json](staff-leave.list.json) | GET /staff-leave/ | implemented | #18 | 12 |
+| [leave-applications.cancel.json](leave-applications.cancel.json) | POST /leave-applications/{id}/cancel/ | implemented | #13 / #14 | 18 (7 planned) |
+| [leave-applications.create.json](leave-applications.create.json) | POST /leave-applications/ | implemented | #10 / #11 | 32 (9 planned) |
+| [leave-applications.decision.json](leave-applications.decision.json) | POST /leave-applications/{id}/decision/ | implemented | #15 | 19 (2 planned) |
+| [leave-applications.get.json](leave-applications.get.json) | GET /leave-applications/{id}/ | implemented | #17 / #13 | 11 (1 planned) |
+| [leave-applications.list.json](leave-applications.list.json) | GET /leave-applications/ | implemented | #17 | 8 (1 planned) |
+| [leave-applications.update.json](leave-applications.update.json) | PATCH /leave-applications/{id}/ | implemented | #10 / #13 | 29 (4 planned) |
+| [staff-leave.list.json](staff-leave.list.json) | GET /staff-leave/ | implemented | #18 | 13 (1 planned) |
 
 The shared contract defines validation, permissions, ordering and what the
 frontend must refresh after a successful write. Update the contract, these

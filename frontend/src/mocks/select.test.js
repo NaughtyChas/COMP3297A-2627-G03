@@ -75,6 +75,21 @@ describe('contract selection', () => {
     expect(select('/leave-applications/', 'daniel').response.status).toBe(501)
   })
 
+  it('never defaults to planned scenarios and can explicitly replay each of them', () => {
+    let planned = 0
+    for (const endpoint of catalogue.endpoints) {
+      for (const [name, scenario] of Object.entries(endpoint.scenarios)) {
+        if (scenario.status !== 'planned') continue
+        planned += 1
+        const path = endpoint.path.replace(/\{(\w+)\}/g, (_, key) => scenario.params?.[key] ?? '1')
+        const query = scenario.query ? `?${new URLSearchParams(scenario.query)}` : ''
+        expect(select(path + query, scenario.as, endpoint.method).name).not.toBe(name)
+        expect(select(path, scenario.as, endpoint.method, { [endpoint.key]: name }).response).toEqual(scenario.response)
+      }
+    }
+    expect(planned).toBeGreaterThan(0)
+  })
+
   it('returns the endpoint 404 for an ID without a matching success', () => {
     expect(select('/leave-applications/999/').name).toBe('missing_record')
     expect(select('/accounts/3/', 'kevin').name).toBe('missing_record')

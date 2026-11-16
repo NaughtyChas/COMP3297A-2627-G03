@@ -147,6 +147,137 @@
           "Cache-Control": "no-store"
         }
       }
+    },
+    "pending_queue_with_special": {
+      "status": "planned",
+      "tickets": [
+        "#73"
+      ],
+      "note": "Special leave waiting for a decision joins the queue in start-date order. Auto-approved leave never appears.",
+      "as": "kevin",
+      "setup": {
+        "extra_leave": [
+          201,
+          205
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "items": [
+              {
+                "id": 106,
+                "applicant": 2,
+                "type": "SICK",
+                "start_date": "2026-10-24",
+                "end_date": "2026-10-26",
+                "days": 3,
+                "reason": "",
+                "status": "PENDING",
+                "approval_comment": "",
+                "created_at": "2026-11-02T09:00:00+08:00",
+                "updated_at": "2026-11-02T09:00:00+08:00",
+                "can_edit": false,
+                "can_cancel": false,
+                "applicant_summary": {
+                  "id": 2,
+                  "name": "Alice Chan",
+                  "staff_id": "S101",
+                  "department": "Engineering"
+                }
+              },
+              {
+                "id": 110,
+                "applicant": 1,
+                "type": "ANNUAL",
+                "start_date": "2026-11-05",
+                "end_date": "2026-11-05",
+                "days": 1,
+                "reason": "",
+                "status": "PENDING",
+                "approval_comment": "",
+                "created_at": "2026-11-01T09:00:00+08:00",
+                "updated_at": "2026-11-01T09:00:00+08:00",
+                "can_edit": true,
+                "can_cancel": true,
+                "applicant_summary": {
+                  "id": 1,
+                  "name": "Kevin Lau",
+                  "staff_id": "A001",
+                  "department": "Management"
+                }
+              },
+              {
+                "id": 205,
+                "applicant": 2,
+                "type": "SPECIAL",
+                "start_date": "2026-11-09",
+                "end_date": "2026-11-09",
+                "days": 1,
+                "reason": "Wedding.",
+                "status": "PENDING",
+                "approval_comment": "",
+                "created_at": "2026-11-01T09:00:00+08:00",
+                "updated_at": "2026-11-01T09:00:00+08:00",
+                "can_edit": false,
+                "can_cancel": false,
+                "applicant_summary": {
+                  "id": 2,
+                  "name": "Alice Chan",
+                  "staff_id": "S101",
+                  "department": "Engineering"
+                }
+              },
+              {
+                "id": 101,
+                "applicant": 2,
+                "type": "ANNUAL",
+                "start_date": "2026-11-10",
+                "end_date": "2026-11-12",
+                "days": 3,
+                "reason": "",
+                "status": "PENDING",
+                "approval_comment": "",
+                "created_at": "2026-10-30T09:00:00+08:00",
+                "updated_at": "2026-10-30T09:00:00+08:00",
+                "can_edit": false,
+                "can_cancel": false,
+                "applicant_summary": {
+                  "id": 2,
+                  "name": "Alice Chan",
+                  "staff_id": "S101",
+                  "department": "Engineering"
+                }
+              },
+              {
+                "id": 107,
+                "applicant": 3,
+                "type": "ANNUAL",
+                "start_date": "2026-11-16",
+                "end_date": "2026-11-20",
+                "days": 5,
+                "reason": "Family trip.",
+                "status": "PENDING",
+                "approval_comment": "",
+                "created_at": "2026-10-30T09:00:00+08:00",
+                "updated_at": "2026-10-30T09:00:00+08:00",
+                "can_edit": false,
+                "can_cancel": false,
+                "applicant_summary": {
+                  "id": 3,
+                  "name": "Brian Wong",
+                  "staff_id": "S102",
+                  "department": "Operations"
+                }
+              }
+            ]
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
     }
   }
 }

@@ -49,7 +49,9 @@ function ScenarioSelect({ endpoint, value, onChange }) {
             >
               <span className="mock-panel__option">
                 <span className="mock-panel__option-name">{scenario.name}</span>
-                <span className="mock-panel__option-status">{scenario.status}</span>
+                <span className="mock-panel__option-status">
+                  {scenario.planned ? `${scenario.status} planned` : scenario.status}
+                </span>
               </span>
               <ListBox.ItemIndicator />
             </ListBox.Item>

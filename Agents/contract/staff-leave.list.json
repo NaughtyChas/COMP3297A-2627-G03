@@ -409,6 +409,78 @@
           "Cache-Control": "no-store"
         }
       }
+    },
+    "auto_approved_cancellable": {
+      "status": "planned",
+      "tickets": [
+        "#73"
+      ],
+      "note": "The Approver sees can_cancel true only on another person's future Auto-approved record.",
+      "as": "kevin",
+      "setup": {
+        "extra_leave": [
+          201,
+          205
+        ]
+      },
+      "query": {
+        "date": "2026-11-09"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "date": "2026-11-09",
+            "items": [
+              {
+                "id": 201,
+                "applicant": 3,
+                "type": "ANNUAL",
+                "start_date": "2026-11-09",
+                "end_date": "2026-11-09",
+                "days": 1,
+                "reason": "",
+                "status": "AUTO_APPROVED",
+                "approval_comment": "",
+                "created_at": "2026-10-28T09:00:00+08:00",
+                "updated_at": "2026-10-28T09:00:00+08:00",
+                "can_edit": false,
+                "can_cancel": true,
+                "applicant_summary": {
+                  "id": 3,
+                  "name": "Brian Wong",
+                  "staff_id": "S102",
+                  "department": "Operations"
+                }
+              },
+              {
+                "id": 205,
+                "applicant": 2,
+                "type": "SPECIAL",
+                "start_date": "2026-11-09",
+                "end_date": "2026-11-09",
+                "days": 1,
+                "reason": "Wedding.",
+                "status": "PENDING",
+                "approval_comment": "",
+                "created_at": "2026-11-01T09:00:00+08:00",
+                "updated_at": "2026-11-01T09:00:00+08:00",
+                "can_edit": false,
+                "can_cancel": false,
+                "applicant_summary": {
+                  "id": 2,
+                  "name": "Alice Chan",
+                  "staff_id": "S101",
+                  "department": "Engineering"
+                }
+              }
+            ]
+          }
+        },
+        "headers": {
+          "Cache-Control": "no-store"
+        }
+      }
     }
   }
 }

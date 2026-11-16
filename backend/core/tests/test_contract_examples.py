@@ -117,7 +117,11 @@ for _path in sorted(
     # common.errors.json uses "*" as a catalogue of shared errors, not a request.
     if _endpoint["status"] != "implemented" or _endpoint["method"] == "*":
         continue
-    for _name in _endpoint["scenarios"]:
+    for _name, _scenario in _endpoint["scenarios"].items():
+        # A planned scenario describes agreed target behaviour; its ticket turns
+        # it on by deleting the scenario's "status" once the backend matches it.
+        if _scenario.get("status") == "planned":
+            continue
         _method = _scenario_test(_path.name, _name)
         if (_path.name, _name) in EXPECTED_FAILURES:
             _method = expectedFailure(_method)

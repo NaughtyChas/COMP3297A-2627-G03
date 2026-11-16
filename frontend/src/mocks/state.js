@@ -58,7 +58,9 @@ export function listEndpoints() {
   return contract.endpoints.map(({ key, method, path, status, scenarios }) => ({
     key, method, path, status,
     scenarios: [
-      ...Object.entries(scenarios).map(([name, scenario]) => ({ name, status: scenario.response.status, as: scenario.as })),
+      ...Object.entries(scenarios).map(([name, scenario]) => ({
+        name, status: scenario.response.status, as: scenario.as, planned: scenario.status === 'planned',
+      })),
       ...Object.entries(contract.commonErrors.scenarios).map(([name, scenario]) => ({
         name: `common:${name}`, status: scenario.response.status, as: scenario.as,
       })),
