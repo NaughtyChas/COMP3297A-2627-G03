@@ -140,8 +140,13 @@ class UnchangedRuleTests(RuleTestCase):
         self.assertEqual(self.validate(ANNUAL, date(2026, 11, 3), date(2026, 11, 3)), 1)
 
     def test_sick_may_end_seven_days_back_but_not_eight(self):
-        self.assertEqual(self.validate(SICK, date(2026, 10, 20), date(2026, 10, 26)), 7)
-        self.assertRefused("end_date", SICK, date(2026, 10, 25), date(2026, 10, 25))
+        reason = "Recovery from illness."
+        self.assertEqual(
+            self.validate(SICK, date(2026, 10, 20), date(2026, 10, 26), reason), 7
+        )
+        self.assertRefused(
+            "end_date", SICK, date(2026, 10, 25), date(2026, 10, 25), reason
+        )
 
     def test_long_leave_needs_a_reason_but_four_days_do_not(self):
         self.assertEqual(self.validate(ANNUAL, date(2026, 12, 1), date(2026, 12, 4)), 4)
