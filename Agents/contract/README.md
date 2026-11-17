@@ -9,8 +9,9 @@ A single scenario can also be marked planned; see
 [Planned v1.1 scenarios](#planned-v11-scenarios).
 
 Unmarked scenarios describe the implemented v1.0 behaviour and are replayed by
-the backend tests. The [v1.1 revision](../docs/api_contract.md#v11-revision-provisional)
-adds planned scenarios. It is provisional: the backend tickets may adjust them.
+the backend tests. The [v1.1 revision](../docs/api_contract.md#v11-revision-implementation-in-progress)
+adds planned scenarios. The target is agreed; backend tickets may adjust
+scenarios not yet implemented.
 Preserve old Approved records as historical manual decisions; do not rerun
 automation on stored data.
 
