@@ -18,7 +18,10 @@ Type = LeaveApplication.Type
 
 
 def annual_balance(user, year):
-    """Annual days still available in `year`: quota minus Pending and Approved."""
+    """Annual days still available in `year` after active reservations.
+
+    Pending, Approved and Auto-approved applications reserve their days.
+    """
     return rules.remaining_quota(user, Type.ANNUAL, year)
 
 

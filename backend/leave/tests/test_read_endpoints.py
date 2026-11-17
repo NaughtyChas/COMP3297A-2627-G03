@@ -155,6 +155,12 @@ class DashboardTests(ReadEndpointTestCase):
         self.set_status(107, "REJECTED")
         self.assertEqual(self.get("brian", DASHBOARD).json()["data"]["annual_leave_balance"], 10)
 
+    def test_auto_approved_annual_leave_keeps_its_reservation(self):
+        self.set_status(101, "AUTO_APPROVED")
+        alice = self.users["alice"]
+        self.assertEqual(accounting.annual_balance(alice, 2026), 7)
+        self.assertEqual(self.get("alice", DASHBOARD).json()["data"]["annual_leave_balance"], 7)
+
     def test_next_years_leave_does_not_reduce_this_years_balance(self):
         alice = self.users["alice"]
         self.assertEqual(accounting.annual_balance(alice, 2026), 7)

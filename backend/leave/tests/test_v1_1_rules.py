@@ -11,6 +11,7 @@ from leave import rules
 from leave.eligibility import can_cancel, can_edit
 from leave.models import LeaveApplication
 from leave.output_serializers import LeaveSerializer
+from leave.serializers import LeaveApplicationSerializer
 
 TODAY = date(2026, 11, 2)  # a Monday
 ANNUAL, SICK, SPECIAL = "ANNUAL", "SICK", "SPECIAL"
@@ -246,9 +247,9 @@ class EligibilityTests(SimpleTestCase):
 
 
 class OutputMatchesEligibilityTests(TestCase):
-    """The flags a read returns must come from the same primitives writes use."""
+    """Read and write serializers must share the eligibility primitives."""
 
-    def test_serializer_flags_equal_the_primitives_for_every_state_and_viewer(self):
+    def test_read_and_write_serializer_flags_match_for_every_state_and_viewer(self):
         owner = make_user("owner@company.com")
         colleague = make_user("colleague@company.com")
         approver = make_user("boss@company.com", role=User.Role.APPROVER)
@@ -261,6 +262,11 @@ class OutputMatchesEligibilityTests(TestCase):
                         data = LeaveSerializer(
                             leave, context={"request": request, "today": TODAY}
                         ).data
+                        write_data = LeaveApplicationSerializer(
+                            leave, context={"request": request, "today": TODAY}
+                        ).data
                         self.assertEqual(data["can_edit"], can_edit(leave, viewer))
                         self.assertEqual(data["can_cancel"], can_cancel(leave, viewer, TODAY))
+                        self.assertEqual(write_data["can_edit"], data["can_edit"])
+                        self.assertEqual(write_data["can_cancel"], data["can_cancel"])
                 leave.delete()

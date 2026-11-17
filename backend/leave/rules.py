@@ -154,7 +154,7 @@ def validate_application(
         raise ValidationError(
             {
                 "non_field_errors": [
-                    "This period overlaps one of your existing Pending or Approved applications."
+                    "This period overlaps one of your existing active leave applications."
                 ]
             }
         )

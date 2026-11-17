@@ -11,6 +11,7 @@ from rest_framework import serializers
 from accounts.account_serializers import StrictDateField
 
 from . import rules
+from .eligibility import can_cancel, can_edit
 from .models import LeaveApplication
 
 
@@ -51,19 +52,14 @@ class LeaveApplicationSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         if not request or not request.user:
             return False
-        return obj.status == LeaveApplication.Status.PENDING and obj.applicant_id == request.user.pk
+        return can_edit(obj, request.user)
 
     def get_can_cancel(self, obj):
         request = self.context.get("request")
         if not request or not request.user:
             return False
-        if obj.applicant_id != request.user.pk:
-            return False
-        if obj.status == LeaveApplication.Status.PENDING:
-            return True
-        if obj.status == LeaveApplication.Status.APPROVED:
-            return obj.start_date > timezone.localdate()
-        return False
+        today = self.context.get("today", timezone.localdate())
+        return can_cancel(obj, request.user, today)
 
     def validate(self, attrs):
         request = self.context.get("request")
