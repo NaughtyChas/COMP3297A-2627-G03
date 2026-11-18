@@ -756,11 +756,6 @@
       }
     },
     "pending_edit_to_special": {
-      "status": "planned",
-      "tickets": [
-        "#70",
-        "#72"
-      ],
       "note": "Switching to Special releases the 3 annual days. Three days is never automatic.",
       "as": "alice",
       "params": {
@@ -795,11 +790,6 @@
       }
     },
     "special_reason_required": {
-      "status": "planned",
-      "tickets": [
-        "#70",
-        "#72"
-      ],
       "note": "The merged record is Special with the stored empty reason.",
       "as": "alice",
       "params": {

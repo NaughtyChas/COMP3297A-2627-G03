@@ -2,7 +2,8 @@
 
 This file is the single source of truth for the interface between the LeaveFlowSE
 frontend and backend. The endpoint sections describe the implemented v1.0
-interface. The [v1.1 revision](#v11-revision-implementation-in-progress) below is the agreed target, with implementation in progress: B05.1 adds the schema and shared validation foundation, while automatic decisioning and complete workflow integration remain in the subsequent backend tickets.
+interface. The [v1.1 revision](#v11-revision-provisional) below is the agreed,
+provisional target and is planned, not implemented.
 
 The [G03 Full Spec](full_spec.md) and explicit client follow-ups decide product
 behaviour. Everything below that the client did not ask for is a team convention
@@ -10,7 +11,7 @@ and is labelled as one. Complete request and response examples are in
 [`../contract/`](../contract/README.md). To change anything here, follow
 [Changing this contract](#changing-this-contract).
 
-## v1.1 revision (implementation in progress)
+## v1.1 revision (provisional)
 
 Product authority: [Requirement Change Memo v1](full_spec.md#v11-requirement-changes)
 and the [client answers](full_spec.md#v11-client-clarification). Tickets: #69
@@ -18,21 +19,12 @@ and the [client answers](full_spec.md#v11-client-clarification). Tickets: #69
 examples are the scenarios marked `"status": "planned"` in
 [`../contract/`](../contract/README.md#planned-v11-scenarios).
 
-### Status: agreed target, implementation in progress
+### Status: a starting point, expected to change
 
-This revision records the agreed client clarification. Its aim is a stable, additive shape: two new enum values, no new endpoints, no new error codes and no new response fields. The backend foundation in #70 now implements the schema, shared state groups and request validation described below. Automatic decisions and the complete endpoint lifecycle remain in #71 to #73, so v1.1 scenarios that depend on those flows remain planned.
-
-Implemented in #70:
-
-- The data migration adds `SPECIAL` and `AUTO_APPROVED` without rewriting
-  existing records; historical `APPROVED` records remain manual decisions.
-- Shared state definitions treat `PENDING`, `APPROVED` and `AUTO_APPROVED` as active reservations/overlaps. Both approved states are grouped for approved absence. Sick leave cannot be `AUTO_APPROVED`.
-- Shared request rules enforce Special reasons, the seven-day end-date
-  lookback, same-year full-day periods, active personal overlap across types, and no quota charge for Special. `AUTO_APPROVED` Annual/Sick records reserve quota. Existing Annual/Sick validation remains in place.
-- Request and output serializers use the same edit/cancel eligibility helpers.
-
-This foundation does not yet make eligible Annual or Special requests
-automatically approved. The decision rules and full UI/API lifecycle belong to #71 to #76; see the ticket statuses and keep the affected scenarios marked planned until their endpoints match the contract.
+This revision was written before any v1.1 code existed, so it is a best
+guess. Its aim is a stable, additive shape: two new enum values, no new
+endpoints, no new error codes and no new response fields. The rules that decide
+an outcome may still need adjusting once the backend is written.
 
 - **Backend owners may change it.** If the real business logic needs a
   different rule, check order, message or example, change it in your ticket PR.
@@ -1051,7 +1043,7 @@ are:
    people happen only when the teammate asks for them.
 8. **Planned means provisional.** The implementing ticket may change anything
    still marked planned in its own PR without stopping first, as described in
-   [the v1.1 revision status](#status-agreed-target-implementation-in-progress) and
+   [the v1.1 revision status](#status-a-starting-point-expected-to-change) and
    the playbook. Rules 1 to 4, the mention in rule 5, and rules 6 and 7 still
    apply. Rule 5's OK is needed for a breaking change only when merged code or
    an open PR on the other side already uses the changed behaviour; recheck
