@@ -41,16 +41,18 @@ DEMO_LEAVE_RECORDS = (
     _record(113, 2, "ANNUAL", "2027-01-05", "2027-01-06", "APPROVED", "2026-11-01", "2026-11-01", comment="Approved."),
 )
 
+V11_EXTRA_LEAVE_RECORDS = (
+    _record(201, 3, "ANNUAL", "2026-11-09", "2026-11-09", "AUTO_APPROVED", "2026-10-28", "2026-10-28"),
+    _record(202, 3, "ANNUAL", "2026-11-11", "2026-11-11", "AUTO_APPROVED", "2026-10-28", "2026-10-28"),
+    _record(203, 2, "ANNUAL", "2026-11-05", "2026-11-05", "AUTO_APPROVED", "2026-10-31", "2026-10-31"),
+    _record(204, 4, "ANNUAL", "2026-10-30", "2026-10-30", "AUTO_APPROVED", "2026-10-20", "2026-10-20"),
+    _record(205, 2, "SPECIAL", "2026-11-09", "2026-11-09", "PENDING", "2026-11-01", "2026-11-01", reason="Wedding."),
+)
 
-def create_demo_leave(applicants, keep_ids=False):
-    """Create the records whose applicant is in `applicants` (contract ID -> user).
 
-    Saves through the model, so day counts and date checks apply, then sets the
-    contract's timestamps, which auto_now/auto_now_add would otherwise replace.
-    `keep_ids` also keeps the contract's record IDs (tests use an empty table).
-    """
+def _create_records(records, applicants, keep_ids):
     created = []
-    for record in DEMO_LEAVE_RECORDS:
+    for record in records:
         applicant = applicants.get(record["applicant"])
         if applicant is None:
             continue
@@ -68,3 +70,23 @@ def create_demo_leave(applicants, keep_ids=False):
         )
         created.append(leave)
     return created
+
+
+def create_demo_leave(applicants, keep_ids=False):
+    """Create the records whose applicant is in `applicants` (contract ID -> user).
+
+    Saves through the model, so day counts and date checks apply, then sets the
+    contract's timestamps, which auto_now/auto_now_add would otherwise replace.
+    `keep_ids` also keeps the contract's record IDs (tests use an empty table).
+    """
+    return _create_records(DEMO_LEAVE_RECORDS, applicants, keep_ids)
+
+
+def create_extra_demo_leave(applicants, record_ids, keep_ids=False):
+    """Create only requested supplementary v1.1 contract fixtures."""
+    records_by_id = {record["id"]: record for record in V11_EXTRA_LEAVE_RECORDS}
+    unknown = set(record_ids) - records_by_id.keys()
+    if unknown:
+        raise ValueError(f"Unknown supplementary leave record IDs: {sorted(unknown)}")
+    records = [records_by_id[record_id] for record_id in sorted(set(record_ids))]
+    return _create_records(records, applicants, keep_ids)
