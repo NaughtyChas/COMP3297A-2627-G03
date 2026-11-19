@@ -821,11 +821,6 @@
       }
     },
     "special_outside_birthday_window": {
-      "status": "planned",
-      "tickets": [
-        "#70",
-        "#71"
-      ],
       "note": "Valid Special leave outside the birthday window waits for the Approver. The occasion itself never matters.",
       "as": "alice",
       "request": {
@@ -859,11 +854,6 @@
       }
     },
     "special_two_days": {
-      "status": "planned",
-      "tickets": [
-        "#70",
-        "#71"
-      ],
       "note": "Inside the birthday window but longer than one day, so manual.",
       "as": "alice",
       "request": {
@@ -897,11 +887,6 @@
       }
     },
     "special_backdated_within_seven_days": {
-      "status": "planned",
-      "tickets": [
-        "#70",
-        "#71"
-      ],
       "note": "Ends exactly 7 days ago, so it may be submitted. It is inside Chloe's birthday window (22 October) but was not submitted a day ahead, so manual.",
       "as": "chloe",
       "request": {
@@ -935,10 +920,6 @@
       }
     },
     "special_reason_required": {
-      "status": "planned",
-      "tickets": [
-        "#70"
-      ],
       "note": "Every Special application needs a nonblank reason, whatever its length.",
       "as": "alice",
       "request": {
@@ -966,10 +947,6 @@
       }
     },
     "special_end_eight_days_ago": {
-      "status": "planned",
-      "tickets": [
-        "#70"
-      ],
       "note": "Special leave may be backdated only when it ends within the last 7 days.",
       "as": "chloe",
       "request": {

@@ -8,8 +8,8 @@ A file marked `planned` describes agreed behaviour that still needs implementati
 A single scenario can also be marked planned; see
 [Planned v1.1 scenarios](#planned-v11-scenarios).
 
-Unmarked scenarios describe the implemented v1.0 behaviour and are replayed by
-the backend tests. The [v1.1 revision](../docs/api_contract.md#v11-revision-provisional)
+Unmarked scenarios describe implemented behaviour and are replayed by the
+backend tests. The [v1.1 revision](../docs/api_contract.md#v11-revision-provisional)
 adds planned scenarios. It is provisional: the backend tickets may adjust them.
 Preserve old Approved records as historical manual decisions; do not rerun
 automation on stored data.
@@ -232,7 +232,7 @@ Timestamps are 09:00 Hong Kong time. With a record added, the affected figures
 become: Alice annual balance 6 (203); Brian 4 (201), 3 (201 and 202); Chloe 9
 (204); queue length 5 (205). Special leave (205) changes no balance.
 
-### Planned mutation checks
+### v1.1 mutation checks
 
 | Scenario | Setup | Expected accounting/state after success |
 | --- | --- | --- |
@@ -250,13 +250,13 @@ become: Alice annual balance 6 (203); Brian 4 (201), 3 (201 and 202); Chloe 9
 | Alice cancels Special 205 (`special_pending_cancelled`) | 205 | No balance changes; queue 5 to 4 |
 | Kevin approves Special 205 (`special_approved`) | 205 | No balance changes; queue 5 to 4 |
 
-Rejected planned writes (`special_reason_required`, `special_end_eight_days_ago`,
-`auto_approved_not_editable`, the cancel 403/409 cases and
+Rejected remaining planned writes (`auto_approved_not_editable`, the cancel
+403/409 cases and
 `auto_approved_not_pending`) leave the world unchanged.
 
 ## Files
 
-There are 18 endpoint files and one shared error file, with 196 scenarios in total, 28 of them planned.
+There are 18 endpoint files and one shared error file, with 196 scenarios in total, 21 of them planned.
 
 | File | Method and path | Status | Related tickets | Scenarios |
 | --- | --- | --- | --- | --- |
@@ -273,11 +273,11 @@ There are 18 endpoint files and one shared error file, with 196 scenarios in tot
 | [dashboard.get.json](dashboard.get.json) | GET /dashboard/ | implemented | #17 / #18 | 7 (2 planned) |
 | [health.get.json](health.get.json) | GET /health/ | implemented | #2 | 2 |
 | [leave-applications.cancel.json](leave-applications.cancel.json) | POST /leave-applications/{id}/cancel/ | implemented | #13 / #14 | 18 (7 planned) |
-| [leave-applications.create.json](leave-applications.create.json) | POST /leave-applications/ | implemented | #10 / #11 | 32 (9 planned) |
+| [leave-applications.create.json](leave-applications.create.json) | POST /leave-applications/ | implemented | #10 / #11 | 32 (4 planned) |
 | [leave-applications.decision.json](leave-applications.decision.json) | POST /leave-applications/{id}/decision/ | implemented | #15 | 19 (2 planned) |
 | [leave-applications.get.json](leave-applications.get.json) | GET /leave-applications/{id}/ | implemented | #17 / #13 | 11 (1 planned) |
 | [leave-applications.list.json](leave-applications.list.json) | GET /leave-applications/ | implemented | #17 | 8 (1 planned) |
-| [leave-applications.update.json](leave-applications.update.json) | PATCH /leave-applications/{id}/ | implemented | #10 / #13 | 29 (4 planned) |
+| [leave-applications.update.json](leave-applications.update.json) | PATCH /leave-applications/{id}/ | implemented | #10 / #13 | 29 (2 planned) |
 | [staff-leave.list.json](staff-leave.list.json) | GET /staff-leave/ | implemented | #18 | 13 (1 planned) |
 
 The shared contract defines validation, permissions, ordering and what the

@@ -11,13 +11,17 @@ from datetime import date
 
 from . import queries, rules
 from .models import LeaveApplication
+from .states import APPROVED_STATUSES
 
 Status = LeaveApplication.Status
 Type = LeaveApplication.Type
 
 
 def annual_balance(user, year):
-    """Annual days still available in `year`: quota minus Pending and Approved."""
+    """Annual days still available in `year` after active reservations.
+
+    Pending, Approved and Auto-approved applications reserve their days.
+    """
     return rules.remaining_quota(user, Type.ANNUAL, year)
 
 
@@ -32,7 +36,7 @@ def sick_days_taken(user, year, today):
     periods = LeaveApplication.objects.filter(
         applicant=user,
         type=Type.SICK,
-        status=Status.APPROVED,
+        status__in=APPROVED_STATUSES,
         start_date__lte=last,
         end_date__gte=first,
     ).values_list("start_date", "end_date")

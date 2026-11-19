@@ -1,4 +1,8 @@
-"""Leave application storage (#10). Business rules live in leave.rules."""
+"""Leave application storage (#10; v1.1 types and states in #70).
+
+Business rules live in leave.rules; shared groupings of types and states live
+in leave.states.
+"""
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -9,10 +13,14 @@ class LeaveApplication(models.Model):
     class Type(models.TextChoices):
         ANNUAL = "ANNUAL", "Annual"
         SICK = "SICK", "Sick"
+        SPECIAL = "SPECIAL", "Special"
 
     class Status(models.TextChoices):
         PENDING = "PENDING", "Pending"
         APPROVED = "APPROVED", "Approved"
+        # Decided by the system at submission. Kept distinct from APPROVED, which
+        # always means a person approved it.
+        AUTO_APPROVED = "AUTO_APPROVED", "Auto-approved"
         REJECTED = "REJECTED", "Rejected"
         CANCELLED = "CANCELLED", "Cancelled"
 
@@ -21,14 +29,14 @@ class LeaveApplication(models.Model):
         on_delete=models.CASCADE,
         related_name="leave_applications",
     )
-    type = models.CharField(max_length=8, choices=Type.choices)
+    type = models.CharField(max_length=16, choices=Type.choices)
     start_date = models.DateField()
     end_date = models.DateField()
     # Inclusive calendar-day count, derived in clean() from start/end date.
     days = models.PositiveSmallIntegerField(editable=False)
     reason = models.CharField(max_length=1000, blank=True, default="")
     status = models.CharField(
-        max_length=9, choices=Status.choices, default=Status.PENDING
+        max_length=16, choices=Status.choices, default=Status.PENDING
     )
     approval_comment = models.CharField(max_length=1000, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -45,6 +53,11 @@ class LeaveApplication(models.Model):
                 condition=models.Q(days__gte=1),
                 name="leave_days_positive",
             ),
+            # Sick leave is never auto-approved (requirement change memo).
+            models.CheckConstraint(
+                condition=~models.Q(type="SICK", status="AUTO_APPROVED"),
+                name="leave_sick_never_auto_approved",
+            ),
         ]
         indexes = [
             models.Index(fields=["applicant", "status"]),
@@ -59,6 +72,8 @@ class LeaveApplication(models.Model):
                     {"end_date": "End date cannot be before the start date."}
                 )
             self.days = (self.end_date - self.start_date).days + 1
+        if self.type == self.Type.SICK and self.status == self.Status.AUTO_APPROVED:
+            raise ValidationError({"status": "Sick leave is never auto-approved."})
 
     def save(self, *args, **kwargs):
         self.full_clean()

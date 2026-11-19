@@ -1140,3 +1140,12 @@ Additive. `GET /staff-leave/` is implemented as specified; no request or respons
 ### 2026-11-07
 
 Additive. `GET /approvals/` and `POST /leave-applications/{id}/decision/` are implemented as specified; no request or response shape changed. Documented the order of checks for a decision. Affects #30.
+
+### 2026-11-17 (B05.1 backend foundation)
+
+Clarification. The v1.1 target is agreed, and the backend schema, migration,
+shared status groups, request validation, and common action-eligibility
+primitives are implemented. Automatic decisioning and complete lifecycle
+integration remain in #71 to #73, so their executable scenarios remain planned.
+The migration preserves existing records and manual Approved decisions. Affects
+#70.

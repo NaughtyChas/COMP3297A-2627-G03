@@ -1,4 +1,4 @@
-"""Reusable leave-application business rules (#10).
+"""Reusable leave-application business rules (#10; v1.1 changes in #70).
 
 These are pure read/validate functions against current database state. They
 raise django.core.exceptions.ValidationError in the shared {field: [message]}
@@ -8,6 +8,10 @@ Callers (#11 submission, #13 pending edit) must call validate_application()
 and persist the result inside core.transactions.business_write(), so the
 read here and the eventual save happen in the same transaction. exclude_pk
 lets an edit exclude its own existing row from overlap/quota checks.
+
+v1.1: Special leave needs a reason, may end at most 7 days in the past, and
+never uses either quota. Automatic Annual approvals reserve like any other
+active leave. Which states count lives in leave.states, not here.
 
 Open product interpretation (see Agents/docs/api_contract.md, "Open product
 interpretations"): only applications that cross a calendar-year boundary are
@@ -22,13 +26,14 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from .models import LeaveApplication
+from .states import ACTIVE_STATUSES, QUOTA_FIELDS, Type, has_quota
 
 LONG_LEAVE_REASON_THRESHOLD_DAYS = 4
 SICK_BACKDATING_WINDOW_DAYS = 7
+SPECIAL_BACKDATING_WINDOW_DAYS = 7
 
-# Both Pending and Approved applications reserve balance and block overlap;
-# Rejected/Cancelled do not (contract: "Business writes and SQLite").
-RESERVING_STATUSES = (LeaveApplication.Status.PENDING, LeaveApplication.Status.APPROVED)
+# Older name for the same group, kept so existing imports keep working.
+RESERVING_STATUSES = ACTIVE_STATUSES
 
 
 def count_days(start_date, end_date):
@@ -36,13 +41,26 @@ def count_days(start_date, end_date):
     return (end_date - start_date).days + 1
 
 
+def quota_for(applicant, leave_type):
+    """The applicant's yearly quota for a type that has one (Annual or Sick).
+
+    Special leave has no quota, so asking for it is a programming error and
+    raises, instead of quietly using another type's quota.
+    """
+    try:
+        return getattr(applicant, QUOTA_FIELDS[leave_type])
+    except KeyError:
+        raise ValueError(f"{leave_type} leave has no quota.") from None
+
+
 def reserved_days(applicant, leave_type, year, exclude_pk=None):
-    """Sum of days already reserved by this applicant's own Pending/Approved
-    applications of this type in the given calendar year, excluding exclude_pk."""
+    """Sum of days already reserved by this applicant's own active (Pending,
+    Approved or Auto-approved) applications of this type in the given calendar
+    year, excluding exclude_pk."""
     qs = LeaveApplication.objects.filter(
         applicant=applicant,
         type=leave_type,
-        status__in=RESERVING_STATUSES,
+        status__in=ACTIVE_STATUSES,
         start_date__year=year,
     )
     if exclude_pk is not None:
@@ -51,20 +69,17 @@ def reserved_days(applicant, leave_type, year, exclude_pk=None):
 
 
 def remaining_quota(applicant, leave_type, year, exclude_pk=None):
-    quota = (
-        applicant.annual_leave_quota
-        if leave_type == LeaveApplication.Type.ANNUAL
-        else applicant.sick_leave_quota
+    return quota_for(applicant, leave_type) - reserved_days(
+        applicant, leave_type, year, exclude_pk=exclude_pk
     )
-    return quota - reserved_days(applicant, leave_type, year, exclude_pk=exclude_pk)
 
 
 def overlaps_existing(applicant, start_date, end_date, exclude_pk=None):
-    """Inclusive-date overlap with the applicant's own Pending/Approved leave,
-    across either leave type."""
+    """Inclusive-date overlap with the applicant's own active leave, across
+    every leave type (Annual, Sick and Special)."""
     qs = LeaveApplication.objects.filter(
         applicant=applicant,
-        status__in=RESERVING_STATUSES,
+        status__in=ACTIVE_STATUSES,
         start_date__lte=end_date,
         end_date__gte=start_date,
     )
@@ -81,6 +96,9 @@ def validate_application(
     Raises ValidationError on any rule violation; raises nothing and returns
     `days` when every rule passes. Run inside business_write() and save the
     application plus its balance effect in the same transaction.
+
+    This validates a request. Whether it is then approved automatically is a
+    separate decision made after it passes (#71).
     """
     today = today or timezone.localdate()
     errors = {}
@@ -98,20 +116,33 @@ def validate_application(
 
     days = count_days(start_date, end_date)
 
-    if leave_type == LeaveApplication.Type.ANNUAL:
+    if leave_type == Type.ANNUAL:
         if start_date <= today:
             errors.setdefault("start_date", []).append(
                 "Annual leave must be applied at least 1 day in advance."
             )
-    elif leave_type == LeaveApplication.Type.SICK:
+    elif leave_type == Type.SICK:
         if end_date < today - timedelta(days=SICK_BACKDATING_WINDOW_DAYS):
             errors.setdefault("end_date", []).append(
                 f"Sick leave cannot end more than {SICK_BACKDATING_WINDOW_DAYS} days in the past."
             )
+    elif leave_type == Type.SPECIAL:
+        # Only the end date is limited, so the start may be older. Future days
+        # and today are allowed; the day-before rule only matters for automatic
+        # approval, not for submitting.
+        if end_date < today - timedelta(days=SPECIAL_BACKDATING_WINDOW_DAYS):
+            errors.setdefault("end_date", []).append(
+                f"Special leave cannot end more than {SPECIAL_BACKDATING_WINDOW_DAYS} days in the past."
+            )
     else:
         errors.setdefault("type", []).append("Unknown leave type.")
 
-    if days > LONG_LEAVE_REASON_THRESHOLD_DAYS and not (reason or "").strip():
+    has_reason = bool((reason or "").strip())
+    if leave_type == Type.SPECIAL and not has_reason:
+        errors.setdefault("reason", []).append(
+            "A reason is required for Special leave."
+        )
+    elif days > LONG_LEAVE_REASON_THRESHOLD_DAYS and not has_reason:
         errors.setdefault("reason", []).append(
             f"A reason is required for leave longer than {LONG_LEAVE_REASON_THRESHOLD_DAYS} days."
         )
@@ -123,12 +154,15 @@ def validate_application(
         raise ValidationError(
             {
                 "non_field_errors": [
-                    "This period overlaps one of your existing Pending or Approved applications."
+                    "This period overlaps one of your existing active leave applications."
                 ]
             }
         )
 
-    if days > remaining_quota(applicant, leave_type, start_date.year, exclude_pk=exclude_pk):
+    # Special leave is never charged to either quota.
+    if has_quota(leave_type) and days > remaining_quota(
+        applicant, leave_type, start_date.year, exclude_pk=exclude_pk
+    ):
         raise ValidationError(
             {"non_field_errors": ["This application exceeds your remaining leave balance."]}
         )
