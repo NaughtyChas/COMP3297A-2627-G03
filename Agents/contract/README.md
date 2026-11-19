@@ -196,19 +196,21 @@ Every rejected/stale write leaves the world unchanged. In particular, a second
 cancel/rejection cannot release any reservation twice. Failed examples refer
 to baseline final-state records rather than secretly applying earlier scenarios.
 
-## Planned v1.1 scenarios
+## v1.1 scenarios
 
-These scenarios carry `"status": "planned"` and the tickets that implement them.
-They follow the [v1.1 revision](../docs/api_contract.md#v11-revision-provisional),
-which is provisional: a backend ticket may change a planned scenario in its own
-PR when the real logic needs it, following the contract's rules for planned
-changes. When the backend matches a scenario, that
-ticket deletes the scenario's `status` and `tickets`, and adds the
-`extra_leave` fixture to `leave/demo.py` and the replay test when first needed.
+Scenarios that still carry `"status": "planned"` and their implementation
+tickets are not yet replayed as implemented behaviour. Unmarked v1.1 scenarios
+are exercised by backend contract tests. They follow the
+[v1.1 revision](../docs/api_contract.md#v11-revision-provisional), which remains
+provisional: a backend ticket may adjust a planned scenario in its own PR when
+the real logic needs it, following the contract's rules for planned changes.
+When the backend matches a scenario, that ticket deletes its `status` and
+`tickets`, and adds the `extra_leave` fixture to `leave/demo.py` and the replay
+test when first needed.
 
-Two v1.0 create examples (`created` and `applicant_and_status_ignored`) now use
+Two v1.0 create examples (`created` and `applicant_and_status_ignored`) use
 Nov 4-6 instead of Nov 6-7. Three days are never automatic, so they stay
-Pending in both versions; Nov 6-7 is now the planned `annual_auto_approved`.
+Pending in both versions; Nov 6-7 is Auto-approved under the v1.1 rules.
 
 ### Supplementary v1.1 records
 
@@ -256,7 +258,7 @@ Rejected remaining planned writes (`auto_approved_not_editable`, the cancel
 
 ## Files
 
-There are 18 endpoint files and one shared error file, with 196 scenarios in total, 21 of them planned.
+There are 18 endpoint files and one shared error file, with 196 scenarios in total, 16 of them planned.
 
 | File | Method and path | Status | Related tickets | Scenarios |
 | --- | --- | --- | --- | --- |
@@ -273,11 +275,11 @@ There are 18 endpoint files and one shared error file, with 196 scenarios in tot
 | [dashboard.get.json](dashboard.get.json) | GET /dashboard/ | implemented | #17 / #18 | 7 (2 planned) |
 | [health.get.json](health.get.json) | GET /health/ | implemented | #2 | 2 |
 | [leave-applications.cancel.json](leave-applications.cancel.json) | POST /leave-applications/{id}/cancel/ | implemented | #13 / #14 | 18 (7 planned) |
-| [leave-applications.create.json](leave-applications.create.json) | POST /leave-applications/ | implemented | #10 / #11 | 32 (4 planned) |
+| [leave-applications.create.json](leave-applications.create.json) | POST /leave-applications/ | implemented | #10 / #11 | 32 (0 planned) |
 | [leave-applications.decision.json](leave-applications.decision.json) | POST /leave-applications/{id}/decision/ | implemented | #15 | 19 (2 planned) |
 | [leave-applications.get.json](leave-applications.get.json) | GET /leave-applications/{id}/ | implemented | #17 / #13 | 11 (1 planned) |
 | [leave-applications.list.json](leave-applications.list.json) | GET /leave-applications/ | implemented | #17 | 8 (1 planned) |
-| [leave-applications.update.json](leave-applications.update.json) | PATCH /leave-applications/{id}/ | implemented | #10 / #13 | 29 (2 planned) |
+| [leave-applications.update.json](leave-applications.update.json) | PATCH /leave-applications/{id}/ | implemented | #10 / #13 | 29 (1 planned) |
 | [staff-leave.list.json](staff-leave.list.json) | GET /staff-leave/ | implemented | #18 | 13 (1 planned) |
 
 The shared contract defines validation, permissions, ordering and what the
