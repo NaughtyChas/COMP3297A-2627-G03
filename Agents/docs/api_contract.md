@@ -17,7 +17,7 @@ Product authority: [Requirement Change Memo v1](full_spec.md#v11-requirement-cha
 and the [client answers](full_spec.md#v11-client-clarification). Tickets: #69
 (this agreement), #70 to #73 (backend), #74 to #76 (frontend). Executable
 examples are the scenarios marked `"status": "planned"` in
-[`../contract/`](../contract/README.md#planned-v11-scenarios).
+[`../contract/`](../contract/README.md#v11-scenarios).
 
 ### Status: a starting point, expected to change
 

@@ -6,7 +6,7 @@ These files will feed the frontend mock mode using Mock Service Worker, or MSW,
 and backend contract tests. Those consumers are not implemented in this folder.
 A file marked `planned` describes agreed behaviour that still needs implementation.
 A single scenario can also be marked planned; see
-[Planned v1.1 scenarios](#planned-v11-scenarios).
+[v1.1 scenarios](#v11-scenarios).
 
 Unmarked scenarios describe implemented behaviour and are replayed by the
 backend tests. The [v1.1 revision](../docs/api_contract.md#v11-revision-provisional)
