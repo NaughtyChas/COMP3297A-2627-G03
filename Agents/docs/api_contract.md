@@ -1064,6 +1064,16 @@ are:
 
 ## Changelog
 
+### 2026-11-19 (B05.2 automatic approval)
+
+Implemented the v1.1 automatic decision rules for new applications and Pending
+edits. Valid Annual requests of up to two days and eligible one-day Special
+requests become Auto-approved only when at most one other employee has
+Approved or Auto-approved leave on each requested day. Sick and other valid
+ineligible requests remain Pending; invalid requests remain rejected. Activated
+the corresponding create and Pending-edit contract scenarios. Eligibility
+checks and persistence run in the same write transaction. Affects #71.
+
 ### 2026-11-16 (v1.1 revision, provisional)
 
 Breaking, planned. Replaced the proposal with the
