@@ -12,6 +12,7 @@ from accounts.models import User
 from accounts.tests.test_auth_api import make_user
 from leave.automatic_approval import automatic_status
 from leave.models import LeaveApplication
+from leave.rules import remaining_quota
 
 URL = "/api/leave-applications/"
 TODAY = date(2026, 11, 2)
@@ -49,6 +50,7 @@ class AutomaticApprovalApiTests(TestCase):
             type=leave_type,
             start_date=start,
             end_date=end,
+            reason="Personal occasion." if leave_type == "SPECIAL" else "",
             status=status,
         )
 
@@ -62,6 +64,9 @@ class AutomaticApprovalApiTests(TestCase):
                 self.assertEqual(response.status_code, 201)
                 self.assertEqual(response.json()["data"]["status"], expected)
                 self.assertEqual(response.json()["data"]["approval_comment"], "")
+                self.assertEqual(
+                    remaining_quota(self.alice, "ANNUAL", start.year), 12 - days
+                )
                 LeaveApplication.objects.all().delete()
 
     def test_special_birthday_window_is_inclusive_seven_days_each_side(self):
@@ -104,6 +109,24 @@ class AutomaticApprovalApiTests(TestCase):
         accepted = self.submit("ANNUAL", tomorrow, tomorrow)
         self.assertEqual(accepted.status_code, 201)
         self.assertEqual(accepted.json()["data"]["status"], "AUTO_APPROVED")
+
+    def test_annual_with_insufficient_balance_is_refused_not_manual(self):
+        start = TODAY + timedelta(days=30)
+        LeaveApplication.objects.create(
+            applicant=self.alice,
+            type="ANNUAL",
+            start_date=start,
+            end_date=start + timedelta(days=11),
+            reason="Annual quota exhausted.",
+            status="APPROVED",
+        )
+        response = self.submit(
+            "ANNUAL",
+            start + timedelta(days=15),
+            start + timedelta(days=15),
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("non_field_errors", response.json()["error"]["fields"])
 
     def test_sick_is_never_automatically_approved(self):
         for day in (TODAY - timedelta(days=1), TODAY, TODAY + timedelta(days=1)):
@@ -179,7 +202,9 @@ class AutomaticApprovalApiTests(TestCase):
         self.add_leave(
             self.brian, "ANNUAL", day - timedelta(days=1), day, "APPROVED"
         )
-        self.add_leave(self.brian, "SICK", day, day + timedelta(days=1), "AUTO_APPROVED")
+        self.add_leave(
+            self.brian, "SPECIAL", day, day + timedelta(days=1), "APPROVED"
+        )
         response = self.submit("ANNUAL", day, day)
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.json()["data"]["status"], "AUTO_APPROVED")
@@ -203,6 +228,24 @@ class AutomaticApprovalApiTests(TestCase):
             today=TODAY,
         )
         self.assertEqual(status, LeaveApplication.Status.AUTO_APPROVED)
+
+    def test_approver_approved_absence_counts_as_another_employee(self):
+        approver = make_user(
+            "approver@company.com",
+            role=User.Role.APPROVER,
+            staff_id="A001",
+        )
+        day = TODAY + timedelta(days=20)
+        self.add_leave(approver, "ANNUAL", day, day, "APPROVED")
+        response = self.submit("ANNUAL", day, day)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["data"]["status"], "AUTO_APPROVED")
+
+        self.add_leave(self.chloe, "SICK", day, day, "APPROVED")
+        LeaveApplication.objects.filter(applicant=self.alice).delete()
+        response = self.submit("ANNUAL", day, day)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["data"]["status"], "PENDING")
 
     def test_pending_edit_is_reconsidered_and_can_be_auto_approved(self):
         start = TODAY + timedelta(days=10)
