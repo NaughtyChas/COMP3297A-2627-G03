@@ -659,11 +659,6 @@
       }
     },
     "annual_auto_approved": {
-      "status": "planned",
-      "tickets": [
-        "#70",
-        "#71"
-      ],
       "note": "Two days, enough balance and no other approved absence on either day.",
       "as": "alice",
       "request": {
@@ -697,11 +692,6 @@
       }
     },
     "annual_auto_one_colleague_each_day": {
-      "status": "planned",
-      "tickets": [
-        "#70",
-        "#71"
-      ],
       "note": "Brian (201) is away on Nov 9 and Chloe (111) on Nov 10: one other person per day, so still automatic. The Approver applies like anyone else.",
       "as": "kevin",
       "setup": {
@@ -740,11 +730,6 @@
       }
     },
     "annual_manual_two_colleagues_same_day": {
-      "status": "planned",
-      "tickets": [
-        "#70",
-        "#71"
-      ],
       "note": "Chloe (111, Sick) and Brian (202, Auto-approved) both have approved leave on Nov 11, so the application waits for the Approver.",
       "as": "kevin",
       "setup": {
@@ -783,11 +768,6 @@
       }
     },
     "special_birthday_auto_approved": {
-      "status": "planned",
-      "tickets": [
-        "#70",
-        "#71"
-      ],
       "note": "One day, within 7 days of Alice's birthday (14 March), submitted in advance, nobody else away. No quota is charged.",
       "as": "alice",
       "request": {
