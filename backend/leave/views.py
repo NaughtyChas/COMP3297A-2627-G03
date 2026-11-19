@@ -15,6 +15,7 @@ from accounts.permissions import IsOwner
 from core.errors import ApiProblem
 from core.transactions import business_write
 
+from .automatic_approval import automatic_status
 from .eligibility import can_cancel
 from .models import LeaveApplication
 from .serializers import LeaveApplicationSerializer
@@ -29,7 +30,15 @@ class LeaveApplicationListCreateView(LeaveHistoryView):
                 data=request.data, context={"request": request}
             )
             serializer.is_valid(raise_exception=True)
-            serializer.save(applicant=request.user)
+            data = serializer.validated_data
+            decision = automatic_status(
+                applicant=request.user,
+                leave_type=data["type"],
+                start_date=data["start_date"],
+                end_date=data["end_date"],
+                days=data["days"],
+            )
+            serializer.save(applicant=request.user, status=decision)
         return Response({"data": serializer.data}, status=status.HTTP_201_CREATED)
 
 
@@ -51,7 +60,15 @@ class LeaveApplicationDetailView(LeaveDetailView):
                 app, data=request.data, partial=True, context={"request": request}
             )
             serializer.is_valid(raise_exception=True)
-            serializer.save()
+            data = serializer.validated_data
+            decision = automatic_status(
+                applicant=app.applicant,
+                leave_type=data.get("type", app.type),
+                start_date=data.get("start_date", app.start_date),
+                end_date=data.get("end_date", app.end_date),
+                days=data["days"],
+            )
+            serializer.save(status=decision)
         return Response({"data": serializer.data})
 
 
