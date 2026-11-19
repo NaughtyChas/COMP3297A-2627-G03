@@ -1159,11 +1159,3 @@ primitives are implemented. Automatic decisioning and complete lifecycle
 integration remain in #71 to #73, so their executable scenarios remain planned.
 The migration preserves existing records and manual Approved decisions. Affects
 #70.
-
-### 2026-11-19 (B05.2 automatic decisions)
-
-The v1.1 creation and Pending-edit decision rules are implemented. Valid Annual
-and birthday-eligible Special requests are Auto-approved only when the per-day
-distinct-colleague limit passes; otherwise valid requests remain Pending.
-Activated the matching create and edit examples. Cancellation and the other
-v1.1 lifecycle changes remain with later tickets. Affects #71.
