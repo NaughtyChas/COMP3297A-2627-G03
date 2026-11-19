@@ -1,5 +1,6 @@
 """Automatic approval eligibility for Annual and Special leave (#71)."""
 
+from calendar import isleap
 from datetime import date, timedelta
 
 from django.utils import timezone
@@ -15,7 +16,7 @@ SPECIAL_BIRTHDAY_WINDOW_DAYS = 7
 def _birthday_in_year(applicant, year):
     birthday = applicant.birthday
     day = birthday.day
-    if birthday.month == 2 and day == 29:
+    if birthday.month == 2 and day == 29 and not isleap(year):
         day = 28
     return date(year, birthday.month, day)
 
@@ -27,7 +28,7 @@ def _within_birthday_window(applicant, leave_date):
 
 def _has_staffing_capacity(applicant, start_date, end_date):
     day = start_date
-    while day <= end_date:
+    while True:
         away = (
             LeaveApplication.objects.filter(
                 status__in=APPROVED_STATUSES,
@@ -41,8 +42,9 @@ def _has_staffing_capacity(applicant, start_date, end_date):
         )
         if away > MAX_OTHER_APPROVED_STAFF_PER_DAY:
             return False
+        if day == end_date:
+            return True
         day += timedelta(days=1)
-    return True
 
 
 def automatic_status(

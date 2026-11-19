@@ -110,6 +110,12 @@ class AutomaticApprovalApiTests(TestCase):
         self.assertEqual(accepted.status_code, 201)
         self.assertEqual(accepted.json()["data"]["status"], "AUTO_APPROVED")
 
+    def test_annual_on_last_supported_date_does_not_overflow(self):
+        last_day = date.max
+        response = self.submit("ANNUAL", last_day, last_day)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["data"]["status"], "AUTO_APPROVED")
+
     def test_annual_with_insufficient_balance_is_refused_not_manual(self):
         start = TODAY + timedelta(days=30)
         LeaveApplication.objects.create(
@@ -140,7 +146,12 @@ class AutomaticApprovalApiTests(TestCase):
         leap_birthday_user = make_user(
             "leapday@company.com", birthday=date(2000, 2, 29), staff_id="S004"
         )
-        for day in (date(2027, 2, 28), date(2028, 2, 29)):
+        for day, expected in (
+            (date(2027, 2, 28), LeaveApplication.Status.AUTO_APPROVED),
+            (date(2028, 2, 21), LeaveApplication.Status.PENDING),
+            (date(2028, 2, 29), LeaveApplication.Status.AUTO_APPROVED),
+            (date(2028, 3, 7), LeaveApplication.Status.AUTO_APPROVED),
+        ):
             with self.subTest(day=day):
                 status = automatic_status(
                     applicant=leap_birthday_user,
@@ -150,7 +161,7 @@ class AutomaticApprovalApiTests(TestCase):
                     days=1,
                     today=TODAY,
                 )
-                self.assertEqual(status, LeaveApplication.Status.AUTO_APPROVED)
+                self.assertEqual(status, expected)
 
     def test_staffing_counts_use_each_day_and_include_interval_endpoints(self):
         first = TODAY + timedelta(days=20)
@@ -174,16 +185,17 @@ class AutomaticApprovalApiTests(TestCase):
                 if leave_type == "SICK" and existing_status == "AUTO_APPROVED":
                     continue
                 with self.subTest(type=leave_type, status=existing_status):
+                    self.add_leave(self.brian, "ANNUAL", day, day, "APPROVED")
                     self.add_leave(
-                        self.brian,
+                        self.chloe,
                         leave_type,
-                        day - timedelta(days=1),
+                        day,
                         day,
                         existing_status,
                     )
                     response = self.submit("ANNUAL", day, day)
                     self.assertEqual(response.status_code, 201)
-                    self.assertEqual(response.json()["data"]["status"], "AUTO_APPROVED")
+                    self.assertEqual(response.json()["data"]["status"], "PENDING")
                     LeaveApplication.objects.all().delete()
 
     def test_pending_rejected_and_cancelled_leave_do_not_count(self):
