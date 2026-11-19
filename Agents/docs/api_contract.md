@@ -17,7 +17,7 @@ Product authority: [Requirement Change Memo v1](full_spec.md#v11-requirement-cha
 and the [client answers](full_spec.md#v11-client-clarification). Tickets: #69
 (this agreement), #70 to #73 (backend), #74 to #76 (frontend). Executable
 examples are the scenarios marked `"status": "planned"` in
-[`../contract/`](../contract/README.md#planned-v11-scenarios).
+[`../contract/`](../contract/README.md#v11-scenarios).
 
 ### Status: a starting point, expected to change
 
@@ -1063,6 +1063,16 @@ are:
 - [SQLite transactions](https://docs.djangoproject.com/en/5.2/ref/databases/#transactions-behavior)
 
 ## Changelog
+
+### 2026-11-19 (B05.2 automatic approval)
+
+Implemented the v1.1 automatic decision rules for new applications and Pending
+edits. Valid Annual requests of up to two days and eligible one-day Special
+requests become Auto-approved only when at most one other employee has
+Approved or Auto-approved leave on each requested day. Sick and other valid
+ineligible requests remain Pending; invalid requests remain rejected. Activated
+the corresponding create and Pending-edit contract scenarios. Eligibility
+checks and persistence run in the same write transaction. Affects #71.
 
 ### 2026-11-16 (v1.1 revision, provisional)
 

@@ -718,11 +718,6 @@
       }
     },
     "pending_edit_auto_approved": {
-      "status": "planned",
-      "tickets": [
-        "#71",
-        "#72"
-      ],
       "note": "Shortening 101 to two days makes it eligible: only Chloe (111) is away on each day. The edit is saved as Auto-approved.",
       "as": "alice",
       "params": {

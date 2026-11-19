@@ -144,9 +144,9 @@ class EditPendingLeaveTests(TestCase):
         resp = self.client.patch(self.url, {"reason": "Updated"}, format="json")
         data = resp.json()["data"]
         self.assertEqual(data["reason"], "Updated")
-        self.assertEqual(data["status"], "PENDING")
+        self.assertEqual(data["status"], "AUTO_APPROVED")
         self.assertEqual(data["id"], self.app.pk)
-        self.assertTrue(data["can_edit"])
+        self.assertFalse(data["can_edit"])
         self.assertTrue(data["can_cancel"])
 
 

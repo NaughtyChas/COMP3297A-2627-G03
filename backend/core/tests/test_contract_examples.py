@@ -14,7 +14,7 @@ from rest_framework.test import APIClient
 
 from accounts.throttles import LoginRateThrottle
 from core.testing.contract import assert_scenario, load_contract
-from leave.demo import create_demo_leave
+from leave.demo import create_demo_leave, create_extra_demo_leave
 
 User = get_user_model()
 PASSWORD = "Cedar!River9-Lantern"
@@ -34,6 +34,7 @@ class ContractExampleTests(TestCase):
             accounts["response"]["body"]["data"]["items"], key=lambda item: item["id"]
         ):
             users[account["id"]] = User.objects.create_user(password=PASSWORD, **account)
+        cls.users = users
         create_demo_leave(users, keep_ids=True)
 
     def setUp(self):
@@ -52,6 +53,7 @@ class ContractExampleTests(TestCase):
             "prior_login_attempts_from_same_ip",
             "fault",
             "created_account",
+            "extra_leave",
         }
         if unknown:
             self.fail(f"No fixture for setup keys: {sorted(unknown)}")
@@ -61,6 +63,8 @@ class ContractExampleTests(TestCase):
             user.save()
         if "created_account" in setup:
             User.objects.create_user(password=PASSWORD, **setup["created_account"])
+        if "extra_leave" in setup:
+            create_extra_demo_leave(self.users, setup["extra_leave"], keep_ids=True)
         if "prior_login_attempts_from_same_ip" in setup:
             client = APIClient(enforce_csrf_checks=True)
             token = client.get("/api/csrf/").json()["data"]["csrf_token"]
