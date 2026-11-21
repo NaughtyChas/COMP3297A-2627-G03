@@ -87,15 +87,22 @@ class LeaveApplicationCancelView(NoStoreMixin, APIView):
                 raise PermissionDenied("You can only cancel your own records.")
 
             if not is_owner and is_approver:
-                if app.status != Status.AUTO_APPROVED:
-                    raise PermissionDenied(
-                        "The Approver may only cancel another person's auto-approved leave."
-                    )
-                if app.start_date <= timezone.localdate():
+                if app.status == Status.AUTO_APPROVED:
+                    if app.start_date <= timezone.localdate():
+                        raise ApiProblem(
+                            "state_conflict",
+                            "This application cannot be cancelled.",
+                            status=409,
+                        )
+                elif app.status in (Status.REJECTED, Status.CANCELLED):
                     raise ApiProblem(
                         "state_conflict",
                         "This application cannot be cancelled.",
                         status=409,
+                    )
+                else:
+                    raise PermissionDenied(
+                        "The Approver may only cancel another person's auto-approved leave."
                     )
             elif is_owner:
                 if not can_cancel(app, request.user, timezone.localdate()):
