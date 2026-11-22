@@ -10,7 +10,7 @@ A single scenario can also be marked planned; see
 
 Unmarked scenarios describe implemented behaviour and are replayed by the
 backend tests. The [v1.1 revision](../docs/api_contract.md#v11-revision-provisional)
-adds planned scenarios. It is provisional: the backend tickets may adjust them.
+adds the v1.1 scenarios, and the backend implements all of them.
 Preserve old Approved records as historical manual decisions; do not rerun
 automation on stored data.
 
@@ -198,15 +198,10 @@ to baseline final-state records rather than secretly applying earlier scenarios.
 
 ## v1.1 scenarios
 
-Scenarios that still carry `"status": "planned"` and their implementation
-tickets are not yet replayed as implemented behaviour. Unmarked v1.1 scenarios
-are exercised by backend contract tests. They follow the
-[v1.1 revision](../docs/api_contract.md#v11-revision-provisional), which remains
-provisional: a backend ticket may adjust a planned scenario in its own PR when
-the real logic needs it, following the contract's rules for planned changes.
-When the backend matches a scenario, that ticket deletes its `status` and
-`tickets`, and adds the `extra_leave` fixture to `leave/demo.py` and the replay
-test when first needed.
+Every v1.1 scenario is implemented, and the backend contract tests replay it.
+They follow the [v1.1 revision](../docs/api_contract.md#v11-revision-provisional).
+No scenario is marked `"status": "planned"` any more. The supplementary records
+below come from the `extra_leave` fixture in `leave/demo.py`.
 
 Two v1.0 create examples (`created` and `applicant_and_status_ignored`) use
 Nov 4-6 instead of Nov 6-7. Three days are never automatic, so they stay

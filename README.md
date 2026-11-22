@@ -26,7 +26,7 @@ The company has exactly one Approver. That account is created at deployment, and
 [USER_STORIES.md](USER_STORIES.md) has the full requirements, with acceptance criteria for each one.
 
 The user stories include the v1.1 target from the
-[requirement-change memo](Agents/docs/full_spec.md#v11-requirement-changes), including the recorded client clarification. The backend now has the v1.1 leave types and states, a data-preserving migration, and shared validation for Special leave and quota reservations. Automatic approval and full frontend/API workflow support are still in progress; the demo remains the v1.0 experience.
+[requirement-change memo](Agents/docs/full_spec.md#v11-requirement-changes), including the recorded client clarification. The backend implements all of v1.1: Special leave, automatic approval and the Approver's cancellation of Auto-approved leave. Frontend support is still in progress, and the demo data has no v1.1 records yet.
 Existing deployment commands still apply. After updating, the source route
 needs `uv run leaveflow.py setup` again (add `--demo` for the demo) before
 `start`, while Docker migrates on startup. Existing accounts and leave are kept.
