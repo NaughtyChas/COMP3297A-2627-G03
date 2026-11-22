@@ -10,6 +10,7 @@ const record = status => ({
   end_date: '2026-11-12',
   days: 3,
   status,
+  can_cancel: false,
   applicant_summary: { id: 2, name: 'Alice Chan', staff_id: 'S101', department: 'Engineering' },
 })
 
@@ -34,6 +35,12 @@ describe('validateStaffLeave', () => {
   it('rejects an applicant summary that does not match the record', () => {
     const item = record('PENDING')
     item.applicant_summary.id = 3
+    expect(() => validateStaffLeave({ date: '2026-11-10', items: [item] }, '2026-11-10'))
+      .toThrow('Invalid staff leave response.')
+  })
+
+  it('requires the server cancellation capability before actions can be shown', () => {
+    const item = { ...record('AUTO_APPROVED'), can_cancel: 'true' }
     expect(() => validateStaffLeave({ date: '2026-11-10', items: [item] }, '2026-11-10'))
       .toThrow('Invalid staff leave response.')
   })

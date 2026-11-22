@@ -201,6 +201,24 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
+  .rec-cancel p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .rec-cancel p[data-phase='error'],
+  .rec-cancel p[data-phase='uncertain'] {
+    color: var(--bad-text);
+  }
+  .rec-cancel p[data-phase='success'] {
+    color: var(--ok-text);
+  }
+  .rec-cancel__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+  }
 
   @container (max-width: 780px) {
     .rec-row {

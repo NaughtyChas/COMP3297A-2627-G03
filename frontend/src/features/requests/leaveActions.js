@@ -33,6 +33,10 @@ export function updateOwnLeave(id, userId, values) {
   return writeLeave(`/leave-applications/${id}/`, 'PATCH', values, id, userId, ['PENDING', 'AUTO_APPROVED'])
 }
 
+export function cancelLeave(id, applicantId) {
+  return writeLeave(`/leave-applications/${id}/cancel/`, 'POST', undefined, id, applicantId, ['CANCELLED'])
+}
+
 export function cancelOwnLeave(id, userId) {
-  return writeLeave(`/leave-applications/${id}/cancel/`, 'POST', undefined, id, userId, ['CANCELLED'])
+  return cancelLeave(id, userId)
 }

@@ -13,6 +13,7 @@ export function validateStaffLeave(data, requestedDate) {
       || !isWireEnum(item?.type) || !isWireEnum(item?.status)
       || !isoDate.test(item?.start_date) || !isoDate.test(item?.end_date)
       || typeof item?.days !== 'number' || item.days <= 0
+      || typeof item?.can_cancel !== 'boolean'
       || !person || person.id !== item.applicant || typeof person.name !== 'string'
       || typeof person.staff_id !== 'string' || typeof person.department !== 'string') {
       throw new Error('Invalid staff leave response.')
