@@ -75,13 +75,13 @@ export default function EditRequestPage({ user }) {
   async function checkStatus(values) {
     const current = await fetchOwnLeave(id, user.id)
     client.setQueryData(queryKeys.leaveDetail(user.id, id), current)
+    if (current.updated_at !== baseline.current && matchesDraft(current, values)) {
+      showSaved(current)
+      return current
+    }
     if (!current.can_edit) {
       setConflict('This request changed while you were editing it.')
       void client.invalidateQueries({ queryKey: ['users', user.id] })
-      return current
-    }
-    if (current.updated_at !== baseline.current && matchesDraft(current, values)) {
-      showSaved(current)
       return current
     }
     if (current.updated_at !== baseline.current) {

@@ -19,15 +19,17 @@ const render = props => renderToStaticMarkup(<StaffLeaveRecordsPage {...base} {.
 
 describe('StaffLeaveRecordsPage', () => {
   it('renders every status returned by the endpoint', () => {
-    const statuses = ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']
+    const statuses = ['PENDING', 'APPROVED', 'AUTO_APPROVED', 'REJECTED', 'CANCELLED']
     const html = render({ data: { date: '2026-11-10', items: statuses.map((status, index) => item(index + 1, status)) } })
     for (const status of statuses) expect(html).toContain(`data-status="${status}"`)
-    expect(html).toContain('4 records')
+    expect(html).toContain('5 records')
+    expect(html).toContain('Auto-approved')
   })
 
   it('counts approved leave as away, pending separately, and each person once', () => {
     expect(absenceCounts([item(1, 'PENDING', 7), item(2, 'APPROVED', 7), item(3, 'CANCELLED', 8), item(4, 'REJECTED', 9)])).toEqual({ away: 1, pending: 0 })
     expect(absenceCounts([item(1, 'PENDING', 7), item(2, 'PENDING', 7), item(3, 'APPROVED', 8)])).toEqual({ away: 1, pending: 1 })
+    expect(absenceCounts([item(1, 'APPROVED', 7), item(2, 'AUTO_APPROVED', 7), item(3, 'AUTO_APPROVED', 8), item(4, 'PENDING', 8)])).toEqual({ away: 2, pending: 0 })
     expect(absenceCounts(undefined)).toEqual({ away: 0, pending: 0 })
   })
 

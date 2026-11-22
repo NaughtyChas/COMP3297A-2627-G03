@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { createQueryClient, queryKeys } from '../../api/query'
 import { DashboardSummary, DashboardSummaryView } from './DashboardSummary'
+import { upcomingLeave } from './ComingUpTile'
 import { RecentLeaveView } from './RecentLeave'
 import { validateDashboard } from './dashboardQuery'
 
@@ -90,20 +91,30 @@ describe('recent leave', () => {
 
   it('shows the type, period, days and status of the newest five, in the API order', () => {
     const data = [
+      record(8, { type: 'SPECIAL', status: 'AUTO_APPROVED', days: 1, end_date: '2026-11-10' }),
       record(7, { status: 'APPROVED' }),
       record(6, { type: 'SICK', start_date: '2026-11-05', end_date: '2026-11-05', days: 1, status: 'REJECTED' }),
       record(5), record(4), record(3), record(2), record(1),
     ]
     const html = renderRecent({ data })
     expect(html.match(/<li\b/g)).toHaveLength(5)
-    expect(html).toContain('Latest 5 of 7')
+    expect(html).toContain('Latest 5 of 8')
     expect(html).toContain('Annual leave')
     expect(html).toContain('10–12 Nov 2026 · 3 days')
     expect(html).toContain('Sick leave')
     expect(html).toContain('5 Nov 2026 · 1 day')
     expect(html).toContain('Approved')
     expect(html).toContain('Rejected')
+    expect(html).toContain('Special leave')
+    expect(html).toContain('Auto-approved')
     expect(html).toContain('href="/requests"')
+  })
+
+  it('keeps Auto-approved leave in the upcoming list', () => {
+    expect(upcomingLeave([
+      record(1, { status: 'AUTO_APPROVED', start_date: '2026-11-10', end_date: '2026-11-10' }),
+      record(2, { status: 'REJECTED', start_date: '2026-11-10', end_date: '2026-11-10' }),
+    ], '2026-11-09').map(item => item.id)).toEqual([1])
   })
 
   it('omits the count when every request fits', () => {

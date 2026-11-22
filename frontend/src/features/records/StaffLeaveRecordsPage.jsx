@@ -3,19 +3,19 @@ import { Button, FieldError, Input, Label, TextField } from '@heroui/react'
 
 import { EmptyState, Icon, PageHeader, RequestDialog, SkeletonRows, StatusPill, TypeChip, UserAvatar, icons } from '../../components'
 import { parseDate, shiftDate } from '../../lib/businessDate'
-import { formatDate, formatDays, formatLongDate, formatPeriod, parseDateParts } from '../../lib/leaveFormat'
+import { formatDate, formatDays, formatLongDate, formatPeriod, isActiveLeaveStatus, isApprovedAbsence, parseDateParts } from '../../lib/leaveFormat'
 import './records.css'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-const ACTIVE = new Set(['PENDING', 'APPROVED'])
 // Native date inputs report each typed year digit, so "0202" passes on the way to "2026".
 const EARLIEST_YEAR = 1900
 
 /** Distinct people with approved leave on this date, and others who are only waiting for a decision. */
 export function absenceCounts(items) {
-  const people = status => new Set((items ?? []).filter(item => item.status === status).map(item => item.applicant))
-  const away = people('APPROVED')
-  return { away: away.size, pending: [...people('PENDING')].filter(person => !away.has(person)).length }
+  const people = predicate => new Set((items ?? []).filter(predicate).map(item => item.applicant))
+  const away = people(item => isApprovedAbsence(item.status))
+  const pending = people(item => item.status === 'PENDING')
+  return { away: away.size, pending: [...pending].filter(person => !away.has(person)).length }
 }
 
 function dayStatus(query) {
@@ -90,7 +90,7 @@ function WeekStrip({ week, date, today, onSelect }) {
 function RecordRow({ item, onOpen }) {
   const person = item.applicant_summary
   return (
-    <li className="rec-row" data-active={ACTIVE.has(item.status)}>
+    <li className="rec-row" data-active={isActiveLeaveStatus(item.status)}>
       <button type="button" className="rec-row__person" onClick={() => onOpen(item)}>
         <UserAvatar id={person.id} name={person.name} size={32} />
         <span>

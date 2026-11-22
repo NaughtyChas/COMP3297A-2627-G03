@@ -1,9 +1,8 @@
 import { daysBetween, inclusiveDays, shiftDate } from '../../lib/businessDate'
-import { formatDays, formatPeriod, leaveLabel } from '../../lib/leaveFormat'
+import { formatDays, formatPeriod, isActiveLeaveStatus, leaveLabel } from '../../lib/leaveFormat'
 
 // Live hints for the request form. These mirror backend/leave/rules.py so people see a problem
 // while they choose dates, but the server still decides: it may refuse what these allow.
-const ACTIVE = new Set(['PENDING', 'APPROVED'])
 const REASON_OVER_DAYS = 4
 const SICK_LOOKBACK_DAYS = 7
 
@@ -11,11 +10,12 @@ const yearOf = date => Number(String(date).slice(0, 4))
 
 /** Own requests that hold dates and balance, without the one being edited. */
 export function activeRequests(history, excludeId) {
-  return (history ?? []).filter(item => ACTIVE.has(item.status) && item.id !== excludeId)
+  return (history ?? []).filter(item => isActiveLeaveStatus(item.status) && item.id !== excludeId)
 }
 
 /** What is left of a quota in one calendar year. Null until the history and quota are known. */
 export function availableDays({ type, year, quota, history, excludeId }) {
+  if (type !== 'ANNUAL' && type !== 'SICK') return null
   if (!history || !Number.isSafeInteger(quota)) return null
   const reserved = activeRequests(history, excludeId)
     .filter(item => item.type === type && yearOf(item.start_date) === year)
@@ -67,7 +67,7 @@ function typeRuleCheck(type, start, end, today) {
   const tooOld = end && daysBetween(end, today) > SICK_LOOKBACK_DAYS
   return {
     key: 'recent',
-    label: 'Ends no more than 7 days ago',
+    label: `${type === 'SPECIAL' ? 'Special' : 'Sick'} leave ends no more than 7 days ago`,
     state: !end ? 'idle' : tooOld ? 'bad' : 'ok',
     detail: tooOld ? 'Choose a more recent end date' : '',
   }
@@ -86,6 +86,7 @@ function overlapCheck(overlaps, ready, known) {
 }
 
 function balanceCheck(type, days, available) {
+  if (type === 'SPECIAL') return null
   const short = days != null && available != null && days > available
   return {
     key: 'balance',
@@ -103,7 +104,7 @@ export function evaluateDraft({ values, today, history, quotas, excludeId }) {
   const days = inclusiveDays(start, end)
   const ready = days != null
   const year = yearOf(start || today)
-  const quota = type === 'ANNUAL' ? quotas?.annual : quotas?.sick
+  const quota = type === 'ANNUAL' ? quotas?.annual : type === 'SICK' ? quotas?.sick : null
   const available = availableDays({ type, year, quota, history, excludeId })
   const overlaps = ready ? findOverlaps({ start, end, history, excludeId }) : []
 
@@ -112,12 +113,13 @@ export function evaluateDraft({ values, today, history, quotas, excludeId }) {
     typeRuleCheck(type, start, end, today),
     overlapCheck(overlaps, ready, Boolean(history)),
     balanceCheck(type, days, available),
-  ]
-  if (days != null && days > REASON_OVER_DAYS) {
+  ].filter(Boolean)
+  const reasonRequired = type === 'SPECIAL' || (days != null && days > REASON_OVER_DAYS)
+  if (reasonRequired) {
     const hasReason = Boolean((reason || '').trim())
     checks.push({
       key: 'reason',
-      label: 'Reason for leave over 4 days',
+      label: type === 'SPECIAL' ? 'Reason for Special leave' : 'Reason for leave over 4 days',
       state: hasReason ? 'ok' : 'bad',
       detail: hasReason ? '' : 'Add a reason below',
     })
@@ -127,7 +129,7 @@ export function evaluateDraft({ values, today, history, quotas, excludeId }) {
     available,
     after: days != null && available != null ? available - days : null,
     overlaps,
-    reasonRequired: days != null && days > REASON_OVER_DAYS,
+    reasonRequired,
     checks,
   }
 }

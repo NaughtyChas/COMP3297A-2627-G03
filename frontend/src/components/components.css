@@ -149,6 +149,9 @@
   .lf-pill[data-status='APPROVED'] {
     --lf-dot: var(--ok);
   }
+  .lf-pill[data-status='AUTO_APPROVED'] {
+    --lf-dot: var(--brand);
+  }
   .lf-pill[data-status='REJECTED'] {
     --lf-dot: var(--bad);
   }
@@ -349,6 +352,10 @@
   .lf-type[data-type='SICK'] {
     background: var(--avb1);
     color: var(--avf1);
+  }
+  .lf-type[data-type='SPECIAL'] {
+    background: var(--avb3);
+    color: var(--avf3);
   }
   .lf-you {
     display: inline-block;

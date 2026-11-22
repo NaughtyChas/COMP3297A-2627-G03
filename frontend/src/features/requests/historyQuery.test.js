@@ -15,6 +15,12 @@ describe('leave history contract', () => {
     expect(validateLeaveHistory({ items: [item] })).toEqual([item])
   })
 
+  it('accepts v1.1 and future enum values without dropping the history', () => {
+    const v11 = { ...item, type: 'SPECIAL', status: 'AUTO_APPROVED' }
+    const future = { ...item, id: 106, type: 'COMPASSIONATE', status: 'ON_HOLD' }
+    expect(validateLeaveHistory({ items: [v11, future] })).toEqual([v11, future])
+  })
+
   it('rejects incomplete records instead of showing a partial history', () => {
     expect(() => validateLeaveHistory({ items: [{ ...item, can_cancel: undefined }] })).toThrow('unexpected leave history')
     expect(() => validateLeaveHistory({ items: null })).toThrow('unexpected leave history')

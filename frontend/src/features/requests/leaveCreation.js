@@ -1,14 +1,15 @@
 import { ApiError, apiRequest } from '../../api/client'
+import { isActiveLeaveStatus, LEAVE_TYPES } from '../../lib/leaveFormat'
 
 function validRecord(record, userId) {
   return Number.isSafeInteger(record?.id) && record.id > 0
     && record.applicant === userId
-    && ['ANNUAL', 'SICK'].includes(record.type)
+    && LEAVE_TYPES.includes(record.type)
     && typeof record.start_date === 'string'
     && typeof record.end_date === 'string'
     && Number.isSafeInteger(record.days) && record.days > 0
-    && record.status === 'PENDING'
-    && record.can_edit === true && record.can_cancel === true
+    && ((record.status === 'PENDING' && record.can_edit === true && record.can_cancel === true)
+      || (record.status === 'AUTO_APPROVED' && record.can_edit === false && record.can_cancel === true))
 }
 
 /** A malformed success is uncertain: the write may already have committed. */
@@ -40,5 +41,5 @@ export async function findSubmittedLeave(values, userId) {
     && item.start_date === values.start_date
     && item.end_date === values.end_date
     && item.reason === values.reason.trim()
-    && ['PENDING', 'APPROVED'].includes(item.status)) || null
+    && isActiveLeaveStatus(item.status)) || null
 }
