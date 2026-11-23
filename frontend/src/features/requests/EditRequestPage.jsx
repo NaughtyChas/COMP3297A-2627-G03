@@ -17,6 +17,8 @@ function matchesDraft(record, values) {
     && record.reason === values.reason.trim()
 }
 
+const SUCCESSFUL_EDIT_STATUSES = new Set(['PENDING', 'AUTO_APPROVED'])
+
 function StateCard({ title, message, onRetry }) {
   return (
     <div className="rq-card rq-state">
@@ -75,7 +77,9 @@ export default function EditRequestPage({ user }) {
   async function checkStatus(values) {
     const current = await fetchOwnLeave(id, user.id)
     client.setQueryData(queryKeys.leaveDetail(user.id, id), current)
-    if (current.updated_at !== baseline.current && matchesDraft(current, values)) {
+    if (current.updated_at !== baseline.current
+      && SUCCESSFUL_EDIT_STATUSES.has(current.status)
+      && matchesDraft(current, values)) {
       showSaved(current)
       return current
     }
