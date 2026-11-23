@@ -24,7 +24,7 @@ test('pending history entry opens a prefilled edit form and saves through PATCH'
   await pickRange(page, '2026-11-10', '2026-11-13')
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByRole('heading', { name: 'Changes saved' })).toBeVisible()
-  await expect(page.getByText('updated and remains Pending')).toBeVisible()
+  await expect(page.getByText('Its current status is Pending')).toBeVisible()
   expect(await page.pageErrors()).toEqual([])
 })
 
@@ -107,7 +107,7 @@ test('an uncertain edit recognises the matching Auto-approved result', async ({ 
   await page.getByRole('button', { name: 'Check request status' }).click()
 
   await expect(page.getByRole('heading', { name: 'Changes saved' })).toBeVisible()
-  await expect(page.getByText('updated and remains Auto-approved')).toBeVisible()
+  await expect(page.getByText('Its current status is Auto-approved')).toBeVisible()
   expect(writes).toBe(1)
   expect(await page.pageErrors()).toEqual([])
 })
