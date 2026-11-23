@@ -19,6 +19,13 @@ describe('leave form date and rule guidance', () => {
     expect(validateLeaveDraft({ ...draft, end_date: '2026-11-27', reason: 'Family trip' }, today)).toEqual({})
   })
 
+  it('requires a reason for Special and applies the seven-day limit to its end date', () => {
+    const special = { type: 'SPECIAL', start_date: '2026-10-21', end_date: '2026-10-26', reason: 'Family visit' }
+    expect(validateLeaveDraft(special, today)).toEqual({})
+    expect(validateLeaveDraft({ ...special, end_date: '2026-10-25' }, today).end_date).toBeDefined()
+    expect(validateLeaveDraft({ ...draft, type: 'SPECIAL', reason: '   ' }, today).reason).toBeDefined()
+  })
+
   it('keeps single-year periods and uses the Hong Kong business date rules', () => {
     expect(validateLeaveDraft({ ...draft, start_date: today, end_date: today }, today).start_date).toBeDefined()
     expect(validateLeaveDraft({ ...draft, start_date: '2026-12-30', end_date: '2027-01-02' }, today).end_date).toBeDefined()

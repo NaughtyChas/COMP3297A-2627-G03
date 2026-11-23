@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { queryKeys } from '../../api/query'
 import { Icon, useConfirm } from '../../components'
 import { businessToday, shiftDate } from '../../lib/businessDate'
-import { formatPeriod, leaveLabel } from '../../lib/leaveFormat'
+import { formatPeriod, leaveLabel, LEAVE_TYPES, LEAVE_SHORT_LABELS } from '../../lib/leaveFormat'
 import LeaveCalendar from './LeaveCalendar'
 import { fetchLeaveHistory } from './historyQuery'
 import { availableDays, evaluateDraft, leaveMarks } from './leaveChecks'
@@ -14,7 +14,6 @@ import './requests.css'
 
 const emptyDraft = { type: 'ANNUAL', start_date: '', end_date: '', reason: '' }
 const fieldNames = ['type', 'start_date', 'end_date', 'reason']
-const typeOptions = [['ANNUAL', 'Annual'], ['SICK', 'Sick']]
 const checkIcons = { ok: 'checkFill', bad: 'badFill' }
 
 function cleanFieldErrors(fields = {}) {
@@ -34,7 +33,7 @@ function TypePicker({ value, available, isDisabled, onChange }) {
     <fieldset className="rq-types" data-type={value} disabled={isDisabled}>
       <legend className="sr-only">Leave type</legend>
       <span className="rq-types__thumb" aria-hidden="true" />
-      {typeOptions.map(([type, label]) => (
+      {LEAVE_TYPES.map(type => (
         <label className="rq-type" key={type}>
           <input
             className="sr-only"
@@ -44,7 +43,7 @@ function TypePicker({ value, available, isDisabled, onChange }) {
             checked={value === type}
             onChange={() => onChange(type)}
           />
-          <strong>{label}</strong>
+          <strong>{LEAVE_SHORT_LABELS[type]}</strong>
           {available[type] != null && (
             <small>{Math.max(available[type], 0)} {available[type] === 1 ? 'day' : 'days'} available</small>
           )}
@@ -137,7 +136,7 @@ export default function LeaveApplicationForm({
 
   function update(key, value) {
     setValues(current => ({ ...current, [key]: value }))
-    clearFor([key])
+    clearFor(key === 'type' ? fieldNames : [key])
   }
 
   function chooseDates(start, end) {
@@ -250,7 +249,7 @@ export default function LeaveApplicationForm({
           <TextField name="reason" isRequired={summary.reasonRequired} isDisabled={disabled} value={values.reason} onChange={value => update('reason', value)} className="rq-reason">
             <div className="rq-reason__label">
               <Label>Reason</Label>
-              <span data-required={summary.reasonRequired}>{summary.reasonRequired ? 'Required over 4 days' : 'Optional'}</span>
+              <span data-required={summary.reasonRequired}>{summary.reasonRequired ? (values.type === 'SPECIAL' ? 'Required' : 'Required over 4 days') : 'Optional'}</span>
             </div>
             <TextArea rows={3} placeholder="Add context for your Approver" />
             <FieldError>{({ validationErrors }) => validationErrors.join(' ')}</FieldError>
