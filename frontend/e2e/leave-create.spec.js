@@ -1,6 +1,6 @@
 import process from 'node:process'
 import { expect, test } from '@playwright/test'
-import { pickRange, useContract } from './contract.js'
+import { contract, pickRange, useContract } from './contract.js'
 
 const newPath = (process.env.E2E_TARGET || 'preview') === 'preview'
   ? '/static/requests/new' : '/requests/new'
@@ -22,6 +22,47 @@ test('Staff sees inclusive days and the saved Pending request from the API respo
   await expect(page.getByText('Request ID')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(await page.pageErrors()).toEqual([])
+})
+
+test('Special keeps the end-date boundary and clears type-specific errors on switching', async ({ page }) => {
+  await useContract(page, { actor: 'alice' })
+  await page.goto(newPath)
+  await page.getByText('Special', { exact: true }).click()
+  await pickRange(page, '2026-10-23', '2026-10-25')
+  await page.getByRole('button', { name: 'Submit request' }).click()
+  await expect(page.getByText('Special leave cannot end more than 7 days in the past.')).toBeVisible()
+  await expect(page.getByText('A reason is required for Special leave.')).toBeVisible()
+  await expect(page.locator('.rq-balance')).toHaveCount(0)
+  await pickRange(page, '2026-10-23', '2026-10-26')
+  await expect(check(page, 'Special leave ends')).toHaveAttribute('data-state', 'ok')
+  await page.getByText('Sick', { exact: true }).click()
+  await expect(page.getByText('A reason is required for Special leave.')).toHaveCount(0)
+  await expect(page.locator('.rq-balance')).toContainText('Sick balance')
+})
+
+test('recovers a saved automatic Special request without a second submission', async ({ page }) => {
+  const scenario = contract.endpoints.find(endpoint => endpoint.key === 'POST /leave-applications/')
+    .scenarios.special_birthday_auto_approved
+  const saved = scenario.response.body.data
+  let writes = 0
+  await useContract(page, { actor: 'alice' })
+  await page.route('**/api/leave-applications/', route => {
+    if (route.request().method() === 'POST') {
+      expect(route.request().postDataJSON()).toEqual(scenario.request)
+      writes += 1
+      return route.abort()
+    }
+    return writes ? route.fulfill({ json: { data: { items: [saved] } } }) : route.fallback()
+  })
+  await page.goto(newPath)
+  await page.getByText('Special', { exact: true }).click()
+  await pickRange(page, saved.start_date, saved.end_date)
+  await page.getByRole('textbox', { name: 'Reason' }).fill(saved.reason)
+  await page.getByRole('button', { name: 'Submit request' }).click()
+  await expect(page.getByRole('button', { name: 'Submit request' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Check request status' }).click()
+  await expect(page.locator('[data-status="AUTO_APPROVED"]')).toBeVisible()
+  expect(writes).toBe(1)
 })
 
 test('five days require a reason and a period cannot cross a year', async ({ page }) => {
