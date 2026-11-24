@@ -726,12 +726,12 @@ edit and cancel responses use this one object.
 | `end_date` | `YYYY-MM-DD` date, inclusive; same year as `start_date` |
 | `days` | Integer of at least 1; `(end_date - start_date).days + 1`; derived by the server |
 | `reason` | String, max 1000; `""` when absent |
-| `status` | `PENDING`, `APPROVED`, `REJECTED` or `CANCELLED`; v1.1 adds `AUTO_APPROVED` (planned) |
+| `status` | `PENDING`, `APPROVED`, `REJECTED` or `CANCELLED`; v1.1 adds `AUTO_APPROVED` |
 | `approval_comment` | String, max 1000; `""` before a decision or when the optional comment was omitted; kept on cancellation |
 | `created_at` | Timezone-aware ISO 8601 timestamp, immutable |
 | `updated_at` | Timezone-aware ISO 8601 timestamp of the last persisted change, including status changes |
 | `can_edit` | Boolean: the viewer owns the record and its status is `PENDING` |
-| `can_cancel` | Boolean. v1.0: the viewer owns the record and either its status is `PENDING`, or its status is `APPROVED` and `start_date` is after the Hong Kong business date. v1.1 (planned): follows [Cancellation](#cancellation) for the current viewer, including future Auto-approved leave and the Approver exception |
+| `can_cancel` | Boolean. v1.0: the viewer owns the record and either its status is `PENDING`, or its status is `APPROVED` and `start_date` is after the Hong Kong business date. v1.1: follows [Cancellation](#cancellation) for the current viewer, including future Auto-approved leave and the Approver exception |
 
 Pending leave stays cancellable after its dates pass. Approved leave is not
 cancellable on its start date or later. The Approver owns only their own
@@ -853,7 +853,7 @@ in [Validation rules](#validation-rules). No query fields.
 
 **Success:** 201 `{"data": Leave}`. The leave is `PENDING`, `approval_comment`
 is `""`, the timestamps are current and both action flags are true. It reserves
-the quota for its type and year. In v1.1 (planned) the result may instead be
+the quota for its type and year. In v1.1 the result may instead be
 `AUTO_APPROVED`; see [Create and Pending edit](#create-and-pending-edit).
 
 **Errors:**
@@ -896,7 +896,7 @@ same-state lost-update detection. This is how #13's rule that stale requests
 must not change a record is met: a request is refused when the record's current
 state no longer allows it, and a balance is never restored twice.
 
-**Success:** 200 `{"data": Leave}`, still `PENDING` (v1.1, planned: or
+**Success:** 200 `{"data": Leave}`, still `PENDING` (v1.1: or
 `AUTO_APPROVED` when the edited application is eligible). It preserves `id`,
 `applicant` and `created_at`, and updates `updated_at` and the accounting. An
 empty `{}` body still revalidates.
@@ -920,7 +920,7 @@ approval queue and the staff leave records.
 
 ### `POST /leave-applications/{id}/cancel/`
 
-Cancel the signed-in user's own leave application. v1.1 (planned) also lets the
+Cancel the signed-in user's own leave application. v1.1 also lets the
 Approver cancel another person's future Auto-approved leave; see
 [Cancellation](#cancellation).
 
@@ -1072,7 +1072,8 @@ are:
 Additive, examples only. The frontend now implements the v1.1 revision (#74 to
 #76). Added supplementary records 206 and 207, future Auto-approved Annual and
 Special leave. No scenario lists them; `seed_demo` loads every supplementary
-record so the demo shows the v1.1 states. No endpoint or scenario changed.
+record so the demo shows the v1.1 states. No endpoint or scenario changed. Removed the last "(planned)" labels from the
+Leave fields and the create, edit and cancel endpoints.
 Affects #79.
 
 ### 2026-11-22 (B05.3 and B05.4 lifecycle and reads)
