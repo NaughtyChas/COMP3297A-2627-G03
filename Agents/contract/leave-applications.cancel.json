@@ -266,10 +266,6 @@
       }
     },
     "auto_approved_cancelled_by_owner": {
-      "status": "planned",
-      "tickets": [
-        "#72"
-      ],
       "note": "Owner cancels future Auto-approved leave like Approved leave; the annual day is released.",
       "as": "alice",
       "setup": {
@@ -305,10 +301,6 @@
       }
     },
     "approver_cancels_auto_approved": {
-      "status": "planned",
-      "tickets": [
-        "#72"
-      ],
       "note": "The Approver may cancel another person's Auto-approved leave before it starts.",
       "as": "kevin",
       "setup": {
@@ -344,10 +336,6 @@
       }
     },
     "approver_cannot_cancel_manual_approval": {
-      "status": "planned",
-      "tickets": [
-        "#72"
-      ],
       "note": "Another person's manually Approved leave stays owner-only.",
       "as": "kevin",
       "params": {
@@ -368,10 +356,6 @@
       }
     },
     "approver_auto_approved_started": {
-      "status": "planned",
-      "tickets": [
-        "#72"
-      ],
       "note": "Auto-approved leave that has started cannot be cancelled by anyone.",
       "as": "kevin",
       "setup": {
@@ -397,10 +381,6 @@
       }
     },
     "approver_record_already_final": {
-      "status": "planned",
-      "tickets": [
-        "#72"
-      ],
       "note": "Rejected or Cancelled records report the state, not a permission problem, so a lost race reads correctly.",
       "as": "kevin",
       "params": {
@@ -421,10 +401,6 @@
       }
     },
     "staff_cannot_cancel_others_auto_approved": {
-      "status": "planned",
-      "tickets": [
-        "#72"
-      ],
       "note": "Only the owner and the Approver may cancel Auto-approved leave.",
       "as": "alice",
       "setup": {
@@ -450,10 +426,6 @@
       }
     },
     "special_pending_cancelled": {
-      "status": "planned",
-      "tickets": [
-        "#72"
-      ],
       "note": "Special leave follows the same cancellation rules; no quota changes.",
       "as": "alice",
       "setup": {

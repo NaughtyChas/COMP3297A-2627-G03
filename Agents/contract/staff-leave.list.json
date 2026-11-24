@@ -411,10 +411,6 @@
       }
     },
     "auto_approved_cancellable": {
-      "status": "planned",
-      "tickets": [
-        "#73"
-      ],
       "note": "The Approver sees can_cancel true only on another person's future Auto-approved record.",
       "as": "kevin",
       "setup": {
