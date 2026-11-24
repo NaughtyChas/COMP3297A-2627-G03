@@ -227,6 +227,7 @@ export default function LeaveApplicationForm({
           <div className="rq-legend">
             <span data-key="pending">Your pending</span>
             <span data-key="approved">Your approved</span>
+            <span data-key="auto">Your auto-approved</span>
             <span data-key="today">Today</span>
             <span data-key="overlap">Overlap</span>
           </div>
