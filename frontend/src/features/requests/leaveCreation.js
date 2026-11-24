@@ -1,15 +1,12 @@
 import { ApiError, apiRequest } from '../../api/client'
 import { isActiveLeaveStatus, LEAVE_TYPES } from '../../lib/leaveFormat'
 
+import { isLeaveRecord, validateLeaveHistory } from './historyQuery'
+
 function validRecord(record, userId) {
-  return Number.isSafeInteger(record?.id) && record.id > 0
-    && record.applicant === userId
+  return isLeaveRecord(record) && record.id > 0 && record.applicant === userId
     && LEAVE_TYPES.includes(record.type)
-    && typeof record.start_date === 'string'
-    && typeof record.end_date === 'string'
-    && Number.isSafeInteger(record.days) && record.days > 0
-    && ((record.status === 'PENDING' && record.can_edit === true && record.can_cancel === true)
-      || (record.status === 'AUTO_APPROVED' && record.can_edit === false && record.can_cancel === true))
+    && ['PENDING', 'AUTO_APPROVED'].includes(record.status)
 }
 
 /** A malformed success is uncertain: the write may already have committed. */
@@ -32,11 +29,8 @@ export async function createLeaveApplication(values, userId) {
 
 /** Recheck after an uncertain write before the form permits another submission. */
 export async function findSubmittedLeave(values, userId) {
-  const history = await apiRequest('/leave-applications/')
-  if (!Array.isArray(history?.items)) {
-    throw new ApiError(0, 'invalid_response', 'The request history could not be checked.')
-  }
-  return history.items.find(item => item.applicant === userId
+  const history = validateLeaveHistory(await apiRequest('/leave-applications/'))
+  return history.find(item => item.applicant === userId
     && item.type === values.type
     && item.start_date === values.start_date
     && item.end_date === values.end_date
