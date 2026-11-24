@@ -528,10 +528,6 @@
       }
     },
     "auto_approved_not_pending": {
-      "status": "planned",
-      "tickets": [
-        "#73"
-      ],
       "note": "Auto-approved leave needs no decision; the Approver cancels it instead.",
       "as": "kevin",
       "setup": {
@@ -562,10 +558,6 @@
       }
     },
     "special_approved": {
-      "status": "planned",
-      "tickets": [
-        "#73"
-      ],
       "note": "Special leave is decided like other leave and still charges no quota.",
       "as": "kevin",
       "setup": {

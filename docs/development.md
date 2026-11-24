@@ -1,9 +1,9 @@
 # Developing LeaveFlowSE
 
 For v1.1 work, read the [requirement changes and client clarification](../Agents/docs/full_spec.md#v11-requirement-changes)
-and the [provisional v1.1 revision](../Agents/docs/api_contract.md#v11-revision-provisional)
-first. Unmarked scenarios and backend fixtures remain v1.0; scenarios marked
-planned describe the provisional v1.1 target. Coordinate shared rule, enum and serializer
+and the [v1.1 revision](../Agents/docs/api_contract.md#v11-revision-provisional)
+first. The backend implements every contract scenario, v1.1 included, so build
+frontend work against them. Coordinate shared rule, enum and serializer
 edits between owners. Frontend tickets include real backend integration.
 The memo requires no framework, database or dependency migration.
 

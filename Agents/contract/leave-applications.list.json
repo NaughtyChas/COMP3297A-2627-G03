@@ -437,10 +437,6 @@
       }
     },
     "alice_history_v11": {
-      "status": "planned",
-      "tickets": [
-        "#73"
-      ],
       "note": "History includes Auto-approved and Special records in the usual order.",
       "as": "alice",
       "setup": {

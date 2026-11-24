@@ -812,10 +812,6 @@
       }
     },
     "auto_approved_not_editable": {
-      "status": "planned",
-      "tickets": [
-        "#72"
-      ],
       "note": "Only Pending applications are editable.",
       "as": "alice",
       "setup": {
