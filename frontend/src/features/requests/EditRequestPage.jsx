@@ -100,14 +100,14 @@ export default function EditRequestPage({ user }) {
     <section className="rq-page" aria-label="Edit leave request">
       <PageHeader
         title="Edit request"
-        description={validId && !saved && !conflict && detail.data?.can_edit ? `Your Approver will see the revised Pending request. Request #${id}.` : undefined}
+        description={validId && !saved && !conflict && detail.data?.can_edit ? `Request #${id}. A revised request that qualifies is auto-approved; otherwise it waits for your Approver.` : undefined}
       />
       {!validId ? <StateCard title="Request not found" message="Choose a request from your leave history." />
         : saved ? (
           <div className="rq-card rq-done">
             <span className="rq-done__mark" aria-hidden="true"><Icon name="check" size={22} /></span>
             <h2>Changes saved</h2>
-            <p>Your request #{saved.id} was updated and remains {STATUS_LABELS[saved.status]}.</p>
+            <p>Your request #{saved.id} was updated and {saved.status === 'PENDING' ? 'remains' : 'is now'} {STATUS_LABELS[saved.status]}.</p>
             <StatusPill status={saved.status} />
             <div className="rq-done__actions">
               <Link className={buttonVariants({ variant: 'primary' })} to={appPaths.requests} state={{ highlight: saved.id }}>View in My leave</Link>

@@ -143,7 +143,7 @@ test('an uncertain edit recognises the matching Auto-approved result', async ({ 
   await page.getByRole('button', { name: 'Check request status' }).click()
 
   await expect(page.getByRole('heading', { name: 'Changes saved' })).toBeVisible()
-  await expect(page.getByText('updated and remains Auto-approved')).toBeVisible()
+  await expect(page.getByText('updated and is now Auto-approved')).toBeVisible()
   expect(writes).toBe(1)
   expect(await page.pageErrors()).toEqual([])
 })

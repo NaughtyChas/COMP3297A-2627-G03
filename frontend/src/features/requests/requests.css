@@ -246,6 +246,9 @@
   .rq-legend [data-key='approved']::before {
     background: var(--ok);
   }
+  .rq-legend [data-key='auto']::before {
+    background: var(--brand);
+  }
   .rq-legend [data-key='today']::before,
   .rq-legend [data-key='overlap']::before {
     width: 12px;
