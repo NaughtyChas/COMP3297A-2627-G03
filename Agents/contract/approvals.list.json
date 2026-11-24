@@ -149,10 +149,6 @@
       }
     },
     "pending_queue_with_special": {
-      "status": "planned",
-      "tickets": [
-        "#73"
-      ],
       "note": "Special leave waiting for a decision joins the queue in start-date order. Auto-approved leave never appears.",
       "as": "kevin",
       "setup": {

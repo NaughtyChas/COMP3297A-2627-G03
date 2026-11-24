@@ -104,10 +104,6 @@
       }
     },
     "alice_dashboard_v11": {
-      "status": "planned",
-      "tickets": [
-        "#73"
-      ],
       "note": "Auto-approved annual leave (203) reserves its day; Pending Special leave (205) charges no quota.",
       "as": "alice",
       "setup": {
@@ -133,10 +129,6 @@
       }
     },
     "kevin_dashboard_v11": {
-      "status": "planned",
-      "tickets": [
-        "#73"
-      ],
       "note": "Pending Special leave counts as awaiting approval.",
       "as": "kevin",
       "setup": {
