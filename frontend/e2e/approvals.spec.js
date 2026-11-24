@@ -55,6 +55,17 @@ test('leave over four days opens the dialog instead of deciding from the row', a
   expect(decisions).toBe(0)
 })
 
+test('Pending Special leave uses the existing manual decision flow', async ({ page }) => {
+  await openApprovals(page, { overrides: {
+    'GET /approvals/': 'pending_queue_with_special',
+    'POST /leave-applications/{id}/decision/': 'special_approved',
+  } })
+  await expect(row(page, 205)).toContainText('Special')
+  await expect(page.locator('[data-status="AUTO_APPROVED"]')).toHaveCount(0)
+  await row(page, 205).getByRole('button', { name: 'Approve', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Request #205 approved.' })).toBeVisible()
+})
+
 test('rejecting asks first, and keeping the request sends nothing', async ({ page }) => {
   let decisions = 0
   await openApprovals(page)

@@ -112,8 +112,35 @@ function RecordRow({ item, onOpen }) {
   )
 }
 
+function CancellationFooter({ item, action, onCancel, onCheckCancel }) {
+  const active = action?.id === item.id ? action : null
+  const busy = active?.phase === 'pending' || active?.phase === 'checking'
+  const needsCheck = active?.phase === 'uncertain' || active?.phase === 'checking'
+  return (
+    <div className="rec-cancel">
+      {active?.message && (
+        <p data-phase={active.phase} role={active.phase === 'success' ? 'status' : 'alert'}>{active.message}</p>
+      )}
+      {(item.can_cancel || needsCheck) && (
+        <div className="rec-cancel__actions">
+          {needsCheck ? (
+            <Button variant="secondary" isPending={active.phase === 'checking'} isDisabled={busy} onPress={() => onCheckCancel?.(item)}>
+              Check record status
+            </Button>
+          ) : (
+            <Button variant="secondary" isPending={active?.phase === 'pending'} isDisabled={busy} onPress={() => onCancel?.(item)}>
+              Cancel leave
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function StaffLeaveRecordsPage({
   today, date, week = [], onDateChange, data, isPending = false, isFetching = false, error, onRetry, onRefresh,
+  action, onCancel, onCheckCancel,
 }) {
   const [openId, setOpenId] = useState(null)
   const fieldError = error?.code === 'validation_error' ? error.fields?.date?.[0] : null
@@ -172,7 +199,13 @@ export default function StaffLeaveRecordsPage({
                 </ul>
               ) : null}
       </div>
-      <RequestDialog request={opened} onClose={() => setOpenId(null)} />
+      <RequestDialog
+        request={opened}
+        onClose={() => setOpenId(null)}
+        footer={opened && (opened.can_cancel || action?.id === opened.id) && (
+          <CancellationFooter item={opened} action={action} onCancel={onCancel} onCheckCancel={onCheckCancel} />
+        )}
+      />
     </section>
   )
 }
