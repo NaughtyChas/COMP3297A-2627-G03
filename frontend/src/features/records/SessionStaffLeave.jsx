@@ -78,9 +78,9 @@ function RecordsQuery({ viewer }) {
 
   async function cancelRecord(item) {
     if (lock.current || !item.can_cancel) return
-    const person = item.applicant_summary.name
+    const person = item.applicant === viewer.id ? 'your' : `${item.applicant_summary.name}'s`
     const agreed = await confirm({
-      title: `Cancel ${person}'s ${leaveLabel(item.type).toLowerCase()}?`,
+      title: `Cancel ${person} ${leaveLabel(item.type).toLowerCase()}?`,
       body: `${formatPeriod(item)}. This cannot be undone.`,
       confirmLabel: 'Cancel leave',
       cancelLabel: 'Keep leave',
