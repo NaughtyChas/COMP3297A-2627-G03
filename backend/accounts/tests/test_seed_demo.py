@@ -8,7 +8,9 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 
+from accounts.management.commands.seed_demo import DEMO_ACCOUNTS
 from core.testing.contract import load_contract
+from leave.demo import V11_EXTRA_LEAVE_RECORDS
 from leave.models import LeaveApplication
 
 User = get_user_model()
@@ -66,7 +68,7 @@ class SeedDemoCommandTests(TestCase):
             for record in scenarios[name]["response"]["body"]["data"]["items"]
         ]
         self.assertEqual(sorted(record["id"] for record in expected), list(range(101, 114)))
-        self.assertEqual(LeaveApplication.objects.count(), 13)
+        self.assertEqual(LeaveApplication.objects.count(), 20)
         for record in expected:
             leave = LeaveApplication.objects.get(
                 applicant__email=emails[record["applicant"]],
@@ -83,7 +85,26 @@ class SeedDemoCommandTests(TestCase):
                 self.assertEqual(
                     getattr(leave, field), datetime.fromisoformat(record[field])
                 )
-        self.assertIn("Created 13 demo leave records for 4 accounts.", output)
+        self.assertIn("Created 20 demo leave records for 4 accounts.", output)
+
+    def test_creates_the_supplementary_v11_records(self):
+        self.run_command()
+        emails = {
+            index: account["email"] for index, account in enumerate(DEMO_ACCOUNTS, start=1)
+        }
+        self.assertEqual([record["id"] for record in V11_EXTRA_LEAVE_RECORDS], list(range(201, 208)))
+        for record in V11_EXTRA_LEAVE_RECORDS:
+            leave = LeaveApplication.objects.get(
+                applicant__email=emails[record["applicant"]],
+                type=record["type"],
+                start_date=record["start_date"],
+            )
+            for field in ("end_date", "status", "reason", "approval_comment", "created_at"):
+                self.assertEqual(getattr(leave, field), record[field])
+        statuses = set(LeaveApplication.objects.values_list("status", flat=True))
+        self.assertEqual(statuses, set(LeaveApplication.Status.values))
+        types = set(LeaveApplication.objects.values_list("type", flat=True))
+        self.assertEqual(types, set(LeaveApplication.Type.values))
 
     def test_second_run_adds_no_leave(self):
         self.run_command()
@@ -111,7 +132,7 @@ class SeedDemoCommandTests(TestCase):
         self.assertEqual(User.objects.filter(role=User.Role.STAFF).count(), 3)
         self.assertIn("Already exists; left untouched: Existing Approver", output)
         self.assertFalse(approver.leave_applications.exists())
-        self.assertEqual(LeaveApplication.objects.count(), 12)
+        self.assertEqual(LeaveApplication.objects.count(), 19)
 
     def test_existing_staff_profile_and_password_are_untouched(self):
         self.run_command()

@@ -82,7 +82,7 @@ class Command(BaseCommand):
                     if user.email.lower() == DEMO_ACCOUNTS[contract_id - 1]["email"]
                     and not user.leave_applications.exists()
                 }
-                leave = create_demo_leave(applicants)
+                leave = create_demo_leave(applicants, supplementary=True)
         except (ValidationError, IntegrityError) as exc:
             raise CommandError(f"Could not seed demo data: {exc}") from exc
 

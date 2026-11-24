@@ -3,7 +3,7 @@
 This file is the single source of truth for the interface between the LeaveFlowSE
 frontend and backend. The endpoint sections describe the implemented v1.0
 interface. The [v1.1 revision](#v11-revision-provisional) below adds to it. The
-backend implements all of it; frontend support is in #74 to #76.
+backend and the frontend implement all of it.
 
 The [G03 Full Spec](full_spec.md) and explicit client follow-ups decide product
 behaviour. Everything below that the client did not ask for is a team convention
@@ -1066,6 +1066,14 @@ are:
 - [SQLite transactions](https://docs.djangoproject.com/en/5.2/ref/databases/#transactions-behavior)
 
 ## Changelog
+
+### 2026-11-24 (v1.1 release)
+
+Additive, examples only. The frontend now implements the v1.1 revision (#74 to
+#76). Added supplementary records 206 and 207, future Auto-approved Annual and
+Special leave. No scenario lists them; `seed_demo` loads every supplementary
+record so the demo shows the v1.1 states. No endpoint or scenario changed.
+Affects #79.
 
 ### 2026-11-22 (B05.3 and B05.4 lifecycle and reads)
 
