@@ -22,7 +22,7 @@ from .eligibility import can_cancel
 from .models import LeaveApplication
 from .serializers import LeaveApplicationSerializer
 from .read_views import LeaveDetailView, LeaveHistoryView, NoStoreMixin
-from .states import APPROVED_STATUSES, Status
+from .states import Status
 
 
 class LeaveApplicationListCreateView(LeaveHistoryView):
@@ -80,37 +80,20 @@ class LeaveApplicationCancelView(NoStoreMixin, APIView):
     def post(self, request, pk):
         with business_write():
             app = get_object_or_404(LeaveApplication, pk=pk)
-            is_owner = app.applicant_id == request.user.pk
-            is_approver = getattr(request.user, "role", None) == User.Role.APPROVER
-
-            if not is_owner and not is_approver:
-                raise PermissionDenied("You can only cancel your own records.")
-
-            if not is_owner and is_approver:
-                if app.status == Status.AUTO_APPROVED:
-                    if app.start_date <= timezone.localdate():
-                        raise ApiProblem(
-                            "state_conflict",
-                            "This application cannot be cancelled.",
-                            status=409,
-                        )
-                elif app.status in (Status.REJECTED, Status.CANCELLED):
-                    raise ApiProblem(
-                        "state_conflict",
-                        "This application cannot be cancelled.",
-                        status=409,
-                    )
-                else:
-                    raise PermissionDenied(
-                        "The Approver may only cancel another person's auto-approved leave."
-                    )
-            elif is_owner:
-                if not can_cancel(app, request.user, timezone.localdate()):
-                    raise ApiProblem(
-                        "state_conflict",
-                        "This application cannot be cancelled.",
-                        status=409,
-                    )
+            today = timezone.localdate()
+            if not can_cancel(app, request.user, today):
+                is_owner = app.applicant_id == request.user.pk
+                is_approver = getattr(request.user, "role", None) == User.Role.APPROVER
+                if not is_owner and (
+                    not is_approver
+                    or app.status in (Status.PENDING, Status.APPROVED)
+                ):
+                    raise PermissionDenied("You can't cancel this record.")
+                raise ApiProblem(
+                    "state_conflict",
+                    "This application cannot be cancelled.",
+                    status=409,
+                )
 
             app.status = LeaveApplication.Status.CANCELLED
             app.save()
