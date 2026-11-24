@@ -273,10 +273,6 @@
       }
     },
     "auto_approved_record": {
-      "status": "planned",
-      "tickets": [
-        "#73"
-      ],
       "note": "Auto-approved leave is not editable but can be cancelled before it starts.",
       "as": "alice",
       "setup": {

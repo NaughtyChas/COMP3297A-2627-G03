@@ -2,8 +2,8 @@
 
 This file is the single source of truth for the interface between the LeaveFlowSE
 frontend and backend. The endpoint sections describe the implemented v1.0
-interface. The [v1.1 revision](#v11-revision-provisional) below is the agreed,
-provisional target and is planned, not implemented.
+interface. The [v1.1 revision](#v11-revision-provisional) below adds to it. The
+backend implements all of it; frontend support is in #74 to #76.
 
 The [G03 Full Spec](full_spec.md) and explicit client follow-ups decide product
 behaviour. Everything below that the client did not ask for is a team convention
@@ -16,15 +16,18 @@ and is labelled as one. Complete request and response examples are in
 Product authority: [Requirement Change Memo v1](full_spec.md#v11-requirement-changes)
 and the [client answers](full_spec.md#v11-client-clarification). Tickets: #69
 (this agreement), #70 to #73 (backend), #74 to #76 (frontend). Executable
-examples are the scenarios marked `"status": "planned"` in
-[`../contract/`](../contract/README.md#v11-scenarios).
+examples are the [v1.1 scenarios](../contract/README.md#v11-scenarios) in
+`../contract/`.
 
 ### Status: a starting point, expected to change
 
-This revision was written before any v1.1 code existed, so it is a best
-guess. Its aim is a stable, additive shape: two new enum values, no new
-endpoints, no new error codes and no new response fields. The rules that decide
-an outcome may still need adjusting once the backend is written.
+This revision was written before any v1.1 code existed. The backend now
+implements all of it (#70 to #73), and the backend tests replay every v1.1
+scenario. The shape stayed additive: two new enum values, no new endpoints, no
+new error codes and no new response fields. Nothing is planned any more, so the
+rules below for changing planned behaviour no longer apply. Change v1.1
+behaviour like any implemented endpoint, following
+[Changing this contract](#changing-this-contract).
 
 - **Backend owners may change it.** If the real business logic needs a
   different rule, check order, message or example, change it in your ticket PR.
@@ -718,7 +721,7 @@ edit and cancel responses use this one object.
 | --- | --- |
 | `id` | Positive integer leave record ID |
 | `applicant` | Positive integer account ID, matching the #10 leave model's serializer |
-| `type` | `ANNUAL` or `SICK`; v1.1 adds `SPECIAL` (planned, see [v1.1 revision](#v11-revision-provisional)) |
+| `type` | `ANNUAL` or `SICK`; v1.1 adds `SPECIAL` (see [v1.1 revision](#v11-revision-provisional)) |
 | `start_date` | `YYYY-MM-DD` date, inclusive |
 | `end_date` | `YYYY-MM-DD` date, inclusive; same year as `start_date` |
 | `days` | Integer of at least 1; `(end_date - start_date).days + 1`; derived by the server |
@@ -1063,6 +1066,15 @@ are:
 - [SQLite transactions](https://docs.djangoproject.com/en/5.2/ref/databases/#transactions-behavior)
 
 ## Changelog
+
+### 2026-11-22 (B05.3 and B05.4 lifecycle and reads)
+
+Additive. The backend now implements the whole v1.1 revision. Cancellation
+follows the v1.1 table, including the Approver cancelling another person's
+future Auto-approved leave. Balances, histories, the queue, date records and
+the action flags handle `SPECIAL` and `AUTO_APPROVED`. No request or response
+shape changed. Activated the remaining planned scenarios, so none is left.
+Affects #72, #73 and #74 to #76.
 
 ### 2026-11-19 (B05.2 automatic approval)
 

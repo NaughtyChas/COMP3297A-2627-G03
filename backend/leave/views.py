@@ -2,15 +2,17 @@
 
 POST   /api/leave-applications/              — submit (#11)
 PATCH  /api/leave-applications/{id}/         — edit own Pending (#13)
-POST   /api/leave-applications/{id}/cancel/  — cancel own Pending (#13) / Approved (#14)
+POST   /api/leave-applications/{id}/cancel/  — cancel own / Approver cancel (#14, #72)
 """
 
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.models import User
 from accounts.permissions import IsOwner
 from core.errors import ApiProblem
 from core.transactions import business_write
@@ -20,6 +22,7 @@ from .eligibility import can_cancel
 from .models import LeaveApplication
 from .serializers import LeaveApplicationSerializer
 from .read_views import LeaveDetailView, LeaveHistoryView, NoStoreMixin
+from .states import Status
 
 
 class LeaveApplicationListCreateView(LeaveHistoryView):
@@ -48,8 +51,8 @@ class LeaveApplicationDetailView(LeaveDetailView):
 
     def patch(self, request, pk):
         with business_write():
-            app = get_object_or_404(LeaveApplication, pk=pk)     # ← was self.get_object()
-            self.check_object_permissions(request, app)          # ← was implicit
+            app = get_object_or_404(LeaveApplication, pk=pk)
+            self.check_object_permissions(request, app)
             if app.status != LeaveApplication.Status.PENDING:
                 raise ApiProblem(
                     "state_conflict",
@@ -73,19 +76,25 @@ class LeaveApplicationDetailView(LeaveDetailView):
 
 
 class LeaveApplicationCancelView(NoStoreMixin, APIView):
-    permission_classes = [IsOwner]
-    owner_field = "applicant"
 
     def post(self, request, pk):
         with business_write():
             app = get_object_or_404(LeaveApplication, pk=pk)
-            self.check_object_permissions(request, app)
-            if not can_cancel(app, request.user, timezone.localdate()):
+            today = timezone.localdate()
+            if not can_cancel(app, request.user, today):
+                is_owner = app.applicant_id == request.user.pk
+                is_approver = getattr(request.user, "role", None) == User.Role.APPROVER
+                if not is_owner and (
+                    not is_approver
+                    or app.status in (Status.PENDING, Status.APPROVED)
+                ):
+                    raise PermissionDenied("You can't cancel this record.")
                 raise ApiProblem(
                     "state_conflict",
                     "This application cannot be cancelled.",
                     status=409,
                 )
+
             app.status = LeaveApplication.Status.CANCELLED
             app.save()
         serializer = LeaveApplicationSerializer(app, context={"request": request})
