@@ -9,6 +9,7 @@ describe('StatusPill', () => {
   it.each([
     ['PENDING', 'Pending', 'chip--warning'],
     ['APPROVED', 'Approved', 'chip--success'],
+    ['AUTO_APPROVED', 'Auto-approved', 'chip--success'],
     ['REJECTED', 'Rejected', 'chip--danger'],
     ['CANCELLED', 'Cancelled', 'chip--default'],
   ])('shows %s as %s with its own colour', (status, label, colorClass) => {
@@ -22,5 +23,6 @@ describe('StatusPill', () => {
     const html = render('ON_HOLD')
     expect(html).toContain('>ON_HOLD<')
     expect(html).toContain('chip--default')
+    expect(html).toContain('data-status="ON_HOLD"')
   })
 })

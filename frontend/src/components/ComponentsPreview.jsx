@@ -150,12 +150,12 @@ function Panel({ theme }) {
 
       <Section title="Status pills">
         <div className="flex flex-wrap items-center gap-2">
-          {['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'].map(status => (
+          {['PENDING', 'APPROVED', 'AUTO_APPROVED', 'REJECTED', 'CANCELLED'].map(status => (
             <StatusPill key={status} status={status} />
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'].map(status => (
+          {['PENDING', 'APPROVED', 'AUTO_APPROVED', 'REJECTED', 'CANCELLED'].map(status => (
             <StatusPill key={status} status={status} size="lg" />
           ))}
         </div>

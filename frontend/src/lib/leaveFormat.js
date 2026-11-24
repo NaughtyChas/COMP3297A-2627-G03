@@ -4,9 +4,26 @@ import { daysBetween, parseDate } from './businessDate'
 // everywhere. Dates are read field by field and never shift with the viewer's timezone.
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-export const LEAVE_LABELS = { ANNUAL: 'Annual leave', SICK: 'Sick leave' }
-export const LEAVE_SHORT_LABELS = { ANNUAL: 'Annual', SICK: 'Sick' }
+export const LEAVE_TYPES = Object.freeze(['ANNUAL', 'SICK', 'SPECIAL'])
+export const LEAVE_STATUSES = Object.freeze(['PENDING', 'APPROVED', 'AUTO_APPROVED', 'REJECTED', 'CANCELLED'])
+export const LEAVE_LABELS = { ANNUAL: 'Annual leave', SICK: 'Sick leave', SPECIAL: 'Special leave' }
+export const LEAVE_SHORT_LABELS = { ANNUAL: 'Annual', SICK: 'Sick', SPECIAL: 'Special' }
+export const LEAVE_STATUS_LABELS = {
+  PENDING: 'Pending',
+  APPROVED: 'Approved',
+  AUTO_APPROVED: 'Auto-approved',
+  REJECTED: 'Rejected',
+  CANCELLED: 'Cancelled',
+}
 export const ROLE_LABELS = { STAFF: 'Staff', APPROVER: 'Approver' }
+
+const ACTIVE_STATUSES = new Set(['PENDING', 'APPROVED', 'AUTO_APPROVED'])
+const APPROVED_ABSENCE_STATUSES = new Set(['APPROVED', 'AUTO_APPROVED'])
+
+/** Future enum additions remain readable instead of invalidating an entire response. */
+export const isWireEnum = value => typeof value === 'string' && /^[A-Z][A-Z0-9_]*$/.test(value)
+export const isActiveLeaveStatus = status => ACTIVE_STATUSES.has(status)
+export const isApprovedAbsence = status => APPROVED_ABSENCE_STATUSES.has(status)
 
 export function parseDateParts(value) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value ?? ''))

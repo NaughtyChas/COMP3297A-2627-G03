@@ -1,9 +1,13 @@
-export const STATUS_FILTERS = ['ALL', 'PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']
+import { isApprovedAbsence, LEAVE_STATUSES } from '../../lib/leaveFormat'
+
+export const STATUS_FILTERS = ['ALL', ...LEAVE_STATUSES]
 
 /** How many requests each status chip stands for. */
 export function countByStatus(items) {
-  const counts = { ALL: items.length, PENDING: 0, APPROVED: 0, REJECTED: 0, CANCELLED: 0 }
-  for (const item of items) counts[item.status] += 1
+  const counts = Object.fromEntries(STATUS_FILTERS.map(status => [status, status === 'ALL' ? items.length : 0]))
+  for (const item of items) {
+    if (Object.hasOwn(counts, item.status)) counts[item.status] += 1
+  }
   return counts
 }
 
@@ -15,7 +19,7 @@ export function groupRequests(items, today) {
   const open = []
   const closed = []
   for (const item of items) {
-    const isOpen = item.status === 'PENDING' || (item.status === 'APPROVED' && item.end_date >= today)
+    const isOpen = item.status === 'PENDING' || (isApprovedAbsence(item.status) && item.end_date >= today)
     ;(isOpen ? open : closed).push(item)
   }
   open.sort((left, right) => left.start_date.localeCompare(right.start_date))

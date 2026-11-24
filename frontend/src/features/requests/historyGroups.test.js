@@ -11,13 +11,14 @@ const items = [
   item(4, 'APPROVED', '2026-11-08', '2026-11-09'),
   item(5, 'REJECTED', '2026-12-01'),
   item(6, 'CANCELLED', '2026-10-01'),
+  item(7, 'AUTO_APPROVED', '2026-11-12'),
 ]
 
 describe('leave history groups', () => {
   it('keeps waiting and unfinished leave open, soonest first', () => {
     const [open] = groupRequests(items, today)
     expect(open.key).toBe('open')
-    expect(open.items.map(entry => entry.id)).toEqual([1, 4, 2])
+    expect(open.items.map(entry => entry.id)).toEqual([1, 4, 7, 2])
   })
 
   it('closes finished, rejected and cancelled requests, newest first', () => {
@@ -31,6 +32,6 @@ describe('leave history groups', () => {
   })
 
   it('counts every status for the filter chips', () => {
-    expect(countByStatus(items)).toEqual({ ALL: 6, PENDING: 1, APPROVED: 3, REJECTED: 1, CANCELLED: 1 })
+    expect(countByStatus(items)).toEqual({ ALL: 7, PENDING: 1, APPROVED: 3, AUTO_APPROVED: 1, REJECTED: 1, CANCELLED: 1 })
   })
 })

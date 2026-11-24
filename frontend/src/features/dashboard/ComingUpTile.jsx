@@ -1,13 +1,13 @@
 import { DateTile, EmptyState, SkeletonRows, StatusPill, icons } from '../../components'
 import { daysBetween } from '../../lib/businessDate'
-import { formatDays, formatPeriod, leaveLabel, startUrgency } from '../../lib/leaveFormat'
+import { formatDays, formatPeriod, isActiveLeaveStatus, leaveLabel, startUrgency } from '../../lib/leaveFormat'
 
 const COMING_UP_LIMIT = 4
 
 /** Own active leave that has not ended, soonest first. */
 export function upcomingLeave(history, today) {
   return (history ?? [])
-    .filter(item => ['PENDING', 'APPROVED'].includes(item.status) && item.end_date >= today)
+    .filter(item => isActiveLeaveStatus(item.status) && item.end_date >= today)
     .sort((left, right) => left.start_date.localeCompare(right.start_date))
 }
 

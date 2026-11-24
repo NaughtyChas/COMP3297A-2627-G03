@@ -42,6 +42,13 @@ test('approved leave counts as away and pending leave is counted apart', async (
   await expect(dayButton(page, /10 November 2026, today, 1 away/)).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('v1.1 records count Auto-approved leave as away and show Special leave', async ({ page }) => {
+  await openRecords(page, { today: '2026-11-09', overrides: { 'GET /staff-leave/': 'auto_approved_cancellable' } })
+  await expect(page.locator('[data-status="AUTO_APPROVED"]')).toContainText('Auto-approved')
+  await expect(page.getByText('Special', { exact: true })).toBeVisible()
+  await expect(page.getByText('1 person away · 1 pending · 2 records')).toBeVisible()
+})
+
 test('a second date replaces the list with an explicit empty result', async ({ page }) => {
   await openRecords(page)
   await chooseDate(page, '2026-11-16')

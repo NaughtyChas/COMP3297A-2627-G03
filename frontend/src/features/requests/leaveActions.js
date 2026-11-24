@@ -12,7 +12,7 @@ export async function fetchOwnLeave(id, userId, { signal } = {}) {
   return checkOwnRecord(await apiRequest(`/leave-applications/${id}/`, { signal }), id, userId)
 }
 
-async function writeLeave(path, method, body, id, userId, expectedStatus) {
+async function writeLeave(path, method, body, id, userId, expectedStatuses) {
   let record
   try {
     record = await apiRequest(path, { method, body })
@@ -23,16 +23,16 @@ async function writeLeave(path, method, body, id, userId, expectedStatus) {
     }
     throw error
   }
-  if (!isLeaveRecord(record) || record.id !== id || record.applicant !== userId || record.status !== expectedStatus) {
+  if (!isLeaveRecord(record) || record.id !== id || record.applicant !== userId || !expectedStatuses.includes(record.status)) {
     throw new ApiError(undefined, 'invalid_response', 'The change could not be confirmed.')
   }
   return record
 }
 
 export function updateOwnLeave(id, userId, values) {
-  return writeLeave(`/leave-applications/${id}/`, 'PATCH', values, id, userId, 'PENDING')
+  return writeLeave(`/leave-applications/${id}/`, 'PATCH', values, id, userId, ['PENDING', 'AUTO_APPROVED'])
 }
 
 export function cancelOwnLeave(id, userId) {
-  return writeLeave(`/leave-applications/${id}/cancel/`, 'POST', undefined, id, userId, 'CANCELLED')
+  return writeLeave(`/leave-applications/${id}/cancel/`, 'POST', undefined, id, userId, ['CANCELLED'])
 }

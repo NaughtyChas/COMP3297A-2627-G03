@@ -1,7 +1,6 @@
 import { apiRequest } from '../../api/client'
+import { isWireEnum } from '../../lib/leaveFormat'
 
-const statuses = new Set(['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'])
-const leaveTypes = new Set(['ANNUAL', 'SICK'])
 const isoDate = /^\d{4}-\d{2}-\d{2}$/
 
 export function validateStaffLeave(data, requestedDate) {
@@ -11,7 +10,7 @@ export function validateStaffLeave(data, requestedDate) {
   for (const item of data.items) {
     const person = item?.applicant_summary
     if (!Number.isInteger(item?.id) || !Number.isInteger(item?.applicant)
-      || !leaveTypes.has(item?.type) || !statuses.has(item?.status)
+      || !isWireEnum(item?.type) || !isWireEnum(item?.status)
       || !isoDate.test(item?.start_date) || !isoDate.test(item?.end_date)
       || typeof item?.days !== 'number' || item.days <= 0
       || !person || person.id !== item.applicant || typeof person.name !== 'string'

@@ -208,6 +208,9 @@
   .rq-cal__dot[data-mark='APPROVED'] {
     background: var(--ok);
   }
+  .rq-cal__dot[data-mark='AUTO_APPROVED'] {
+    background: var(--brand);
+  }
   .rq-cal [data-selection-start='true'] .rq-cal__dot,
   .rq-cal [data-selection-end='true'] .rq-cal__dot,
   .rq-cal [data-overlap='true'] .rq-cal__dot {
@@ -242,6 +245,9 @@
   }
   .rq-legend [data-key='approved']::before {
     background: var(--ok);
+  }
+  .rq-legend [data-key='auto']::before {
+    background: var(--brand);
   }
   .rq-legend [data-key='today']::before,
   .rq-legend [data-key='overlap']::before {

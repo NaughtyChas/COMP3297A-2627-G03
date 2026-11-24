@@ -15,9 +15,15 @@ const record = status => ({
 
 describe('validateStaffLeave', () => {
   it('keeps every status in the date result', () => {
-    const items = ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'].map(record)
+    const items = ['PENDING', 'APPROVED', 'AUTO_APPROVED', 'REJECTED', 'CANCELLED'].map(record)
+    items[2].type = 'SPECIAL'
     const data = { date: '2026-11-10', items }
     expect(validateStaffLeave(data, '2026-11-10').items).toEqual(items)
+  })
+
+  it('keeps future enum values readable instead of rejecting the whole result', () => {
+    const item = { ...record('ON_HOLD'), type: 'COMPASSIONATE' }
+    expect(validateStaffLeave({ date: '2026-11-10', items: [item] }, '2026-11-10').items).toEqual([item])
   })
 
   it('rejects a response for a different date', () => {

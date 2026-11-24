@@ -1,7 +1,6 @@
 import { ApiError, apiRequest } from '../../api/client'
+import { isWireEnum } from '../../lib/leaveFormat'
 
-const types = new Set(['ANNUAL', 'SICK'])
-const statuses = new Set(['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'])
 const datePattern = /^\d{4}-\d{2}-\d{2}$/
 
 /** Keep an incomplete response out of the list instead of silently dropping records. */
@@ -9,8 +8,8 @@ export function isLeaveRecord(item) {
   return (
     Number.isSafeInteger(item?.id)
     && Number.isSafeInteger(item.applicant)
-    && types.has(item.type)
-    && statuses.has(item.status)
+    && isWireEnum(item.type)
+    && isWireEnum(item.status)
     && datePattern.test(item.start_date)
     && datePattern.test(item.end_date)
     && Number.isSafeInteger(item.days) && item.days > 0

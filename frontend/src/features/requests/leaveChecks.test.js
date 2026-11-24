@@ -21,6 +21,11 @@ describe('balance', () => {
     expect(availableDays({ type: 'ANNUAL', year: 2026, quota: 12, history })).toBe(7)
     expect(availableDays({ type: 'ANNUAL', year: 2027, quota: 12, history })).toBe(10)
     expect(availableDays({ type: 'SICK', year: 2026, quota: 14, history })).toBe(14)
+    expect(availableDays({
+      type: 'ANNUAL', year: 2026, quota: 12,
+      history: [...history, record(6, 'ANNUAL', 'AUTO_APPROVED', '2026-12-03', '2026-12-03', 1)],
+    })).toBe(6)
+    expect(availableDays({ type: 'SPECIAL', year: 2026, quota: 12, history })).toBeNull()
   })
 
   it('gives back the days of the request being edited', () => {
@@ -44,6 +49,8 @@ describe('overlap', () => {
     const found = findOverlaps({ start: '2026-11-22', end: '2026-11-24', history })
     expect(found.map(item => item.id)).toEqual([2])
     expect(findOverlaps({ start: '2026-11-25', end: '2026-11-27', history })).toEqual([])
+    const automatic = record(6, 'ANNUAL', 'AUTO_APPROVED', '2026-11-28', '2026-11-28', 1)
+    expect(findOverlaps({ start: '2026-11-28', end: '2026-11-28', history: [...history, automatic] })).toEqual([automatic])
   })
 
   it('names the clash and ignores the request being edited', () => {
@@ -62,6 +69,14 @@ describe('date rules', () => {
   it('limits only the end of sick leave to seven days ago', () => {
     expect(check(evaluate(draft('SICK', '2026-10-20', '2026-11-02')), 'recent').state).toBe('ok')
     expect(check(evaluate(draft('SICK', '2026-10-20', '2026-11-01')), 'recent').state).toBe('bad')
+  })
+
+  it('uses the same seven-day lookback for Special leave without a quota check', () => {
+    const result = evaluate(draft('SPECIAL', '2026-11-02', '2026-11-02', 'Wedding'))
+    expect(check(result, 'recent').state).toBe('ok')
+    expect(check(result, 'balance')).toBeUndefined()
+    expect(result.available).toBeNull()
+    expect(result.after).toBeNull()
   })
 
   it('refuses a period that crosses a calendar year', () => {
@@ -83,6 +98,13 @@ describe('reason', () => {
     expect(check(evaluate({ ...five, reason: '   ' }), 'reason').state).toBe('bad')
     expect(check(evaluate({ ...five, reason: 'Trip' }), 'reason').state).toBe('ok')
   })
+
+  it('is required for Special leave at every length', () => {
+    const missing = evaluate(draft('SPECIAL', '2026-11-10', '2026-11-10'))
+    expect(missing.reasonRequired).toBe(true)
+    expect(check(missing, 'reason')).toMatchObject({ state: 'bad', label: 'Reason for Special leave' })
+    expect(check(evaluate(draft('SPECIAL', '2026-11-10', '2026-11-10', 'Birthday')), 'reason').state).toBe('ok')
+  })
 })
 
 describe('calendar marks', () => {
@@ -90,10 +112,11 @@ describe('calendar marks', () => {
     const marks = leaveMarks([
       record(1, 'ANNUAL', 'APPROVED', '2026-11-20', '2026-11-21', 2),
       record(2, 'SICK', 'PENDING', '2026-11-21', '2026-11-22', 2),
+      record(4, 'ANNUAL', 'AUTO_APPROVED', '2026-11-23', '2026-11-23', 1),
       record(3, 'SICK', 'REJECTED', '2026-11-30', '2026-11-30', 1),
     ])
     expect(Object.fromEntries(marks)).toEqual({
-      '2026-11-20': 'APPROVED', '2026-11-21': 'PENDING', '2026-11-22': 'PENDING',
+      '2026-11-20': 'APPROVED', '2026-11-21': 'PENDING', '2026-11-22': 'PENDING', '2026-11-23': 'AUTO_APPROVED',
     })
   })
 })

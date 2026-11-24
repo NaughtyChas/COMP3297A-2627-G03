@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatDate, formatDays, formatLongDate, formatPeriod, startUrgency } from './leaveFormat'
+import { formatDate, formatDays, formatLongDate, formatPeriod, leaveLabel, startUrgency } from './leaveFormat'
 
 const period = (start_date, end_date) => ({ start_date, end_date })
 
@@ -20,6 +20,11 @@ describe('leave formatting', () => {
   it('counts one day in the singular', () => {
     expect(formatDays(1)).toBe('1 day')
     expect(formatDays(5)).toBe('5 days')
+  })
+
+  it('gives Special leave its own readable label', () => {
+    expect(leaveLabel('SPECIAL')).toBe('Special leave')
+    expect(leaveLabel('COMPASSIONATE')).toBe('COMPASSIONATE')
   })
 
   it('describes how close a start date is', () => {

@@ -81,6 +81,73 @@ test('an uncertain edit does not overwrite a different revision found on recheck
   expect(await page.pageErrors()).toEqual([])
 })
 
+for (const status of ['CANCELLED', 'REJECTED']) {
+  test(`an uncertain edit does not treat a matching ${status} record as saved`, async ({ page }) => {
+    await useContract(page, { actor: 'alice' })
+    const original = contract.endpoints.find(endpoint => endpoint.key === 'GET /leave-applications/{id}/')
+      .scenarios.editable_pending.response.body.data
+    let changed = false
+    let writes = 0
+    await page.route('**/api/leave-applications/101/', route => {
+      if (route.request().method() === 'PATCH') {
+        writes += 1
+        changed = true
+        return route.fulfill({ status: 503, json: { error: { code: 'unavailable', message: 'Try later.', fields: {} } } })
+      }
+      if (changed) return route.fulfill({ json: { data: {
+        ...original,
+        reason: 'My edit',
+        status,
+        updated_at: '2026-11-08T10:00:00+08:00',
+        can_edit: false,
+        can_cancel: false,
+      } } })
+      return route.fallback()
+    })
+    await page.goto(`${requestsPath}/101/edit`)
+    await page.locator('textarea[name="reason"]').fill('My edit')
+    await page.getByRole('button', { name: 'Save changes' }).click()
+    await page.getByRole('button', { name: 'Check request status' }).click()
+
+    await expect(page.getByRole('heading', { name: 'This request cannot be edited' })).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveText('This request changed while you were editing it.')
+    await expect(page.getByRole('heading', { name: 'Changes saved' })).toHaveCount(0)
+    expect(writes).toBe(1)
+    expect(await page.pageErrors()).toEqual([])
+  })
+}
+
+test('an uncertain edit recognises the matching Auto-approved result', async ({ page }) => {
+  await useContract(page, { actor: 'alice' })
+  const contracted = contract.endpoints.find(endpoint => endpoint.key === 'PATCH /leave-applications/{id}/')
+    .scenarios.pending_edit_auto_approved.response.body.data
+  const automatic = { ...contracted, start_date: '2026-11-11', end_date: '2026-11-11', days: 1 }
+  let changed = false
+  let writes = 0
+  await page.route('**/api/leave-applications/101/', route => {
+    if (route.request().method() === 'PATCH') {
+      writes += 1
+      changed = true
+      return route.fulfill({ status: 503, json: { error: { code: 'unavailable', message: 'Try later.', fields: {} } } })
+    }
+    if (changed) return route.fulfill({ json: { data: automatic } })
+    return route.fallback()
+  })
+
+  await page.goto(`${requestsPath}/101/edit`)
+  const day = page.getByRole('button', { name: /Wednesday, 11 November 2026/ })
+  await day.click()
+  await day.click()
+  await expect(page.locator('.rq-summary')).toContainText('11 Nov 2026')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await page.getByRole('button', { name: 'Check request status' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Changes saved' })).toBeVisible()
+  await expect(page.getByText('updated and is now Auto-approved')).toBeVisible()
+  expect(writes).toBe(1)
+  expect(await page.pageErrors()).toEqual([])
+})
+
 test('a request that is gone says so without a pointless retry', async ({ page }) => {
   await useContract(page, { actor: 'alice' })
   await page.route('**/api/leave-applications/999/', route => route.fulfill({

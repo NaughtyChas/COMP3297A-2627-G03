@@ -50,6 +50,22 @@ test('status chips filter the list and show their counts', async ({ page }) => {
   await expect(row(page, 104)).toBeVisible()
 })
 
+test('v1.1 history shows Special and Auto-approved as distinct values', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await useContract(page, { actor: 'alice', overrides: { 'GET /leave-applications/': 'alice_history_v11' } })
+  await page.goto(requestsPath)
+
+  await expect(rows(page)).toHaveCount(9)
+  await expect(row(page, 205)).toContainText('Special leave')
+  await expect(row(page, 203)).toContainText('Auto-approved')
+  const chips = page.getByRole('group', { name: 'Filter by status' })
+  await chips.getByRole('button', { name: /^Auto-approved/ }).click()
+  await expect(rows(page)).toHaveCount(1)
+  await expect(row(page, 203)).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
 test('a row opens the full request, with the same owner actions', async ({ page }) => {
   await useContract(page, { actor: 'alice' })
   await page.goto(requestsPath)
