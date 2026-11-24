@@ -2,7 +2,7 @@
 
 WorkSmartSE has about 40 staff. Today, someone who wants time off fills in a paper form or sends a WhatsApp message, the Approver replies, and the result goes into a spreadsheet. Nobody can see their real balance without asking, and two overlapping requests are only noticed if someone remembers.
 
-LeaveFlowSE replaces that with one web application. These stories describe the v1.1 target, covering the G03 Full Specification, its four follow-up clarifications and the [Requirement Change Memo v1](Agents/docs/full_spec.md#v11-requirement-changes). They are requirements, not a completion report. [The coverage table](#requirements-coverage) maps sources to stories. Existing ticket numbers refer to v1.0 history; v1.1 tickets have not been published yet.
+LeaveFlowSE replaces that with one web application. These stories describe version 1.1, covering the G03 Full Specification, its four follow-up clarifications and the [Requirement Change Memo v1](Agents/docs/full_spec.md#v11-requirement-changes). [The coverage table](#requirements-coverage) maps sources to stories. Ticket numbers are the GitHub issues that built each story: #67 to #76 for the v1.1 changes. [test_report.md](test_report.md) records how the stories were verified.
 
 ## How to read this document
 
@@ -24,7 +24,7 @@ The [client answers](Agents/docs/full_spec.md#v11-client-clarification) govern t
 
 ### What each status means
 
-The target has five states. Balance reservations below apply to Annual and Sick only; Special never consumes either quota. Its active dates still prevent personal overlaps, using the documented active-state interpretation.
+There are five states. Balance reservations below apply to Annual and Sick only; Special never consumes either quota. Its active dates still prevent personal overlaps, using the documented active-state interpretation.
 
 | Status | Meaning | Holds days from the balance | Blocks overlapping dates | Applicant can edit | Applicant can cancel |
 | --- | --- | --- | --- | --- | --- |
@@ -170,7 +170,7 @@ Her remaining annual balance is 12 - 3 - 2 = **7 days**.
 
 **As** the Approver, **I want** my dashboard to also show how many applications are waiting for approval, **so that** I know at a glance whether anyone is waiting on me.
 
-*Source: Full Spec §3. Tickets: #18, #24.*
+*Source: Full Spec §3. Tickets: #18, #24, #73.*
 
 1. Given 4 applications are Pending across all staff, including Kevin's own, when Kevin opens his dashboard, then it shows 4 waiting.
 2. Given the number shown is 4, when Kevin opens his approval queue, then the queue has the same 4 applications.
@@ -190,7 +190,7 @@ Whichever rule fails, the result is the same: the application is not saved, the 
 
 **As a** staff member or the Approver, **I want** to apply for annual leave in advance, **so that** the company can plan around my absence.
 
-*Source: Full Spec §4, rule (a). Tickets: #10, #11, #27.*
+*Source: Full Spec §4, rule (a). Tickets: #10, #11, #27, #71, #75.*
 
 Annual leave must start at least one day after the day of application.
 
@@ -264,7 +264,7 @@ Leave comes in whole days, and every calendar day in the period counts, includin
 
 **As a** staff member or the Approver, **I want** to be stopped from applying for days I have already requested, **so that** the same day is not held or taken twice.
 
-*Source: Full Spec §4, rule (b), Follow-up 2. Tickets: #10, #11, #27.*
+*Source: Full Spec §4, rule (b), Follow-up 2. Tickets: #10, #11, #27, #70.*
 
 Suppose Alice already has an application from 10 to 12 Nov.
 
@@ -284,7 +284,7 @@ Suppose Alice already has an application from 10 to 12 Nov.
 
 **As** WorkSmartSE, **I want** applications that exceed the remaining balance to be refused, **so that** nobody can book more leave than they are entitled to.
 
-*Source: Full Spec §2, §4, rule (c). Tickets: #10, #11, #27.*
+*Source: Full Spec §2, §4, rule (c). Tickets: #10, #11, #27, #70, #73.*
 
 Annual and Sick have separate yearly balances: 12 and 14 days respectively, minus active reservations of that type. Auto-approved Annual leave holds days just as Pending and Approved Annual leave do. Special has no charge against either balance. Insufficient balance is refused before saving, as confirmed by the client.
 
@@ -303,7 +303,7 @@ Annual and Sick have separate yearly balances: 12 and 14 days respectively, minu
 
 **As a** staff member or the Approver, **I want** my balance and history to change as soon as I submit, **so that** I can trust what the system shows.
 
-*Source: Full Spec §4, "After an application is submitted" (a). Tickets: #11, #24, #25, #27.*
+*Source: Full Spec §4, "After an application is submitted" (a). Tickets: #11, #24, #25, #27, #71, #74, #75.*
 
 1. Given Alice has 7 annual days left, when she submits a valid 3-day annual application, then she sees a confirmation and the application is Pending.
 2. Given that submission, when she views her dashboard, then her remaining balance is 4, without a manual page reload.
@@ -324,7 +324,7 @@ Plans change. Until Kevin decides, Alice can still fix or withdraw her applicati
 
 **As a** staff member or the Approver, **I want** to edit my application while it is still Pending, **so that** I can correct it without starting over.
 
-*Source: Full Spec §4, "After an application is submitted" (b). Tickets: #13, #25, #28.*
+*Source: Full Spec §4, "After an application is submitted" (b). Tickets: #13, #25, #28, #71, #72, #75.*
 
 1. Given Alice has a Pending application, when she opens it for editing, then the form shows its current type, dates and reason.
 2. Given she changes it, when she saves valid details, then it shows the new details everywhere. The complete edit is validated and automatic approval is checked again; it becomes Auto-approved if eligible, otherwise remains Pending.
@@ -337,7 +337,6 @@ Plans change. Until Kevin decides, Alice can still fix or withdraw her applicati
 9. Given an application is Approved, Auto-approved, Rejected or Cancelled, then she cannot edit it.
 10. Given the application belongs to someone else, then nobody can edit it, including Kevin.
 11. Given a Pending edit changes Annual or Sick to Special, then the old reservation is released and Special requires a reason without holding quota. Changing Special to Annual or Sick rechecks and reserves that type's available balance. The saved edit uses the same automatic decision rules as creation.
-
 12. Given an eligible Pending edit becomes Auto-approved, then it leaves the approval queue, the Pending count decreases once, and history and action controls show the new state. A lost save response is recovered without requiring the record to remain Pending.
 
 ### US-17: Cancel a pending application
@@ -357,7 +356,7 @@ Plans change. Until Kevin decides, Alice can still fix or withdraw her applicati
 
 **As a** staff member or the Approver, **I want** to cancel approved leave that has not started yet, **so that** I get the days back if my plans change.
 
-*Source: Full Spec §4, "After an application is submitted" (c). Tickets: #14, #25, #28.*
+*Source: Full Spec §4, "After an application is submitted" (c). Tickets: #14, #25, #28, #72, #74, #75.*
 
 | Today | Approved leave starts | Can be cancelled |
 | --- | --- | --- |
@@ -382,7 +381,7 @@ Kevin's queue replaces the messages he used to chase. It shows everything waitin
 
 **As** the Approver, **I want** to see all pending applications sorted by start date, **so that** I deal with the most urgent ones first and miss nothing.
 
-*Source: Full Spec §5. Tickets: #15, #30.*
+*Source: Full Spec §5. Tickets: #15, #30, #73, #76.*
 
 1. Given applications are Pending for 24 Oct, 5 Nov, 10 Nov and 16 Nov, when Kevin opens the queue, then they appear in that order, whichever was submitted first.
 2. Given an application is in the queue, then Kevin sees the applicant's name, staff ID and department, plus the type, dates, number of days and reason.
@@ -394,7 +393,7 @@ Kevin's queue replaces the messages he used to chase. It shows everything waitin
 
 **As** the Approver, **I want** to approve or reject each application and add a comment when useful, **so that** the applicant knows the outcome and the balance stays correct.
 
-*Source: Full Spec §5. Tickets: #15, #30.*
+*Source: Full Spec §5. Tickets: #15, #30, #73, #76.*
 
 Comments are optional up to 4 days and required above that, for approvals and rejections alike.
 
@@ -437,7 +436,7 @@ Who is off next Tuesday? That used to mean opening the spreadsheet. Now Kevin op
 
 **As** the Approver, **I want** to choose a date and see the leave records of all staff covering it, **so that** I can plan around absences and answer questions about that day.
 
-*Source: Full Spec §6. Tickets: #18, #31.*
+*Source: Full Spec §6. Tickets: #18, #31, #73, #74, #76.*
 
 Suppose the system holds these applications:
 
@@ -473,7 +472,7 @@ Suppose the system holds these applications:
 
 **As a** staff member, **I want** eligible short Annual leave to be approved at submission, **so that** I do not wait for a manual decision.
 
-*Source: Requirement Change Memo v1, Issue 1.*
+*Source: Requirement Change Memo v1, Issue 1. Tickets: #70, #71, #73, #74, #75.*
 
 1. Given an otherwise valid Annual application of 1 or 2 days, sufficient balance and no more than 1 other employee with overlapping approved leave on each requested day, when submitted, then it is saved as Auto-approved, visibly distinct from Approved.
 2. Given a valid 3-day application, or an overlap count above the limit, then it is Pending rather than refused for failing the automatic test.
@@ -487,7 +486,7 @@ Suppose the system holds these applications:
 
 **As a** staff member or the Approver, **I want** to request Special leave with a reason, **so that** eligible special occasions can be recorded without consuming Annual or Sick quota.
 
-*Source: Requirement Change Memo v1, Issue 2.*
+*Source: Requirement Change Memo v1, Issue 2. Tickets: #70, #71, #73, #75.*
 
 1. Given a Special application, then a nonblank reason is always required, including for 1 day. Missing or whitespace-only reasons are refused without saving.
 2. Given a backdated Special period ends exactly 7 calendar days before submission, then it is within the date limit; an end 8 days before is refused. The limit concerns the end, not the start. Other existing rules still apply.
@@ -502,7 +501,7 @@ Suppose the system holds these applications:
 
 **As** the Approver, **I want** to cancel an auto-approved application before it starts, **so that** I can handle a request that needs to be withdrawn after automatic approval.
 
-*Source: Requirement Change Memo v1, Issue 1 and client answer 6.*
+*Source: Requirement Change Memo v1, Issue 1 and client answer 6. Tickets: #72, #73, #76.*
 
 1. Given another employee's auto-approved Annual application starts tomorrow or later, then Kevin can find it in date records, confirm cancellation and change it to Cancelled.
 2. Given it starts today or earlier, then cancellation is refused and nothing changes.
