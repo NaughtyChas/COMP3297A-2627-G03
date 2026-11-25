@@ -212,7 +212,8 @@
     background: var(--ok);
   }
   .rq-cal__dot[data-mark='AUTO_APPROVED'] {
-    background: var(--brand);
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--ok);
   }
   .rq-cal [data-selection-start='true'] .rq-cal__dot,
   .rq-cal [data-selection-end='true'] .rq-cal__dot,
@@ -250,7 +251,8 @@
     background: var(--ok);
   }
   .rq-legend [data-key='auto']::before {
-    background: var(--brand);
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--ok);
   }
   .rq-legend [data-key='today']::before,
   .rq-legend [data-key='overlap']::before {

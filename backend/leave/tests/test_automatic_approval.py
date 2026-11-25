@@ -86,6 +86,15 @@ class AutomaticApprovalApiTests(TestCase):
                 self.assertEqual(response.json()["data"]["approval_comment"], "")
                 LeaveApplication.objects.all().delete()
 
+    def test_special_uses_the_birthday_saved_when_the_request_is_written(self):
+        # The session's user object still says 14 March, as if the Approver
+        # changed the birthday while this request was on its way.
+        User.objects.filter(pk=self.alice.pk).update(birthday=date(1995, 8, 14))
+        day = date(2027, 3, 14)
+        response = self.submit("SPECIAL", day, day, reason="Birthday.")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["data"]["status"], "PENDING")
+
     def test_special_longer_than_one_day_is_pending_even_in_the_window(self):
         start = date(2027, 3, 13)
         response = self.submit("SPECIAL", start, start + timedelta(days=1), "Birthday.")

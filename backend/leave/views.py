@@ -34,6 +34,8 @@ class LeaveApplicationListCreateView(LeaveHistoryView):
             )
             serializer.is_valid(raise_exception=True)
             data = serializer.validated_data
+            # Read the birthday inside the write, so a concurrent account edit is seen.
+            request.user.refresh_from_db(fields=["birthday"])
             decision = automatic_status(
                 applicant=request.user,
                 leave_type=data["type"],

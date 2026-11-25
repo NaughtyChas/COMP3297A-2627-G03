@@ -1,6 +1,6 @@
 # LeaveFlowSE test report
 
-COMP3297A group G03, for WorkSmartSE. This report covers release v1.1. Every result comes from commit `badf7303`, run on 24 November 2026 on Windows 11 with Python 3.13.14 and Node 24.6.0. The v1.0 report is in the Git history at commit `d747bad2`.
+COMP3297A group G03, for WorkSmartSE. This report covers release v1.1. Every automated result comes from commit `badf7303`, run on 24 November 2026 on Windows 11 with Python 3.13.14 and Node 24.6.0. The v1.0 report is in the Git history at commit `d747bad2`.
 
 ## Testing strategy
 
@@ -36,22 +36,21 @@ frontend$ npx vitest run --coverage --coverage.provider=v8 --coverage.include='s
 
 ## Concurrency, deployment and upgrade
 
-- **Races:** with one person already away, two others asked for the same day at once; in 5 of 5 rounds one was Auto-approved and one Pending. The owner and the Approver cancelled the same day at once; in 3 of 3 rounds one got 200, the other 409, and the balance was restored once.
+- **Races:** two people asking for the last automatic place at once gave one Auto-approved and one Pending (5 of 5 rounds). The owner and the Approver cancelling at once gave one success and one 409, with the balance restored once (3 of 3).
 - **Clean install:** `leaveflow.py setup --demo` loaded 20 demo records. The Docker container became healthy, created the Approver and passed the start-up browser test.
 - **Upgrade from v1.0:** on both routes, accounts, records, dashboards and passwords were kept, and no old request became Auto-approved. `leaveflow.py start` refused the old database until `setup` ran; Docker migrated on start-up.
 - **Not run:** Docker backup and restore, and `leaveflow.py` on macOS and Linux.
+- **Independent review (25 Nov):** a second reviewer checked `c4644a12` against every requirement and found no blocking issue. After its two fixes, 536 backend and 164 frontend tests passed. Known gap: if a reply is lost and someone else cancels that request meanwhile, the form offers to submit it again.
 
 ## Acceptance checklist
 
-Team members tested and verified these stories by hand on the demo server on 25 November 2026. A Playwright script also walked them, nothing mocked, in Chromium and Edge with a fresh demo database each: 34 of 34 checks passed in both, with no page errors. The script covers each story's main path and key edge cases, not every criterion. (indirect) means another story's check or the deployment runs cover it.
+Team members tested and verified these stories by hand on the demo server on 25 November 2026. A Playwright script also walked their main paths and key edge cases, nothing mocked, in Chromium and Edge: 34 of 34 checks passed in both. (indirect) means other checks cover it.
 
 - [x] US-01 Wrong password refused; Staff get no Approver pages, and Approver APIs answer 403
 - [x] US-02 One Approver (indirect): a clean start creates one, and an upgrade keeps it
-- [x] US-03, US-04 A new account signs in with 12 annual days; an edited department is saved
-- [x] US-05 The profile shows the person's own details
+- [x] US-03, US-04, US-05 A new account signs in with 12 annual days; edits are saved; the profile shows them
 - [x] US-06, US-07, US-09 (indirect) A 3-day request is Pending and holds its days; My leave shows each change
-- [x] US-08 The Approver's waiting count matches the queue
-- [x] US-10, US-11 Sick leave ending 6 days ago is accepted; Friday to Monday counts as 4 days
+- [x] US-08, US-10, US-11 The waiting count matches the queue; Sick leave ending 6 days ago is accepted; Fri to Mon is 4 days
 - [x] US-12, US-13, US-14 Long leave without a reason, overlap, and going over the balance are refused, nothing saved
 - [x] US-15 When the reply is lost, the status check finds the one saved request
 - [x] US-16 Shortening a Pending request to 2 days makes it Auto-approved and returns 1 day
@@ -59,6 +58,6 @@ Team members tested and verified these stories by hand on the demo server on 25 
 - [x] US-19, US-20 The queue holds Pending Special leave and no Auto-approved leave; rejecting 5-day leave needs a comment
 - [x] US-21, US-22 The Approver's own leave follows the same rule; a date counts only approved leave as away
 - [x] US-23 1 day is Auto-approved with at most one other person away; two away, 3 days, or Sick stay Pending
-- [x] US-24 Special needs a reason, is Auto-approved near the birthday, otherwise Pending, and uses no quota
+- [x] US-24 Special needs a reason, is Auto-approved near the birthday, else Pending, and uses no quota
 - [x] US-25 The Approver cancels future Auto-approved Annual and Special leave, but not Pending or started leave
 
