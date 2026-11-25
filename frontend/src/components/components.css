@@ -150,7 +150,7 @@
     --lf-dot: var(--ok);
   }
   .lf-pill[data-status='AUTO_APPROVED'] {
-    --lf-dot: var(--brand);
+    --lf-dot: var(--ok);
   }
   .lf-pill[data-status='REJECTED'] {
     --lf-dot: var(--bad);
