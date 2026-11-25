@@ -39,10 +39,11 @@ frontend$ npx vitest run --coverage --coverage.provider=v8 --coverage.include='s
 - **Races:** with one person already away, two others asked for the same day at once; in 5 of 5 rounds one was Auto-approved and one Pending. The owner and the Approver cancelled the same day at once; in 3 of 3 rounds one got 200, the other 409, and the balance was restored once.
 - **Clean install:** `leaveflow.py setup --demo` loaded 20 demo records. The Docker container became healthy, created the Approver and passed the start-up browser test.
 - **Upgrade from v1.0:** on both routes, accounts, records, dashboards and passwords were kept, and no old request became Auto-approved. `leaveflow.py start` refused the old database until `setup` ran; Docker migrated on start-up.
+- **Not run:** Docker backup and restore, and `leaveflow.py` on macOS and Linux.
 
 ## Acceptance checklist
 
-A Playwright script walked these stories on the running product in Chromium and in Edge, each with a fresh demo database. All 34 checks passed in both, with no uncaught page errors. Stories marked (indirect) were covered by other stories' checks or the deployment runs.
+Team members tested and verified these stories by hand on the demo server on 25 November 2026. A Playwright script also walked them, nothing mocked, in Chromium and Edge with a fresh demo database each: 34 of 34 checks passed in both, with no page errors. The script covers each story's main path and key edge cases, not every criterion. (indirect) means another story's check or the deployment runs cover it.
 
 - [x] US-01 Wrong password refused; Staff get no Approver pages, and Approver APIs answer 403
 - [x] US-02 One Approver (indirect): a clean start creates one, and an upgrade keeps it
@@ -61,6 +62,3 @@ A Playwright script walked these stories on the running product in Chromium and 
 - [x] US-24 Special needs a reason, is Auto-approved near the birthday, otherwise Pending, and uses no quota
 - [x] US-25 The Approver cancels future Auto-approved Annual and Special leave, but not Pending or started leave
 
-## Known limits
-
-The script follows the main path and key edge cases of each story, not every criterion; the backend tests cover more. Docker backup and restore, and `leaveflow.py` on macOS and Linux, were not run for this release.
