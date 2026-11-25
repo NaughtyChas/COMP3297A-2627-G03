@@ -2,14 +2,14 @@
 
 This folder contains JSON examples of API requests and responses. Read
 [the shared API contract](../docs/api_contract.md) for the rules behind them.
-These files will feed the frontend mock mode using Mock Service Worker, or MSW,
-and backend contract tests. Those consumers are not implemented in this folder.
+These files feed the frontend mock mode using Mock Service Worker, or MSW,
+and the backend contract tests. Those consumers live outside this folder.
 A file marked `planned` describes agreed behaviour that still needs implementation.
 A single scenario can also be marked planned; see
 [v1.1 scenarios](#v11-scenarios).
 
 Unmarked scenarios describe implemented behaviour and are replayed by the
-backend tests. The [v1.1 revision](../docs/api_contract.md#v11-revision-provisional)
+backend tests. The [v1.1 revision](../docs/api_contract.md#v11-revision)
 adds the v1.1 scenarios, and the backend implements all of them.
 Preserve old Approved records as historical manual decisions; do not rerun
 automation on stored data.
@@ -199,7 +199,7 @@ to baseline final-state records rather than secretly applying earlier scenarios.
 ## v1.1 scenarios
 
 Every v1.1 scenario is implemented, and the backend contract tests replay it.
-They follow the [v1.1 revision](../docs/api_contract.md#v11-revision-provisional).
+They follow the [v1.1 revision](../docs/api_contract.md#v11-revision).
 No scenario is marked `"status": "planned"` any more. The supplementary records
 below come from the `extra_leave` fixture in `leave/demo.py`.
 
