@@ -11,8 +11,9 @@ Built by Group G03 for COMP3297A Software Engineering at the University of Hong 
 - Sign in with a company email and password
 - See their personal details and yearly entitlements of 12 annual and 14 sick days
 - Check their annual quota, remaining balance, sick days taken and leave history on a dashboard
-- Apply for annual or sick leave, with the rules checked before the application is accepted
-- Edit or cancel a pending application, and cancel approved leave up to the day before it starts
+- Apply for annual, sick or Special leave, with the rules checked before the application is accepted. Special leave needs a reason and uses no quota
+- Get annual leave of up to 2 days, and one-day Special leave booked in advance within 7 days of their birthday, approved automatically when at most one other person is on approved leave each day. Other applications wait for the Approver
+- Edit or cancel a pending application, and cancel approved or auto-approved leave up to the day before it starts
 
 **The Approver can also:**
 
@@ -20,13 +21,15 @@ Built by Group G03 for COMP3297A Software Engineering at the University of Hong 
 - See how many applications are waiting
 - Review all pending applications by start date, then approve or reject them with a comment
 - Choose a date and see the leave records of all staff for that date
+- Cancel another person's auto-approved leave before it starts
 
 The company has exactly one Approver. That account is created at deployment, and it can apply for and decide its own leave.
 
 [USER_STORIES.md](USER_STORIES.md) has the full requirements, with acceptance criteria for each one.
 
-The user stories include the v1.1 target from the
-[requirement-change memo](Agents/docs/full_spec.md#v11-requirement-changes), including the recorded client clarification. The backend implements all of v1.1: Special leave, automatic approval and the Approver's cancellation of Auto-approved leave. Frontend support is still in progress, and the demo data has no v1.1 records yet.
+This is version 1.1. It adds the changes from the
+[requirement-change memo](Agents/docs/full_spec.md#v11-requirement-changes) and the recorded client clarification: Special leave, automatic approval, and the Approver's cancellation of auto-approved leave. The user stories and the demo data include them. [test_report.md](test_report.md) describes how this release was tested.
+
 Existing deployment commands still apply. After updating, the source route
 needs `uv run leaveflow.py setup` again (add `--demo` for the demo) before
 `start`, while Docker migrates on startup. Existing accounts and leave are kept.
@@ -78,7 +81,7 @@ Sign in with any of these fictional accounts. They all use the password `Cedar!R
 | Brian Wong | `brian.wong@example.com` | Staff |
 | Chloe Lee | `chloe.lee@example.com` | Staff |
 
-They come with 13 sample leave applications across all four statuses. The sample dates are fixed around November 2026 while the application uses the real date, so what counts as past, or can still be cancelled, depends on when you run it.
+They come with 20 sample leave applications across all three types and all five statuses, including Auto-approved. The sample dates are fixed around November 2026 while the application uses the real date, so what counts as past, or can still be cancelled, depends on when you run it.
 
 The demo uses its own file, `backend/.data/leaveflow-demo.sqlite3`, and never touches the empty database. To restore the original demo data, stop the server, delete that file and run `setup --demo` again. The demo password is public, so do not keep real information in this database.
 

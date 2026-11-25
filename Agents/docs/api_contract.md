@@ -2,8 +2,8 @@
 
 This file is the single source of truth for the interface between the LeaveFlowSE
 frontend and backend. The endpoint sections describe the implemented v1.0
-interface. The [v1.1 revision](#v11-revision-provisional) below adds to it. The
-backend implements all of it; frontend support is in #74 to #76.
+interface. The [v1.1 revision](#v11-revision) below adds to it. The
+backend and the frontend implement all of it.
 
 The [G03 Full Spec](full_spec.md) and explicit client follow-ups decide product
 behaviour. Everything below that the client did not ask for is a team convention
@@ -11,7 +11,7 @@ and is labelled as one. Complete request and response examples are in
 [`../contract/`](../contract/README.md). To change anything here, follow
 [Changing this contract](#changing-this-contract).
 
-## v1.1 revision (provisional)
+## v1.1 revision
 
 Product authority: [Requirement Change Memo v1](full_spec.md#v11-requirement-changes)
 and the [client answers](full_spec.md#v11-client-clarification). Tickets: #69
@@ -19,39 +19,13 @@ and the [client answers](full_spec.md#v11-client-clarification). Tickets: #69
 examples are the [v1.1 scenarios](../contract/README.md#v11-scenarios) in
 `../contract/`.
 
-### Status: a starting point, expected to change
+### Status: implemented
 
-This revision was written before any v1.1 code existed. The backend now
-implements all of it (#70 to #73), and the backend tests replay every v1.1
-scenario. The shape stayed additive: two new enum values, no new endpoints, no
-new error codes and no new response fields. Nothing is planned any more, so the
-rules below for changing planned behaviour no longer apply. Change v1.1
-behaviour like any implemented endpoint, following
+The backend (#70 to #73) and the frontend (#74 to #76) implement all of this
+revision, and the backend tests replay every v1.1 scenario. The shape stayed
+additive: two new enum values, no new endpoints, no new error codes and no new
+response fields. Change v1.1 behaviour like any implemented endpoint, following
 [Changing this contract](#changing-this-contract).
-
-- **Backend owners may change it.** If the real business logic needs a
-  different rule, check order, message or example, change it in your ticket PR.
-  Do not stop and wait first, and do not open a separate contract PR. Still
-  write down the evidence, the affected tickets and whether the change is
-  additive or breaking (rule 4 in
-  [Changing this contract](#changing-this-contract)). In the same PR, update
-  this section, the affected JSON examples, the examples README and the
-  changelog, and describe the change under "API contract change". Product
-  behaviour must still follow the Full Spec and the client answers.
-- **Agreement is needed only when someone already depends on it.** If the
-  change is breaking and a frontend ticket has already merged code or opened a
-  PR that uses the changed behaviour, mention that owner and get their OK in the
-  PR before merging. Recheck those dependencies just before merging. If no
-  published frontend code uses it yet, mentioning them is enough.
-- **Frontend owners** build against the planned examples and must not depend
-  on example wording, IDs or anything not written here. Your PR says which
-  planned scenarios it relies on, so the backend owner knows to ask you. Work
-  that is not in a PR yet is not protected: compare it with the latest contract
-  on `main` before opening your PR and again before merging, and adapt it.
-- Publishing (pushing, opening PRs, labels, mentions) still needs the person's
-  own go-ahead, as in rule 7.
-- When the backend matches a planned scenario, its ticket deletes that
-  scenario's `"status"` and `"tickets"` so the replay test starts checking it.
 
 ### Wire values
 
@@ -721,17 +695,17 @@ edit and cancel responses use this one object.
 | --- | --- |
 | `id` | Positive integer leave record ID |
 | `applicant` | Positive integer account ID, matching the #10 leave model's serializer |
-| `type` | `ANNUAL` or `SICK`; v1.1 adds `SPECIAL` (see [v1.1 revision](#v11-revision-provisional)) |
+| `type` | `ANNUAL` or `SICK`; v1.1 adds `SPECIAL` (see [v1.1 revision](#v11-revision)) |
 | `start_date` | `YYYY-MM-DD` date, inclusive |
 | `end_date` | `YYYY-MM-DD` date, inclusive; same year as `start_date` |
 | `days` | Integer of at least 1; `(end_date - start_date).days + 1`; derived by the server |
 | `reason` | String, max 1000; `""` when absent |
-| `status` | `PENDING`, `APPROVED`, `REJECTED` or `CANCELLED`; v1.1 adds `AUTO_APPROVED` (planned) |
+| `status` | `PENDING`, `APPROVED`, `REJECTED` or `CANCELLED`; v1.1 adds `AUTO_APPROVED` |
 | `approval_comment` | String, max 1000; `""` before a decision or when the optional comment was omitted; kept on cancellation |
 | `created_at` | Timezone-aware ISO 8601 timestamp, immutable |
 | `updated_at` | Timezone-aware ISO 8601 timestamp of the last persisted change, including status changes |
 | `can_edit` | Boolean: the viewer owns the record and its status is `PENDING` |
-| `can_cancel` | Boolean. v1.0: the viewer owns the record and either its status is `PENDING`, or its status is `APPROVED` and `start_date` is after the Hong Kong business date. v1.1 (planned): follows [Cancellation](#cancellation) for the current viewer, including future Auto-approved leave and the Approver exception |
+| `can_cancel` | Boolean. v1.0: the viewer owns the record and either its status is `PENDING`, or its status is `APPROVED` and `start_date` is after the Hong Kong business date. v1.1: follows [Cancellation](#cancellation) for the current viewer, including future Auto-approved leave and the Approver exception |
 
 Pending leave stays cancellable after its dates pass. Approved leave is not
 cancellable on its start date or later. The Approver owns only their own
@@ -853,7 +827,7 @@ in [Validation rules](#validation-rules). No query fields.
 
 **Success:** 201 `{"data": Leave}`. The leave is `PENDING`, `approval_comment`
 is `""`, the timestamps are current and both action flags are true. It reserves
-the quota for its type and year. In v1.1 (planned) the result may instead be
+the quota for its type and year. In v1.1 the result may instead be
 `AUTO_APPROVED`; see [Create and Pending edit](#create-and-pending-edit).
 
 **Errors:**
@@ -896,7 +870,7 @@ same-state lost-update detection. This is how #13's rule that stale requests
 must not change a record is met: a request is refused when the record's current
 state no longer allows it, and a balance is never restored twice.
 
-**Success:** 200 `{"data": Leave}`, still `PENDING` (v1.1, planned: or
+**Success:** 200 `{"data": Leave}`, still `PENDING` (v1.1: or
 `AUTO_APPROVED` when the edited application is eligible). It preserves `id`,
 `applicant` and `created_at`, and updates `updated_at` and the accounting. An
 empty `{}` body still revalidates.
@@ -920,7 +894,7 @@ approval queue and the staff leave records.
 
 ### `POST /leave-applications/{id}/cancel/`
 
-Cancel the signed-in user's own leave application. v1.1 (planned) also lets the
+Cancel the signed-in user's own leave application. v1.1 also lets the
 Approver cancel another person's future Auto-approved leave; see
 [Cancellation](#cancellation).
 
@@ -1046,8 +1020,8 @@ are:
    people happen only when the teammate asks for them.
 8. **Planned means provisional.** The implementing ticket may change anything
    still marked planned in its own PR without stopping first, as described in
-   [the v1.1 revision status](#status-a-starting-point-expected-to-change) and
-   the playbook. Rules 1 to 4, the mention in rule 5, and rules 6 and 7 still
+   the [playbook](../playbooks/change-the-contract.md#planned-parts-are-provisional).
+   Nothing is marked planned at the v1.1 release. Rules 1 to 4, the mention in rule 5, and rules 6 and 7 still
    apply. Rule 5's OK is needed for a breaking change only when merged code or
    an open PR on the other side already uses the changed behaviour; recheck
    this before merging. Unpublished work rechecks the latest contract itself
@@ -1066,6 +1040,16 @@ are:
 - [SQLite transactions](https://docs.djangoproject.com/en/5.2/ref/databases/#transactions-behavior)
 
 ## Changelog
+
+### 2026-11-24 (v1.1 release)
+
+Additive, examples only. The frontend now implements the v1.1 revision (#74 to
+#76). Added supplementary records 206 and 207, future Auto-approved Annual and
+Special leave. No scenario lists them; `seed_demo` loads every supplementary
+record so the demo shows the v1.1 states. No endpoint or scenario changed. Removed the last "(planned)" labels from the
+Leave fields and the create, edit and cancel endpoints, and marked the v1.1
+revision as implemented rather than provisional.
+Affects #79.
 
 ### 2026-11-22 (B05.3 and B05.4 lifecycle and reads)
 
@@ -1089,7 +1073,7 @@ checks and persistence run in the same write transaction. Affects #71.
 ### 2026-11-16 (v1.1 revision, provisional)
 
 Breaking, planned. Replaced the proposal with the
-[v1.1 revision](#v11-revision-provisional): new `SPECIAL` type and
+[v1.1 revision](#v11-revision): new `SPECIAL` type and
 `AUTO_APPROVED` status, automatic decisions on create and Pending edit, and the
 Approver's cancellation of future Auto-approved leave through the existing
 cancel endpoint. No new endpoints, fields or error codes. Added 28 scenarios

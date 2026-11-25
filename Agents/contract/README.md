@@ -2,14 +2,14 @@
 
 This folder contains JSON examples of API requests and responses. Read
 [the shared API contract](../docs/api_contract.md) for the rules behind them.
-These files will feed the frontend mock mode using Mock Service Worker, or MSW,
-and backend contract tests. Those consumers are not implemented in this folder.
+These files feed the frontend mock mode using Mock Service Worker, or MSW,
+and the backend contract tests. Those consumers live outside this folder.
 A file marked `planned` describes agreed behaviour that still needs implementation.
 A single scenario can also be marked planned; see
 [v1.1 scenarios](#v11-scenarios).
 
 Unmarked scenarios describe implemented behaviour and are replayed by the
-backend tests. The [v1.1 revision](../docs/api_contract.md#v11-revision-provisional)
+backend tests. The [v1.1 revision](../docs/api_contract.md#v11-revision)
 adds the v1.1 scenarios, and the backend implements all of them.
 Preserve old Approved records as historical manual decisions; do not rerun
 automation on stored data.
@@ -199,7 +199,7 @@ to baseline final-state records rather than secretly applying earlier scenarios.
 ## v1.1 scenarios
 
 Every v1.1 scenario is implemented, and the backend contract tests replay it.
-They follow the [v1.1 revision](../docs/api_contract.md#v11-revision-provisional).
+They follow the [v1.1 revision](../docs/api_contract.md#v11-revision).
 No scenario is marked `"status": "planned"` any more. The supplementary records
 below come from the `extra_leave` fixture in `leave/demo.py`.
 
@@ -224,10 +224,17 @@ supplementary records, 202 after `[201]` and 203 after `[202]`.
 | 203 | 2 | ANNUAL | 2026-11-05 | 2026-11-05 | 1 | AUTO_APPROVED | "" | "" | 2026-10-31 | 2026-10-31 |
 | 204 | 4 | ANNUAL | 2026-10-30 | 2026-10-30 | 1 | AUTO_APPROVED | "" | "" | 2026-10-20 | 2026-10-20 |
 | 205 | 2 | SPECIAL | 2026-11-09 | 2026-11-09 | 1 | PENDING | Wedding. | "" | 2026-11-01 | 2026-11-01 |
+| 206 | 4 | ANNUAL | 2027-01-12 | 2027-01-12 | 1 | AUTO_APPROVED | "" | "" | 2026-11-01 | 2026-11-01 |
+| 207 | 3 | SPECIAL | 2027-07-06 | 2027-07-06 | 1 | AUTO_APPROVED | Birthday. | "" | 2026-11-01 | 2026-11-01 |
 
 Timestamps are 09:00 Hong Kong time. With a record added, the affected figures
 become: Alice annual balance 6 (203); Brian 4 (201), 3 (201 and 202); Chloe 9
 (204); queue length 5 (205). Special leave (205) changes no balance.
+
+No scenario lists 206 or 207. They exist for the local demo: `seed_demo` loads
+records 101 to 113 and every supplementary record, so the demo also has future
+Auto-approved Annual and Special leave (Brian's birthday is 8 July) that its
+owner or the Approver can still cancel.
 
 ### v1.1 mutation checks
 

@@ -1,7 +1,8 @@
 """The contract's demo leave records (Agents/contract/README.md, "Stored leave records").
 
-`seed_demo` loads them into a local database and the contract replay tests load
-them into the test database, so both see the same world as the examples.
+The contract replay tests load records 101 to 113, plus the supplementary v1.1
+records a scenario lists. `seed_demo` loads all of them into a local database,
+so the demo shows every type and status the examples use.
 `applicant` is the contract's account ID: 1 Kevin, 2 Alice, 3 Brian, 4 Chloe.
 """
 
@@ -47,6 +48,8 @@ V11_EXTRA_LEAVE_RECORDS = (
     _record(203, 2, "ANNUAL", "2026-11-05", "2026-11-05", "AUTO_APPROVED", "2026-10-31", "2026-10-31"),
     _record(204, 4, "ANNUAL", "2026-10-30", "2026-10-30", "AUTO_APPROVED", "2026-10-20", "2026-10-20"),
     _record(205, 2, "SPECIAL", "2026-11-09", "2026-11-09", "PENDING", "2026-11-01", "2026-11-01", reason="Wedding."),
+    _record(206, 4, "ANNUAL", "2027-01-12", "2027-01-12", "AUTO_APPROVED", "2026-11-01", "2026-11-01"),
+    _record(207, 3, "SPECIAL", "2027-07-06", "2027-07-06", "AUTO_APPROVED", "2026-11-01", "2026-11-01", reason="Birthday."),
 )
 
 
@@ -72,14 +75,16 @@ def _create_records(records, applicants, keep_ids):
     return created
 
 
-def create_demo_leave(applicants, keep_ids=False):
+def create_demo_leave(applicants, keep_ids=False, supplementary=False):
     """Create the records whose applicant is in `applicants` (contract ID -> user).
 
     Saves through the model, so day counts and date checks apply, then sets the
     contract's timestamps, which auto_now/auto_now_add would otherwise replace.
     `keep_ids` also keeps the contract's record IDs (tests use an empty table).
+    `supplementary` adds every supplementary v1.1 record, as the demo does.
     """
-    return _create_records(DEMO_LEAVE_RECORDS, applicants, keep_ids)
+    records = DEMO_LEAVE_RECORDS + (V11_EXTRA_LEAVE_RECORDS if supplementary else ())
+    return _create_records(records, applicants, keep_ids)
 
 
 def create_extra_demo_leave(applicants, record_ids, keep_ids=False):

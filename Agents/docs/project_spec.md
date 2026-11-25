@@ -73,7 +73,7 @@ no longer than the equivalent of two printed pages. Include:
 
 Exhaustive manual test-case tables are not required. Update the evidence for the
 final release; earlier results must retain their original commit and date and
-must not be presented as v1.1 validation. The current report is a v1.0 baseline.
+must not be presented as v1.1 validation. The current report covers v1.1 at commit `badf7303`.
 
 ## Assessment: 35 marks total
 

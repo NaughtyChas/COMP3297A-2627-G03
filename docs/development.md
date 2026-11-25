@@ -1,7 +1,7 @@
 # Developing LeaveFlowSE
 
 For v1.1 work, read the [requirement changes and client clarification](../Agents/docs/full_spec.md#v11-requirement-changes)
-and the [v1.1 revision](../Agents/docs/api_contract.md#v11-revision-provisional)
+and the [v1.1 revision](../Agents/docs/api_contract.md#v11-revision)
 first. The backend implements every contract scenario, v1.1 included, so build
 frontend work against them. Coordinate shared rule, enum and serializer
 edits between owners. Frontend tickets include real backend integration.
