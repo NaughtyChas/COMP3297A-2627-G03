@@ -28,11 +28,7 @@ The company has exactly one Approver. That account is created at deployment, and
 [USER_STORIES.md](USER_STORIES.md) has the full requirements, with acceptance criteria for each one.
 
 This is version 1.1. It adds the changes from the
-[requirement-change memo](Agents/docs/full_spec.md#v11-requirement-changes) and the recorded client clarification: Special leave, automatic approval, and the Approver's cancellation of auto-approved leave. The user stories and the demo data include them. [test_report.md](test_report.md) describes how this release was tested.
-
-Existing deployment commands still apply. After updating, the source route
-needs `uv run leaveflow.py setup` again (add `--demo` for the demo) before
-`start`, while Docker migrates on startup. Existing accounts and leave are kept.
+[requirement-change memo](Agents/docs/full_spec.md#v11-requirement-changes) and the recorded client clarification: Special leave, automatic approval, and the Approver's cancellation of auto-approved leave. The user stories and the demo data include them. [test_report.md](test_report.md) describes how this release was tested. To upgrade an existing v1.0 installation, see [Back up, restore and upgrade](#back-up-restore-and-upgrade).
 
 ## Deployment
 
