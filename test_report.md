@@ -1,6 +1,6 @@
 # LeaveFlowSE test report
 
-COMP3297A group G03, for WorkSmartSE. This report covers release v1.1. Every result comes from commit `badf7303`, run on 24 November 2026 on Windows 11 with Python 3.13.14 and Node 24.6.0. The v1.0 report is in the Git history at commit `d747bad2`.
+COMP3297A group G03, for WorkSmartSE. This report covers release v1.1. Every automated result comes from commit `badf7303`, run on 24 November 2026 on Windows 11 with Python 3.13.14 and Node 24.6.0. The v1.0 report is in the Git history at commit `d747bad2`.
 
 ## Testing strategy
 
