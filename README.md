@@ -1,3 +1,8 @@
+> [!NOTE]
+> **Public Archive**
+> Group project repo for HKU COMP3297A Fall 2026, group G03; grades to be released.  
+> We changed visibility to "*Public*" on 2026/11/30.
+
 # LeaveFlowSE
 
 LeaveFlowSE is a staff leave-management web application for WorkSmartSE, a company of about 40 people. It replaces paper forms, WhatsApp messages and a shared spreadsheet with one place to apply for leave, decide applications and look up who is away.
@@ -276,6 +281,14 @@ CONTRIBUTING.md   How the team works: tickets, branches and reviews
 - [Developer guide](docs/development.md)
 - [API contract](Agents/docs/api_contract.md)
 - [Product specification and client clarifications](Agents/docs/full_spec.md)
+
+## Developers / Contributors
+
+[Naucha](https://github.com/NaughtyChas)
+[antyc](https://github.com/antyc)
+[xzanovsky](https://github.com/xzanovsky)
+[charlice-du](https://github.com/charlice-du)
+[rachelye2005](https://github.com/rachelye2005)
 
 ## License
 
