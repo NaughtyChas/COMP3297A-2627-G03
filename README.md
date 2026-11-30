@@ -1,5 +1,5 @@
-> [!NOTE]
-> **Public Archive**
+> [!NOTE] 
+> **Public Archive**  
 > Group project repo for HKU COMP3297A Fall 2026, group G03; grades to be released.  
 > We changed visibility to "*Public*" on 2026/11/30.
 
